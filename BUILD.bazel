@@ -1,0 +1,49 @@
+# BUILD file for the Enterprise Password Safe Java codebase
+load("@rules_java//java:defs.bzl", "java_library", "java_test")
+
+# Main library
+java_library(
+    name = "enterprise_password_safe",
+    srcs = glob(["src/main/java/**/*.java"]),
+    deps = [
+        # Maven dependencies
+        "@maven//:com_sun_mail_javax_mail",
+        "@maven//:com_sun_mail_smtp",
+        "@maven//:commons_codec_commons_codec",
+        "@maven//:commons_fileupload_commons_fileupload",
+        "@maven//:javax_servlet_javax_servlet_api",
+        "@maven//:javax_servlet_jsp_jsp_api",
+        "@maven//:org_apache_commons_commons_collections4",
+        "@maven//:org_apache_commons_commons_csv",
+        "@maven//:org_apache_commons_commons_dbcp2",
+        "@maven//:org_bouncycastle_bctls_jdk15on",
+        "@maven//:opensymphony_sitemesh",
+        "@maven//:javax_servlet_jstl",
+        "@maven//:org_apache_derby_derby",
+        "@maven//:org_apache_derby_derbytools",
+        "@maven//:org_mariadb_jdbc_mariadb_java_client",
+        "@maven//:org_immutables_value",
+        "@maven//:org_junit_jupiter_junit_jupiter_api",
+        "@maven//:org_junit_jupiter_junit_jupiter_engine",
+        "@maven//:org_mockito_mockito_core",
+        "@maven//:org_mockito_mockito_junit_jupiter",
+        "@maven//:net_sourceforge_htmlunit_htmlunit",
+        "@maven//:com_google_errorprone_error_prone_core",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# Test library
+java_test(
+    name = "enterprise_password_safe_test",
+    srcs = glob(["src/test/java/**/*.java"]),
+    deps = [
+        ":enterprise_password_safe",
+        "@maven//:org_junit_jupiter_junit_jupiter_api",
+        "@maven//:org_junit_jupiter_junit_jupiter_engine",
+        "@maven//:org_mockito_mockito_core",
+        "@maven//:org_mockito_mockito_junit_jupiter",
+        "@maven//:net_sourceforge_htmlunit_htmlunit",
+    ],
+    test_class = "org.junit.runner.JUnitCore",
+)
