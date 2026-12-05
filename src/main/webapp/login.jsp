@@ -1,41 +1,26 @@
-<%@ page language="java" %>
-<%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
-<%--
-Copyright (c) 2017 Carbon Security Ltd. <opensource@carbonsecurity.co.uk>
-
-Permission to use, copy, modify, and distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
-OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-  --%>
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<title>EPS: Login</title>
+    <meta charset="UTF-8">
+    <title>Enterprise Password Safe – Login</title>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/bootstrap.min.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/bootstrap-theme.min.css">
+    <script src="${pageContext.request.contextPath}/js/jquery.min.js"></script>
+    <script src="${pageContext.request.contextPath}/js/bootstrap.min.js"></script>
 </head>
-<body>
-<jsp:useBean id="userId" scope="session" class="java.lang.String"/>
-<c:if test="${not empty userId}">
-<div class="alert alert-danger">
-    <a class="close" href="#">x</a><strong>WARNING: You appear to be already logged in. Logging in again will change all sessions you have open in this browser.</strong>
-</div>
-</c:if>
-
-<p>&nbsp;</p>
-<p>&nbsp;</p>
-<p>&nbsp;</p>
-<form class="form-signin" name="logindetails" action="<c:url value='/VerifyLogin'/>" method="POST" accept-charset="UTF-8">
-    <label for="username"></label>
-    <input type="text" id="username" name="username" class="form-control" placeholder="Username"/>
-    <label for="password"></label>
-    <input type="password" id="password" name="password" class="form-control" placeholder="Password"/>
-    <button type="submit" class="btn btn-lg btn-primary btn-block">Login</button>
-</form>
-
+<body class="container mt-5">
+    <h2 class="mb-4 text-center">Login</h2>
+    <form method="post" action="j_security_check" class="mx-auto" style="max-width: 400px;">
+        <div class="mb-3">
+            <label for="j_username" class="form-label">Username</label>
+            <input type="text" class="form-control" id="j_username" name="j_username" required>
+        </div>
+        <div class="mb-3">
+            <label for="j_password" class="form-label">Password</label>
+            <input type="password" class="form-control" id="j_password" name="j_password" required>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Login</button>
+    </form>
 </body>
+</html>
