@@ -1,0 +1,10 @@
+# BUILD file for the web application (WAR packaging)
+load("@rules_java//java:defs.bzl", "java_war")
+
+java_war(
+    name = "eps_war",
+    srcs = glob(["**/*.java"]),
+    webapp_resources = glob(["**/*"], exclude=["**/*.java"]),
+    deps = ["//:enterprise_password_safe"],
+    visibility = ["//visibility:public"],
+)
