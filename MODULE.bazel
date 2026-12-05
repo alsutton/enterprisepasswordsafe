@@ -1,0 +1,86 @@
+"""Enterprise Password Safe — Bazel module definition.
+
+External dependencies are managed with Bzlmod (the MODULE.bazel standard),
+replacing the legacy WORKSPACE file. See https://bazel.build/external/overview
+"""
+
+module(name = "enterprisepasswordsafe")
+
+# Java rules (java_library, java_test, toolchain resolution, ...).
+bazel_dep(name = "rules_java", version = "9.1.0")
+
+# Platform constraint labels (@platforms//os:linux, @platforms//cpu:x86_64),
+# referenced directly by tools/jdk25.BUILD.
+bazel_dep(name = "platforms", version = "1.0.0")
+
+
+# Maven artifact management via the `maven` module extension.
+bazel_dep(name = "rules_jvm_external", version = "6.7")
+
+# Packaging rules used to assemble the web application archive.
+bazel_dep(name = "rules_pkg", version = "1.0.1")
+
+maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
+
+maven.install(
+    artifacts = [
+        "com.google.errorprone:error_prone_core:2.5.1",
+        "com.sun.mail:javax.mail:1.6.2",
+        "com.sun.mail:smtp:2.0.0",
+        "commons-codec:commons-codec:1.15",
+        "commons-fileupload:commons-fileupload:1.4",
+        "javax.servlet:javax.servlet-api:4.0.1",
+        "javax.servlet:jstl:1.2",
+        "javax.servlet.jsp:jsp-api:2.2",
+        "net.sourceforge.htmlunit:htmlunit:2.46.0",
+        "opensymphony:sitemesh:2.4.2",
+        "org.apache.commons:commons-collections4:4.4",
+        "org.apache.commons:commons-csv:1.8",
+        "org.apache.commons:commons-dbcp2:2.8.0",
+        "org.apache.derby:derby:10.15.2.0",
+        "org.apache.derby:derbytools:10.15.2.0",
+        "org.bouncycastle:bctls-jdk15on:1.68",
+        "org.immutables:value:2.8.2",
+        "org.junit.jupiter:junit-jupiter-api:5.7.0",
+        "org.junit.jupiter:junit-jupiter-engine:5.7.0",
+        # JUnit Platform Launcher: used by com.enterprisepasswordsafe.testing.
+        # JupiterClassRunner to execute Jupiter tests (rules_java's bundled
+        # java_test runner only supports JUnit 4). Version matches Jupiter 5.7.0.
+        "org.junit.platform:junit-platform-launcher:1.7.0",
+        "org.mariadb.jdbc:mariadb-java-client:2.6.2",
+        "org.mockito:mockito-core:3.7.7",
+        "org.mockito:mockito-junit-jupiter:3.7.7",
+    ],
+    repositories = [
+        "https://repo1.maven.org/maven2",
+    ],
+)
+
+use_repo(maven, "maven")
+
+# ---------------------------------------------------------------------------
+# Hermetic JDK for the Java bootstrap toolchain (linux/x86_64 hosts).
+#
+# rules_java auto-detects a "local_jdk" toolchain from the machine's
+# JAVA_HOME/PATH. On machines without a system JDK that detection produces a
+# broken runtime, and the java.desktop module fails to compile because the
+# extracted platform classpath is missing java/* classes. Fetching a full
+# Zulu JDK 25 here and registering its bootstrap toolchain from the root
+# module makes Java builds hermetic (see tools/jdk25.BUILD for details).
+#
+# Same coordinates as rules_java's remotejdk25_linux repository.
+# ---------------------------------------------------------------------------
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_archive(
+    name = "eps_jdk25",
+    build_file = "//tools:jdk25.BUILD",
+    sha256 = "471b3e62bdffaed27e37005d842d8639f10d244ccce1c7cdebf7abce06c8313e",
+    strip_prefix = "zulu25.30.17-ca-jdk25.0.1-linux_x64",
+    urls = [
+        "https://cdn.azul.com/zulu/bin/zulu25.30.17-ca-jdk25.0.1-linux_x64.tar.gz",
+        "https://mirror.bazel.build/cdn.azul.com/zulu/bin/zulu25.30.17-ca-jdk25.0.1-linux_x64.tar.gz",
+    ],
+)
+
+register_toolchains("@eps_jdk25//:bootstrap_runtime_toolchain_definition")

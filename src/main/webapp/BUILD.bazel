@@ -1,10 +1,26 @@
 # BUILD file for the web application (WAR packaging)
-load("@rules_java//java:defs.bzl", "java_war")
+load("@rules_pkg//pkg:zip.bzl", "pkg_zip")
 
-java_war(
+# All web application source files (JSP pages, static resources and WEB-INF
+# configuration) as a single filegroup. Used as test data by tests that
+# inspect the webapp tree (e.g. //:all_jsp_bootstrap_test).
+filegroup(
+    name = "webapp_files",
+    srcs = glob(
+        ["**"],
+        exclude = ["BUILD.bazel"],
+    ),
+    visibility = ["//visibility:public"],
+)
+
+# The web application archive: JSP pages, static resources and WEB-INF
+# configuration. Note that compiled application classes and dependency jars
+# are not bundled into WEB-INF/lib by this target.
+pkg_zip(
     name = "eps_war",
-    srcs = glob(["**/*.java"]),
-    webapp_resources = glob(["**/*"], exclude=["**/*.java"]),
-    deps = ["//:enterprise_password_safe"],
+    srcs = glob(
+        ["**"],
+        exclude = ["BUILD.bazel"],
+    ),
     visibility = ["//visibility:public"],
 )

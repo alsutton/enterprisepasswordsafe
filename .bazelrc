@@ -1,0 +1,20 @@
+# Enterprise Password Safe — Bazel configuration.
+#
+# Machine-local settings (e.g. JAVA_HOME for Maven artifact fetching on
+# machines without a system JDK, or network workarounds) belong in
+# .bazelrc.machine, which is git-ignored. Run tools/setup_jdk.sh to
+# generate it.
+
+try-import %workspace%/.bazelrc.machine
+
+# Error Prone's BanJNDI check fires on the JNDI/LDAP usage in the JAAS login
+# modules (com.enterprisepasswordsafe.engine.authentication.ldap), which is
+# core functionality of this project. Disable the check instead of
+# restructuring production code.
+build --javacopt=-Xep:BanJNDI:OFF
+
+# Run the tests on a JDK 11 runtime. The pinned Mockito 3.7.7 / Byte Buddy
+# 1.10.x combination cannot instrument class files from newer JDKs (the
+# default test runtime is JDK 25: "Unsupported class file major version 69"),
+# and the project targets Java 11 anyway.
+test --java_runtime_version=remotejdk_11

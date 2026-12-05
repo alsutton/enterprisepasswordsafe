@@ -1,0 +1,5 @@
+# BUILD file for the tools/ directory.
+#
+# jdk25.BUILD is consumed as the build_file of the eps_jdk25 http_archive
+# declared in MODULE.bazel.
+exports_files(["jdk25.BUILD"])
