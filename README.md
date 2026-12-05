@@ -14,7 +14,7 @@ MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
 ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
 WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
-OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ### Current Development State
 
@@ -34,6 +34,37 @@ The key pair for each password is different, and the keys are encrypted with eac
 ### Technical Details
 
 The EPS is written in Java and built using [Gradle](https://gradle.org). It uses JDBC to talk to the database which is used to store the information via a custom database abstraction layer which handles the translation of EPS requests into a database specific format. The EPS includes support for Apache Derby, DB2, HSQLDB, JavaDB, MySQL, Oracle 8i, Postgresql, and SQL Server.
+
+## Building with Bazel
+
+The project now uses Bazel as its primary build system.
+
+### Prerequisites
+
+- Install Bazel (or Bazelisk) version 7+.
+- Java 11 (or compatible) installed.
+
+### Build
+
+```bash
+bazel build //...
+```
+
+### Test
+
+```bash
+bazel test //...
+```
+
+### Generate WAR
+
+```bash
+bazel build //src/main/webapp:eps_war
+```
+
+The resulting WAR file can be found under `bazel-bin/src/main/webapp/eps_war.war`.
+
+For more details see the `WORKSPACE` and `BUILD.bazel` files in the repository root.
 
 ### Configuration
 
@@ -77,4 +108,3 @@ Pull requests are welcome. If you're planning to implement a new feature or work
 #### Code Metrics
 [![Maintainability](https://api.codeclimate.com/v1/badges/6b1eb77eaef47517d783/maintainability)](https://codeclimate.com/github/alsutton/enterprisepasswordsafe/maintainability)
 [![Test Coverage](https://api.codeclimate.com/v1/badges/6b1eb77eaef47517d783/test_coverage)](https://codeclimate.com/github/alsutton/enterprisepasswordsafe/test_coverage)
-
