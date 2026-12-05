@@ -7,3 +7,9 @@ out/*
 .DS_Store
 proguard.map
 derby.log
+
+# Bazel convenience symlinks and machine-local configuration.
+/bazel-*
+/.bazelrc.machine
+/.jdk
+/.jdk-download.tar.gz
