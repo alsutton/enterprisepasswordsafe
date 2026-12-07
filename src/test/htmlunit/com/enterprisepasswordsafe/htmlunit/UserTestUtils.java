@@ -199,7 +199,7 @@ public final class UserTestUtils {
         assertThat(selectedOptions.get(0).getValueAttribute(), is("0"));
 
         text = form.getSelectByName("user_type").getDefaultValue();
-        assertThat(text, is("2"));
+        assertThat(text, is("N"));
 
         text = form.getSelectByName("user_enabled").getDefaultValue();
         assertThat(text, is("Y"));

@@ -40,7 +40,7 @@ public final class UserTests extends EPSTestBase {
     public void testDeleteSingleUser()
         throws IOException {
         String userName = "sudel_" + System.currentTimeMillis();
-        String userId = UserTestUtils.createUser(userName,"2");
+        String userId = UserTestUtils.createUser(userName,"N");
 
         HtmlPage currentPage = TestUtils.loginAsAdmin(wc);
         currentPage = currentPage.getAnchorByHref(Constants.WebUI.USERS_VIEW_LINK).click();
@@ -60,7 +60,7 @@ public final class UserTests extends EPSTestBase {
     public void testNonAdminAccessingAdminArea()
         throws IOException {
         String userName = "new_user_user_"+ System.currentTimeMillis();
-        UserTestUtils.createUser(userName,"2");
+        UserTestUtils.createUser(userName,"N");
 
         TestUtils.login(wc, userName, UserTestUtils.DEFAULT_PASSWORD);
         try {
@@ -77,7 +77,7 @@ public final class UserTests extends EPSTestBase {
     public void testNonAdminAccessingSubadminArea()
         throws IOException {
         String userName = "new_user_user_"+ System.currentTimeMillis();
-        UserTestUtils.createUser(userName,"2");
+        UserTestUtils.createUser(userName,"N");
 
         TestUtils.login(wc, userName, UserTestUtils.DEFAULT_PASSWORD);
         try {
@@ -95,7 +95,7 @@ public final class UserTests extends EPSTestBase {
     public void testEditUser()
         throws IOException {
         String userName = "new_user_user_"+ System.currentTimeMillis();
-        UserTestUtils.createUser(userName,"2");
+        UserTestUtils.createUser(userName,"N");
 
         HtmlPage response = TestUtils.loginAsAdmin(wc);
         response = response.getAnchorByHref(Constants.WebUI.USERS_VIEW_LINK).click();
@@ -117,7 +117,7 @@ public final class UserTests extends EPSTestBase {
     public void testGroupAddAndRemove()
         throws IOException {
         String userName = "new_user_user_"+ System.currentTimeMillis();
-        UserTestUtils.createUser(userName,"2");
+        UserTestUtils.createUser(userName,"N");
 
         String groupName = "usergroupaddremove_group_"+System.currentTimeMillis();
         String groupId = GroupTestUtils.createGroup(groupName);
@@ -155,7 +155,7 @@ public final class UserTests extends EPSTestBase {
     public void testForcePasswordReset()
         throws IOException {
         String userName = "new_user_user_"+ System.currentTimeMillis();
-        UserTestUtils.createUser(userName,"2");
+        UserTestUtils.createUser(userName,"N");
 
         HtmlPage currentPage = TestUtils.loginAsAdmin(wc);
         assertThat(currentPage.getAnchorByHref(Constants.WebUI.EXPLORER_LINK), is(notNullValue()));
@@ -229,7 +229,7 @@ public final class UserTests extends EPSTestBase {
         HtmlForm userDetails = response.getFormByName("userdetails");
 
         assertThat(userDetails.getInputByName("username").getValueAttribute(), is(username) );
-        assertThat(userDetails.getSelectByName("user_type").getDefaultValue(), is("2") );
+        assertThat(userDetails.getSelectByName("user_type").getDefaultValue(), is("N") );
         assertThat(userDetails.getInputByName("fn").getValueAttribute(), is("Test User "+username) );
         assertThat(userDetails.getInputByName("em").getValueAttribute(), is("al@alsutton.com") );
         assertThat(userDetails.getSelectByName("auth_source").getDefaultValue(), is("0") );
@@ -267,7 +267,7 @@ public final class UserTests extends EPSTestBase {
         response = response.getAnchorByHref(Constants.WebUI.USERS_VIEW_LINK).click();
         response = findLinkForUser(response, username).click();
         HtmlForm userDetails = response.getFormByName("userdetails");
-        assertThat(userDetails.getSelectByName("user_type").getDefaultValue(), is("0") );
+        assertThat(userDetails.getSelectByName("user_type").getDefaultValue(), is("A") );
 
         TestUtils.logout(response);
     }
@@ -298,7 +298,7 @@ public final class UserTests extends EPSTestBase {
         response = response.getAnchorByHref(Constants.WebUI.USERS_VIEW_LINK).click();
         response = findLinkForUser(response, username).click();
         HtmlForm userDetails = response.getFormByName("userdetails");
-        assertThat(userDetails.getSelectByName("user_type").getDefaultValue(), is("1"));
+        assertThat(userDetails.getSelectByName("user_type").getDefaultValue(), is("P"));
 
         TestUtils.logout(response);
     }
@@ -330,7 +330,7 @@ public final class UserTests extends EPSTestBase {
         response = response.getAnchorByHref(Constants.WebUI.USERS_VIEW_LINK).click();
         response = findLinkForUser(response, username).click();
         HtmlForm userDetails = response.getFormByName("userdetails");
-        assertThat(userDetails.getSelectByName("user_type").getDefaultValue(), is("2"));
+        assertThat(userDetails.getSelectByName("user_type").getDefaultValue(), is("N"));
 
         TestUtils.logout(response);
     }

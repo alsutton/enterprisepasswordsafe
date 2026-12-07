@@ -197,7 +197,7 @@ public class SubnodeManipulationTest extends EPSTestBase {
         throws IOException {
 
     	String username = "upermset_user_" + Long.toHexString(System.currentTimeMillis());
-        String userId = UserTestUtils.createUser(username,"2");
+        String userId = UserTestUtils.createUser(username,"N");
 
         String nodeName = "upermset_node_" + Long.toHexString(System.currentTimeMillis());
         HtmlPage response = navigateToHierarchyEditorAsAdmin();

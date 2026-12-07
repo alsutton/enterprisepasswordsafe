@@ -34,7 +34,7 @@ public class PersonalPasswordsTests extends EPSTestBase {
     @Before
     public void setup() throws IOException {
         mUsername = "personal_folder_" + mRunId;
-        UserTestUtils.createUser(mUsername,"2");
+        UserTestUtils.createUser(mUsername,"N");
     }
 
     @Test
