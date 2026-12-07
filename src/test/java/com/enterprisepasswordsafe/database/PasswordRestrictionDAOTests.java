@@ -124,4 +124,30 @@ public class PasswordRestrictionDAOTests extends EmbeddedDatabaseTestBase {
         }
         Assertions.assertTrue(found);
     }
+
+    @Test
+    public void testSummaryIdAndNameAreResolvableAsBeanProperties() throws SQLException {
+        String runId = Long.toString(System.nanoTime());
+
+        PasswordRestrictionDAO passwordRestrictionDAO = PasswordRestrictionDAO.getInstance();
+        PasswordRestriction createdRestriction = new PasswordRestriction(runId, 0, 0, 0, 0, 0, 0, "", 0);
+        passwordRestrictionDAO.store(createdRestriction);
+
+        // The password creation/edit UIs render each entry of
+        // restriction_list as ${thisSummary.id} / ${thisSummary.name}.
+        // JSP EL resolves these through the JavaBean getters, so Summary
+        // must expose getId()/getName() returning the correct values
+        // (see issue #42).
+        PasswordRestriction.Summary summary = null;
+        for(PasswordRestriction.Summary thisSummary : passwordRestrictionDAO.getAll()) {
+            if(createdRestriction.getId().equals(thisSummary.getId())) {
+                summary = thisSummary;
+                break;
+            }
+        }
+
+        Assertions.assertNotNull(summary);
+        Assertions.assertEquals(createdRestriction.getId(), summary.getId());
+        Assertions.assertEquals(runId, summary.getName());
+    }
 }
