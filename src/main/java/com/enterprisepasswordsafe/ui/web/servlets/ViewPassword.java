@@ -227,7 +227,9 @@ public final class ViewPassword extends HttpServlet {
 			String displayDefault = ConfigurationDAO.getValue(ConfigurationOption.PASSWORD_DISPLAY);
 			return Boolean.toString(displayDefault.charAt(0) =='s');
 		}
-		return Boolean.FALSE.toString();
+		// Honour the value submitted by the show/hide password form rather
+		// than always hiding the password whenever the parameter is present.
+		return Boolean.toString(Boolean.parseBoolean(requestSetting));
 	}
 
 	private Boolean shouldShowHistory(final User thisUser, final PasswordBase thisPassword)
