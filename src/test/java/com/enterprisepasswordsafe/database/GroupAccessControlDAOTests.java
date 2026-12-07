@@ -55,18 +55,18 @@ public class GroupAccessControlDAOTests extends EmbeddedDatabaseTestBase {
 
         // Create a read-only access control for the test group.
         gacDAO.create(testGroup, password, PasswordPermission.READ);
-        Assertions.assertEquals(1, countGacRows(testGroup.getGroupId(), passwordId));
+        Assertions.assertEquals(1, countGacRows(testGroup.getId(), passwordId));
 
         // Replace the keys held by the access control with those of a
         // different password via update().
         GroupAccessControl updatedGac = new GroupAccessControl(
-                testGroup.getGroupId(), passwordId,
+                testGroup.getId(), passwordId,
                 otherPassword.getModifyKey(), otherPassword.getReadKey());
         gacDAO.update(testGroup, updatedGac);
 
         // The update must have modified the existing row rather than
         // adding a second one.
-        Assertions.assertEquals(1, countGacRows(testGroup.getGroupId(), passwordId));
+        Assertions.assertEquals(1, countGacRows(testGroup.getId(), passwordId));
 
         GroupAccessControl retrieved = gacDAO.get(testGroup, passwordId);
         Assertions.assertNotNull(retrieved);
@@ -89,14 +89,14 @@ public class GroupAccessControlDAOTests extends EmbeddedDatabaseTestBase {
         Group testGroup = createTestGroup(adminUser, runId);
 
         // No access control row exists yet for this group/item pair.
-        Assertions.assertEquals(0, countGacRows(testGroup.getGroupId(), passwordId));
+        Assertions.assertEquals(0, countGacRows(testGroup.getId(), passwordId));
 
         GroupAccessControl gac = new GroupAccessControl(
-                testGroup.getGroupId(), passwordId,
+                testGroup.getId(), passwordId,
                 password.getModifyKey(), password.getReadKey());
         gacDAO.update(testGroup, gac);
 
-        Assertions.assertEquals(1, countGacRows(testGroup.getGroupId(), passwordId));
+        Assertions.assertEquals(1, countGacRows(testGroup.getId(), passwordId));
 
         GroupAccessControl retrieved = gacDAO.get(testGroup, passwordId);
         Assertions.assertNotNull(retrieved);
@@ -108,7 +108,7 @@ public class GroupAccessControlDAOTests extends EmbeddedDatabaseTestBase {
         Group newGroup = GroupDAO.getInstance().create(adminUser, "g" + runId);
         // Fetch the group with its access key decrypted so that keys can be
         // encrypted/decrypted through it.
-        return GroupDAO.getInstance().getByIdDecrypted(newGroup.getGroupId(), adminUser);
+        return GroupDAO.getInstance().getByIdDecrypted(newGroup.getId(), adminUser);
     }
 
     private int countGacRows(final String groupId, final String itemId)
