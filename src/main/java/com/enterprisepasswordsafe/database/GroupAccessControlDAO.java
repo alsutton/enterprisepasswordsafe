@@ -128,6 +128,13 @@ public class GroupAccessControlDAO
     private static final String WRITE_GAC_SQL =
             "INSERT INTO group_access_control(group_id, item_id, rkey, mkey) VALUES ( ?, ?, ?, ?)";
 
+    /**
+     * The SQL statement to update an existing group access control in place.
+     */
+
+    private static final String UPDATE_GAC_SQL =
+            "UPDATE group_access_control SET rkey = ?, mkey = ? WHERE group_id = ? AND item_id = ?";
+
 	/**
 	 * Private constructor to prevent instantiation
 	 */
@@ -351,9 +358,24 @@ public class GroupAccessControlDAO
     @Override
     public void update(final Group group, final GroupAccessControl gac)
             throws SQLException, GeneralSecurityException {
-// TODO: Look at improving update
-    	delete(gac);
-    	write(group, gac);
+        // Update the existing row in place with a single statement rather
+        // than deleting and re-inserting it. This keeps the update atomic
+        // and avoids a window in which the group has no access to the item.
+        int rowsUpdated;
+        try(PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(UPDATE_GAC_SQL)) {
+            ps.setBytes(1, KeyUtils.encryptKey(gac.getReadKey(), group.getKeyEncrypter()));
+            ps.setBytes(2, KeyUtils.encryptKey(gac.getModifyKey(), group.getKeyEncrypter()));
+            ps.setString(3, gac.getGroupId());
+            ps.setString(4, gac.getItemId());
+            rowsUpdated = ps.executeUpdate();
+        }
+
+        if(rowsUpdated == 0) {
+            // No row exists for this group/item pair, so insert one. This
+            // preserves the upsert behaviour of the previous delete/write
+            // implementation.
+            write(group, gac);
+        }
     }
 
     //------------------------
