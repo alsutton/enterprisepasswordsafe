@@ -144,7 +144,7 @@ public final class LoginPasswordTests extends EPSTestBase {
     public void testThreeStrikesAndOut()
         throws IOException {
         String username = "lat1_u"+System.currentTimeMillis();
-        String userId = UserTestUtils.createUser(username,"2");
+        String userId = UserTestUtils.createUser(username,"N");
 
         // Attempt to log in as the user with a bad password twice - should still be enabled.
         loginWithBadCredentials(username);
@@ -168,7 +168,7 @@ public final class LoginPasswordTests extends EPSTestBase {
     public void testTwoStrikesInThreeStrikesOut()
         throws IOException {
         String username = "lat2_u"+System.currentTimeMillis();
-        String userId = UserTestUtils.createUser(username,"2");
+        String userId = UserTestUtils.createUser(username,"N");
 
         // Attempt to log in as the user with a bad password twice - should still be enabled.
         loginWithBadCredentials(username);

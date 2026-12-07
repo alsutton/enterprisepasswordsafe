@@ -79,9 +79,9 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
                 </c:otherwise>
             </c:choose>
             <select name="user_type" id="user_type" class="form-control">
-                <option value="0" ${ut_epsadmin_selected}>EPS Administrator</option>
-                <option value="1" ${ut_epssubadmin_selected}>Password Administrator</option>
-                <option value="2" ${ut_user_selected}>Normal User</option>
+                <option value="A" ${ut_epsadmin_selected}>EPS Administrator</option>
+                <option value="P" ${ut_epssubadmin_selected}>Password Administrator</option>
+                <option value="N" ${ut_user_selected}>Normal User</option>
             </select>
         </div>
 

@@ -62,7 +62,7 @@ public class ImportTests extends EPSTestBase {
     public void testImportingPasswordWithSpecifiedUserPermissions()
             throws IOException {
         String permissionUser = "u_permImport" + mRunId;
-        String userId = UserTestUtils.createUser(permissionUser, "2");
+        String userId = UserTestUtils.createUser(permissionUser, "N");
 
         HtmlPage currentPage = TestUtils.loginAsAdmin(wc);
 
@@ -83,7 +83,7 @@ public class ImportTests extends EPSTestBase {
     	String markerId = Long.toString(System.currentTimeMillis());
 
         String permissionUser = "u_permImport"+markerId;
-        String userId = UserTestUtils.createUser(permissionUser, "2");
+        String userId = UserTestUtils.createUser(permissionUser, "N");
 
         String nodeName = "piperm_node"+markerId;
 

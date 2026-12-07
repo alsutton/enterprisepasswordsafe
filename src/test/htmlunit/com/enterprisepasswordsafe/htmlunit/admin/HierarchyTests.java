@@ -40,7 +40,7 @@ public class HierarchyTests extends EPSTestBase {
     public void testPermissionPropagation( )
         throws IOException {
         String username =   "u_hicascade"+mRunId;
-        String userId = UserTestUtils.createUser(username, "2");
+        String userId = UserTestUtils.createUser(username, "N");
         String nodeName = "n_hicascade"+mRunId;
 
         HtmlPage response = TestUtils.loginAsAdmin(wc);

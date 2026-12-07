@@ -59,7 +59,7 @@ public class HierarchyTests extends EPSTestBase {
         TestUtils.logout(response);
 
     	String userName = "addsubnode_subadmin_" + System.currentTimeMillis();
-	    UserTestUtils.createUser(userName,"1");
+	    UserTestUtils.createUser(userName,"P");
 
 	    String nodeName = "addsubnode_subadmin_" + System.currentTimeMillis();
 		response = TestUtils.login(wc, userName, UserTestUtils.DEFAULT_PASSWORD);
@@ -75,7 +75,7 @@ public class HierarchyTests extends EPSTestBase {
     public void testAddDuplicateSubnodeAsSubadministrator()
         throws IOException {
     	String userName = "adddupsubnode_subadmin_" + Long.toHexString(System.currentTimeMillis());
-	    UserTestUtils.createUser(userName,"1");
+	    UserTestUtils.createUser(userName,"P");
 
 	    String nodeName = "adddupsubnode_subadmin_" + Long.toHexString(System.currentTimeMillis());
 
@@ -101,7 +101,7 @@ public class HierarchyTests extends EPSTestBase {
     public void testGroupFolderNavigation()
         throws IOException {
     	String userName = Long.toString(System.currentTimeMillis());
-	    UserTestUtils.createUser(userName,"1");
+	    UserTestUtils.createUser(userName,"P");
     	String nodeName = "gpermnav_subadmin_" + Long.toString(System.currentTimeMillis());
 
 		HtmlPage response = TestUtils.login(wc, userName, UserTestUtils.DEFAULT_PASSWORD);
@@ -125,7 +125,7 @@ public class HierarchyTests extends EPSTestBase {
         throws IOException {
 
     	String userName = Long.toHexString(System.currentTimeMillis());
-	    UserTestUtils.createUser(userName,"1");
+	    UserTestUtils.createUser(userName,"P");
 
     	String username = "gpermset_subadmin_group_" + Long.toHexString(System.currentTimeMillis());
         String groupId = GroupTestUtils.createGroup(username);
@@ -194,7 +194,7 @@ public class HierarchyTests extends EPSTestBase {
     public void testUserFolderNavigation()
         throws IOException {
     	String userName = Long.toHexString(System.currentTimeMillis());
-	    UserTestUtils.createUser(userName,"1");
+	    UserTestUtils.createUser(userName,"P");
 
 	    String nodeName = "upnsa_subadmin_" + Long.toHexString(System.currentTimeMillis());
 
@@ -220,10 +220,10 @@ public class HierarchyTests extends EPSTestBase {
     public void testUserPermissionSetting()
         throws IOException {
     	String userName =  Long.toHexString(System.currentTimeMillis());
-	    UserTestUtils.createUser(userName,"1");
+	    UserTestUtils.createUser(userName,"P");
 
     	String username = "upermset_user_subadmin_" + Long.toHexString(System.currentTimeMillis());
-        String userId = UserTestUtils.createUser(username,"2");
+        String userId = UserTestUtils.createUser(username,"N");
 
         String nodeName = "upermset_node_subadmin_" + Long.toHexString(System.currentTimeMillis());
 
@@ -288,7 +288,7 @@ public class HierarchyTests extends EPSTestBase {
     public void testNavigationToPasswordDefaults()
         throws IOException {
     	String userName =  Long.toHexString(System.currentTimeMillis());
-	    UserTestUtils.createUser(userName,"1");
+	    UserTestUtils.createUser(userName,"P");
 
     	String nodeName = "pdefaultsnav_subadmin_" + Long.toHexString(System.currentTimeMillis());
 

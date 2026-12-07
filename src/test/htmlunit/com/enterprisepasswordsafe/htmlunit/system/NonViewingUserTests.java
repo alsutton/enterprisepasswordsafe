@@ -39,7 +39,7 @@ public class NonViewingUserTests extends EPSTestBase {
         String name = "pu"+PasswordTestUtils.createPassword(wc);
 
         String username = "nvu_"+System.currentTimeMillis();
-        UserTestUtils.createUser(username, "0", true);
+        UserTestUtils.createUser(username, "A", true);
 
         // Can the main admin see the password
         HtmlPage currentPage = TestUtils.loginAsAdmin(wc);
