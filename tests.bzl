@@ -46,6 +46,7 @@ _UNIT_TESTS = {
     "schema_version_test": "com.enterprisepasswordsafe.database.schema.SchemaVersionTest",
     "string_utils_tests": "com.enterprisepasswordsafe.engine.utils.StringUtilsTests",
     "user_access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.UserAccessControlTests",
+    "user_access_control_dao_tests": "com.enterprisepasswordsafe.database.UserAccessControlDAOTests",
     "user_classifier_tests": "com.enterprisepasswordsafe.engine.users.UserClassifierTests",
 }
 
