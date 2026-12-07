@@ -20,4 +20,5 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 <li><a href="<c:url value='/system/Search'/>">Search</a></li>
 <li><a href="<c:url value='/system/ExpiringPasswords'/>">Expiring</a></li>
 <li><a href="<c:url value='/system/ViewPersonalFolder'/>">Personal</a></li>
+<li><a href="<c:url value='/system/Sitemap'/>">Sitemap</a></li>
 <li><a href="<c:url value='/system/ViewRARequests'/>">RA Requests</a></li>
