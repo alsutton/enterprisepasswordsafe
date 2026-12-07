@@ -26,14 +26,52 @@ import com.enterprisepasswordsafe.engine.users.UserClassifier;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Predicate;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class PasswordSearchAction implements NodeObjectAction {
+
+    /**
+     * Comparator ordering passwords by username (case-insensitive), falling
+     * back to location and then case-sensitive username comparison. This
+     * mirrors the behaviour of the Explorer screen so search results are
+     * presented in a consistent order.
+     */
+    private static final Comparator<Password> USERNAME_COMPARATOR =
+            (password0, password1) -> {
+        int comparison = compareKeys(
+                password0 == null ? null : password0.getUsername(),
+                password1 == null ? null : password1.getUsername());
+        if (comparison != 0) {
+            return comparison;
+        }
+
+        return compareKeys(
+                password0 == null ? null : password0.getLocation(),
+                password1 == null ? null : password1.getLocation());
+    };
+
+    private static int compareKeys(String key0, String key1) {
+        if (key0 == null) {
+            return key1 == null ? 0 : Integer.MIN_VALUE;
+        }
+        if (key1 == null) {
+            return Integer.MAX_VALUE;
+        }
+
+        int caseInsensitiveComparison = key0.compareToIgnoreCase(key1);
+        if (caseInsensitiveComparison != 0) {
+            return caseInsensitiveComparison;
+        }
+
+        return key0.compareTo(key1);
+    }
 
     private final List<Predicate<Password>> tests;
 
@@ -78,11 +116,13 @@ public class PasswordSearchAction implements NodeObjectAction {
     }
 
     public final Map<HierarchyNodeSummary,List<Password>> getResults() {
-        Map<HierarchyNodeSummary,List<Password>> expandedResults = new HashMap<>();
+        Map<HierarchyNodeSummary,List<Password>> expandedResults = new TreeMap<>();
         for(Map.Entry<String, List<Password>> entry : results.entrySet()) {
             try {
                 HierarchyNodeSummary summary = summaries.getSummary(entry.getKey());
-                expandedResults.put(summary, entry.getValue());
+                List<Password> passwords = new ArrayList<>(entry.getValue());
+                passwords.sort(USERNAME_COMPARATOR);
+                expandedResults.put(summary, passwords);
             } catch( SQLException e ) {
                 Logger.getAnonymousLogger().log(Level.SEVERE, "Problem getting summary for "+entry.getKey(), e);
             }

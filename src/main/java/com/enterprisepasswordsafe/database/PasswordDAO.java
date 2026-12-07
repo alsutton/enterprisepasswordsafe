@@ -72,7 +72,7 @@ public final class PasswordDAO
             + " VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )";
 
     private static final String GET_EXPIRY_DETAILS_SQL =
-    	"SELECT password_id, password_data FROM passwords";
+    	"SELECT " + PASSWORD_FIELDS + " FROM passwords pass";
 
 	private PasswordDAO( ) {
 		super(GET_BY_ID_SQL);
