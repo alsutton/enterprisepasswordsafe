@@ -43,6 +43,7 @@ _UNIT_TESTS = {
     "password_importer_tests": "com.enterprisepasswordsafe.engine.passwords.PasswordImporterTests",
     "password_permission_tests": "com.enterprisepasswordsafe.engine.accesscontrol.PasswordPermissionTests",
     "password_restriction_dao_tests": "com.enterprisepasswordsafe.database.PasswordRestrictionDAOTests",
+    "password_search_action_tests": "com.enterprisepasswordsafe.database.PasswordSearchActionTests",
     "schema_version_test": "com.enterprisepasswordsafe.database.schema.SchemaVersionTest",
     "string_utils_tests": "com.enterprisepasswordsafe.engine.utils.StringUtilsTests",
     "user_access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.UserAccessControlTests",
