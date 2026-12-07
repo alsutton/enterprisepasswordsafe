@@ -25,6 +25,8 @@ import java.security.GeneralSecurityException;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.HashMap;
+import java.util.Map;
 
 public class AccessReport {
 
@@ -41,17 +43,23 @@ public class AccessReport {
 
     public void generateReport(final User user, final PrintWriter printWriter, final String separator)
             throws SQLException, GeneralSecurityException, IOException {
-// TODO Look for more efficient algorithm
+        // Pre-load all groups into a map so that group look-ups during the
+        // main pass are resolved in constant time from memory instead of
+        // issuing a database query for every row of the report.
+        Map<String, Group> groupsById = new HashMap<>();
+        for(Group group : GroupDAO.getInstance().getAll()) {
+            groupsById.put(group.getId(), group);
+        }
 
-        GroupDAO gDAO = GroupDAO.getInstance();
-        Group adminGroup = gDAO.getAdminGroup(user);
+        Group adminGroup = GroupDAO.getInstance().getAdminGroup(user);
         try(PreparedStatement uacPS = BOMFactory.getCurrentConntection().prepareStatement(GET_ACCESSIBLE_PASSWORDS_FOR_USER_SQL)) {
             try(PreparedStatement gacPS = BOMFactory.getCurrentConntection().prepareStatement(GET_ACCESSIBLE_PASSWORDS_FOR_USER_VIA_GAC_SQL)) {
-                Context context = new Context(uacPS, gacPS, printWriter, separator);
+                Context context = new Context(uacPS, gacPS, printWriter, separator, groupsById);
+                PasswordDAO passwordDAO = PasswordDAO.getInstance();
                 for(User thisUser : UserDAO.getInstance().getAll()) {
                     thisUser.decryptAdminAccessKey(adminGroup);
 
-                    getDirectlyAccessiblePasswords(context, thisUser);
+                    getDirectlyAccessiblePasswords(context, thisUser, passwordDAO);
                     getPasswordsAccessibleViaGroup(context, thisUser);
                 }
             }
@@ -59,10 +67,9 @@ public class AccessReport {
     }
 
 
-    private void getDirectlyAccessiblePasswords(Context context, User user)
+    private void getDirectlyAccessiblePasswords(Context context, User user, PasswordDAO passwordDAO)
             throws SQLException, IOException, GeneralSecurityException {
         context.directlyAccessiblePS.setString(1, user.getId());
-        PasswordDAO passwordDAO = PasswordDAO.getInstance();
         try(ResultSet rsPasswords = context.directlyAccessiblePS.executeQuery()) {
             while (rsPasswords.next()) {
                 String passwordId = rsPasswords.getString(1);
@@ -86,7 +93,7 @@ public class AccessReport {
 
     private void processGroup(Context context, User user, ResultSet resultSet)
             throws SQLException, GeneralSecurityException, IOException {
-        Group group = getGroupIfValid(resultSet);
+        Group group = getGroupIfValid(context, resultSet);
         if( group == null )
             return;
 
@@ -103,14 +110,14 @@ public class AccessReport {
         context.output.println(constructDetails(user, password, group, context.separator));
     }
 
-    private Group getGroupIfValid(ResultSet resultSet)
+    private Group getGroupIfValid(Context context, ResultSet resultSet)
             throws SQLException {
         String groupId = resultSet.getString(1);
         if( groupId.equals(Group.ADMIN_GROUP_ID) ||  groupId.equals(Group.SUBADMIN_GROUP_ID) ) {
             return  null;
         }
 
-        return GroupDAO.getInstance().getById(groupId);
+        return context.groupsById.get(groupId);
     }
 
     private String constructDetails(final User user, final Password password,
@@ -144,13 +151,15 @@ public class AccessReport {
         final PreparedStatement groupAccessiblePS;
         final PrintWriter output;
         final String separator;
+        final Map<String, Group> groupsById;
 
         Context(PreparedStatement directlyAccessiblePS, PreparedStatement groupAccessiblePS,
-                PrintWriter output, String separator) {
+                PrintWriter output, String separator, Map<String, Group> groupsById) {
             this.directlyAccessiblePS = directlyAccessiblePS;
             this.groupAccessiblePS = groupAccessiblePS;
             this.output = output;
             this.separator = separator;
+            this.groupsById = groupsById;
         }
     }
 
