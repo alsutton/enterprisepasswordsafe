@@ -141,6 +141,7 @@ public final class PasswordsTable
 			createIfNotPresent(AUDITED_COLUMN);
 			createIfNotPresent(DATA_COLUMN);
 			createIfNotPresent(TYPE_COLUMN);
+			createIfNotPresent(LOCATION_ID_COLUMN);
 			try {
 				createTypes();
 			} catch(Exception ex) {
