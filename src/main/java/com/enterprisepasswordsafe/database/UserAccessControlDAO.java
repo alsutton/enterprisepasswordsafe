@@ -55,6 +55,9 @@ public final class UserAccessControlDAO
     private static final String DELETE_SQL =
             "DELETE FROM user_access_control WHERE user_id = ? AND item_id = ?";
 
+    private static final String UPDATE_UAC_SQL =
+              "UPDATE user_access_control SET rkey = ?, mkey = ? WHERE user_id = ? AND item_id = ?";
+
     private static final String DELETE_ALL_FOR_ITEM_SQL =
             "DELETE FROM user_access_control WHERE item_id = ?";
 
@@ -230,9 +233,25 @@ public final class UserAccessControlDAO
 
     public void update(final UserAccessControl uac, final Encrypter encrypter)
             throws SQLException, GeneralSecurityException {
-// TODO: Look at improved update
-    	delete(uac);
-    	write(uac, encrypter);
+        // Update the existing row in place with a single statement rather
+        // than deleting and re-inserting it. This keeps the update atomic
+        // and avoids a window in which the user has no access control row
+        // for the item.
+        int rowsUpdated;
+        try(PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(UPDATE_UAC_SQL)) {
+            ps.setBytes(1, KeyUtils.encryptKey(uac.getReadKey(), encrypter));
+            ps.setBytes(2, KeyUtils.encryptKey(uac.getModifyKey(), encrypter));
+            ps.setString(3, uac.getUserId());
+            ps.setString(4, uac.getItemId());
+            rowsUpdated = ps.executeUpdate();
+        }
+
+        if(rowsUpdated == 0) {
+            // No row exists for this user/item pair, so insert one. This
+            // preserves the upsert behaviour of the previous delete/write
+            // implementation.
+            write(uac, encrypter);
+        }
     }
 
 	static UserAccessControl buildFromResultSet(final ResultSet rs,
