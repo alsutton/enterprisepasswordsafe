@@ -13,6 +13,8 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -49,6 +51,29 @@ public class AllJspBootstrapTest {
     private static final String BOOTSTRAP_CSS = "bootstrap.min.css";
     private static final String DECORATORS_DIR = "WEB-INF/decorators";
     private static final String DECORATORS_XML = "WEB-INF/decorators.xml";
+
+    /**
+     * Matches a class attribute, whatever its quoting style.
+     */
+    private static final Pattern CLASS_ATTRIBUTE =
+            Pattern.compile("class\\s*=\\s*\"([^\"]*)\"");
+
+    /**
+     * Patterns for Bootstrap 4/5-only class names. The application bundles
+     * Bootstrap 3.3.7, so these classes have no effect and pages must use
+     * Bootstrap 3 classes (or eps.css) instead.
+     */
+    private static final Pattern[] BOOTSTRAP_4_OR_5_ONLY_CLASS_PATTERNS = {
+            // Spacing utilities, e.g. mt-5, mb-3, px-2, mx-auto (Bootstrap 4+).
+            Pattern.compile("(?<![A-Za-z0-9_-])(?:[mptb][trblxy]?)-(?:[0-9]+|auto)(?![A-Za-z0-9_-])"),
+            // Display utilities, e.g. d-none, d-flex (Bootstrap 4+).
+            Pattern.compile("(?<![A-Za-z0-9_-])d-(?:none|inline|block|flex|inline-block|table|grid)(?![A-Za-z0-9_-])"),
+            // Width/height utilities, e.g. w-100, h-50 (Bootstrap 4+).
+            Pattern.compile("(?<![A-Za-z0-9_-])[wh]-[0-9]+(?![A-Za-z0-9_-])"),
+            // Form helpers renamed/added in Bootstrap 4, e.g. form-label,
+            // form-text (Bootstrap 4+).
+            Pattern.compile("(?<![A-Za-z0-9_-])form-(?:label|text)(?![A-Za-z0-9_-])"),
+    };
 
     /**
      * Locates the webapp source tree. Under Bazel, tests run with the runfiles
@@ -130,6 +155,35 @@ public class AllJspBootstrapTest {
             assertTrue(includesCss || decorated, jsp + " does not include " + BOOTSTRAP_CSS
                     + " and is not wrapped in a decorator that includes it (see "
                     + JSP_ROOT.resolve(DECORATORS_XML) + ")");
+        }
+    }
+
+    @Test
+    public void jspPagesDoNotUseBootstrap4Or5OnlyClasses() throws Exception {
+        // The application bundles Bootstrap 3.3.7. Classes that only exist
+        // in Bootstrap 4 or 5 silently do nothing, so pages must not use
+        // them (see issue #2).
+        List<Path> jspFiles = Files.walk(JSP_ROOT)
+                .filter(p -> p.toString().endsWith(".jsp"))
+                .sorted()
+                .collect(Collectors.toList());
+        assertFalse(jspFiles.isEmpty(), "no JSP files found under " + JSP_ROOT);
+
+        for (Path jsp : jspFiles) {
+            Matcher classAttribute = CLASS_ATTRIBUTE.matcher(Files.readString(jsp));
+            while (classAttribute.find()) {
+                for (String className : classAttribute.group(1).trim().split("\\s+")) {
+                    if (className.isEmpty()) {
+                        continue;
+                    }
+                    for (Pattern forbidden : BOOTSTRAP_4_OR_5_ONLY_CLASS_PATTERNS) {
+                        assertFalse(forbidden.matcher(className).find(),
+                                jsp + " uses the Bootstrap 4/5-only class \"" + className
+                                        + "\" which does not exist in the bundled "
+                                        + "Bootstrap 3.3.7");
+                    }
+                }
+            }
         }
     }
 

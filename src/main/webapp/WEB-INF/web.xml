@@ -289,6 +289,10 @@
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ExpiringPasswords</servlet-class>
 	</servlet>
 	<servlet>
+		<servlet-name>Sitemap</servlet-name>
+		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.Sitemap</servlet-class>
+	</servlet>
+	<servlet>
 		<servlet-name>PasswordGenerator</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.PasswordGeneratorServlet</servlet-class>
 	</servlet>
@@ -881,6 +885,11 @@
 	<servlet-mapping>
 		<servlet-name>Explorer</servlet-name>
 		<url-pattern>/system/Explorer</url-pattern>
+	</servlet-mapping>
+
+	<servlet-mapping>
+		<servlet-name>Sitemap</servlet-name>
+		<url-pattern>/system/Sitemap</url-pattern>
 	</servlet-mapping>
 
 	<servlet-mapping>

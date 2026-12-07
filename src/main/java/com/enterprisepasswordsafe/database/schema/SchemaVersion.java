@@ -29,6 +29,32 @@ import java.sql.SQLException;
 public class SchemaVersion {
 
 	/**
+	 * The EPS 1.58.15 schema.
+	 *
+	 * <p>Releases up to and including EPS 1.58.15 used date-based schema
+	 * version numbers (e.g. 20041114). These are numerically greater than
+	 * the current version numbers (e.g. 201212), so they are normalised
+	 * before being used to determine which upgrades to apply.
+	 */
+
+	public static final long SCHEMA_20041114 = 20041114;
+
+	/**
+	 * Schema version numbers of seven or more digits are date-based and
+	 * therefore come from a release older than the first numbered schema.
+	 */
+
+	private static final long DATE_BASED_SCHEMA_THRESHOLD = 10000000L;
+
+	/**
+	 * Sentinel schema version representing any pre-{@link #SCHEMA_201112}
+	 * schema. Normalising legacy date-based version numbers to this value
+	 * ensures that all upgrade steps are applied.
+	 */
+
+	static final long LEGACY_SCHEMA = 0L;
+
+	/**
 	 * The first post EPS 1.58 schema
 	 */
 
@@ -115,36 +141,58 @@ public class SchemaVersion {
 				create();
 				return;
 			}
-			if (isSchemaCurrent(currentSchema)) {
+			long normalizedSchema = normalizeSchemaVersion(currentSchema);
+			if (isSchemaCurrent(normalizedSchema)) {
 				return;
 			}
 
-			AuthenticationSourcesTable.getInstance().updateSchema(currentSchema);
-			ConfigurationTable.getInstance().updateSchema(currentSchema);
-			EventLogTable.getInstance().updateSchema(currentSchema);
-			GroupsTable.getInstance().updateSchema(currentSchema);
-			GroupAccessControlTable.getInstance().updateSchema(currentSchema);
-			GroupAccessRolesTable.getInstance().updateSchema(currentSchema);
-			HierarchyPasswordDefaultsTable.getInstance().updateSchema(currentSchema);
-			HierarchyTable.getInstance().updateSchema(currentSchema);
-			LocationsTable.getInstance().updateSchema(currentSchema);
-			MembershipTable.getInstance().updateSchema(currentSchema);
-			PasswordRestrictionsTable.getInstance().updateSchema(currentSchema);
-			PasswordsTable.getInstance().updateSchema(currentSchema);
-			RestrictedAccessApproversTable.getInstance().updateSchema(currentSchema);
-			RestrictedAccessRequestsTable.getInstance().updateSchema(currentSchema);
-			UserAccessControl.getInstance().updateSchema(currentSchema);
-			UserAccessRoles.getInstance().updateSchema(currentSchema);
-			UserIPZones.getInstance().updateSchema(currentSchema);
-			UsersTable.getInstance().updateSchema(currentSchema);
+			AuthenticationSourcesTable.getInstance().updateSchema(normalizedSchema);
+			ConfigurationTable.getInstance().updateSchema(normalizedSchema);
+			EventLogTable.getInstance().updateSchema(normalizedSchema);
+			GroupsTable.getInstance().updateSchema(normalizedSchema);
+			GroupAccessControlTable.getInstance().updateSchema(normalizedSchema);
+			GroupAccessRolesTable.getInstance().updateSchema(normalizedSchema);
+			HierarchyPasswordDefaultsTable.getInstance().updateSchema(normalizedSchema);
+			HierarchyTable.getInstance().updateSchema(normalizedSchema);
+			LocationsTable.getInstance().updateSchema(normalizedSchema);
+			MembershipTable.getInstance().updateSchema(normalizedSchema);
+			PasswordRestrictionsTable.getInstance().updateSchema(normalizedSchema);
+			PasswordsTable.getInstance().updateSchema(normalizedSchema);
+			RestrictedAccessApproversTable.getInstance().updateSchema(normalizedSchema);
+			RestrictedAccessRequestsTable.getInstance().updateSchema(normalizedSchema);
+			UserAccessControl.getInstance().updateSchema(normalizedSchema);
+			UserAccessRoles.getInstance().updateSchema(normalizedSchema);
+			UserIPZones.getInstance().updateSchema(normalizedSchema);
+			UsersTable.getInstance().updateSchema(normalizedSchema);
 
 			ConfigurationDAO.getInstance().set(ConfigurationOption.SCHEMA_VERSION, Long.toString(CURRENT_SCHEMA));
 		}
 	}
 
+	/**
+	 * Normalise a schema version read from the database.
+	 *
+	 * <p>Releases up to and including EPS 1.58.15 used date-based schema
+	 * version numbers (e.g. 20041114), which are numerically greater than
+	 * the current version numbers (e.g. 201212). Without normalisation,
+	 * such databases would appear to be up to date and no upgrades would
+	 * be applied. Legacy versions are mapped to a sentinel value older
+	 * than any known schema so that all upgrade steps are applied.
+	 *
+	 * @param schemaVersion The schema version stored in the database.
+	 *
+	 * @return The version to use when determining which upgrades to apply.
+	 */
+
+	static long normalizeSchemaVersion(final long schemaVersion) {
+		return schemaVersion >= DATE_BASED_SCHEMA_THRESHOLD
+			?	LEGACY_SCHEMA
+			:	schemaVersion;
+	}
+
 	public boolean isSchemaCurrent() {
 		Long currentSchema = getCurrentSchemaVersion();
-		return isSchemaCurrent(currentSchema);
+		return currentSchema != null && isSchemaCurrent(currentSchema);
 	}
 
 	private Long getCurrentSchemaVersion() {
@@ -156,6 +204,7 @@ public class SchemaVersion {
 	}
 
 	private boolean isSchemaCurrent(final Long currentSchema) {
-		return currentSchema != null && currentSchema >= SchemaVersion.CURRENT_SCHEMA;
+		return currentSchema != null
+			&& normalizeSchemaVersion(currentSchema) >= SchemaVersion.CURRENT_SCHEMA;
 	}
 }
