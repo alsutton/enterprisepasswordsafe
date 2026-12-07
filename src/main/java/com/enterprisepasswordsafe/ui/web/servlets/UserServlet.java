@@ -263,7 +263,7 @@ public final class UserServlet extends HttpServlet {
 
         MembershipDAO mDAO = MembershipDAO.getInstance();
         for(Group group : GroupDAO.getInstance().getAll() ) {
-            String groupId = group.getGroupId();
+            String groupId = group.getId();
             String flag = request.getParameter(GROUP_MEMBERSHIP_PERAMETER_PREFIX+groupId);
             boolean membershipRequested = (flag != null && !flag.isEmpty());
 

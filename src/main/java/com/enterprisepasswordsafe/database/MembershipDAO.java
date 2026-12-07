@@ -153,7 +153,7 @@ public final class MembershipDAO
         create(user, theGroup);
         TamperproofEventLogDAO.getInstance().create( TamperproofEventLog.LOG_LEVEL_USER_MANIPULATION,
 			remoteUser, null,"Added {user:" + remoteUser.getId()
-				+ "} to the group {group:" + theGroup.getGroupId() + "}",true);
+				+ "} to the group {group:" + theGroup.getId() + "}",true);
 
 		create(user, GroupDAO.getInstance().getById(groupId));
 	}
@@ -172,7 +172,7 @@ public final class MembershipDAO
 
 	public Membership getMembership(final User user, final Group group)
 	    throws SQLException, GeneralSecurityException {
-		return getMembership(user, group.getGroupId());
+		return getMembership(user, group.getId());
 	}
 
 	/**
@@ -233,7 +233,7 @@ public final class MembershipDAO
 
 	public void delete(final User user, final Group group)
 	    throws SQLException {
-        delete(user.getId(), group.getGroupId());
+        delete(user.getId(), group.getId());
 	}
 
     /**
@@ -247,7 +247,7 @@ public final class MembershipDAO
 
     public void delete(final String userId, final Group group)
             throws SQLException {
-        delete(userId, group.getGroupId());
+        delete(userId, group.getId());
     }
 
     /**

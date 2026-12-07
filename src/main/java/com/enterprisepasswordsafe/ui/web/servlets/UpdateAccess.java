@@ -270,11 +270,11 @@ public final class UpdateAccess extends HttpServlet {
 	    	if( currentGac != null ) {
 	    		gacDAO.delete(currentGac);
 				logAndEmailIfNeeded(context.password, context.adminUser, "Removed all permissions for the group {group:" +
-						theGroup.getGroupId()+"}");
+						theGroup.getId()+"}");
 	    	}
 	    } else if (needsUpdate(adminAc, currentGac, gacDAO, theGroup, context.password, access, GroupAccessControl.builder())) {
 	    	logAndEmailIfNeeded(context.password, context.adminUser, "Changed the access permissions on the group {group:"
-					+ theGroup.getGroupId() + "} to be " + access);
+					+ theGroup.getId() + "} to be " + access);
 		}
     }
 

@@ -37,10 +37,10 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
         <div class="spacer">&nbsp;</div>
         <c:forEach var="thisGroup" items="${requestScope.groups}">
             <c:url var="delete_url" value="/admin/DeleteGroup">
-                <c:param name="id" value="${thisGroup.groupId}"/>
+                <c:param name="id" value="${thisGroup.id}"/>
             </c:url>
             <c:url var="edit_url" value="/admin/EditGroup">
-                <c:param name="id" value="${thisGroup.groupId}"/>
+                <c:param name="id" value="${thisGroup.id}"/>
             </c:url>
             <div class="row">
                 <div class="col-md-12 enabled_${thisGroup.enabled}">
