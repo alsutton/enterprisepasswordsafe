@@ -61,7 +61,7 @@ public final class DeleteGroup extends HttpServlet {
                 String groupName = theGroup.getGroupName();
                 gDAO.delete(theGroup);
                 TamperproofEventLogDAO.getInstance().create(TamperproofEventLog.LOG_LEVEL_GROUP_MANIPULATION,
-                        thisUser,null, "Deleted the group {group:" + theGroup.getGroupId() + "}",
+                        thisUser,null, "Deleted the group {group:" + theGroup.getId() + "}",
                         true);
                 ServletUtils.getInstance().generateMessage(request, "The group " + groupName + " has been deleted");
 	        }

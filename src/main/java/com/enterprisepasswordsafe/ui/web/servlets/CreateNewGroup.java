@@ -54,7 +54,7 @@ public final class CreateNewGroup extends HttpServlet {
             Group newGroup = gDAO.create(thisUser, groupname);
             ServletUtils.getInstance().generateMessage(request, "The group was successfully created.");
 
-            response.sendRedirect(request.getContextPath()+"/admin/EditGroup?id="+newGroup.getGroupId());
+            response.sendRedirect(request.getContextPath()+"/admin/EditGroup?id="+newGroup.getId());
         } catch (Exception e) {
             log("Error trying to create a new group", e);
             ServletUtils.getInstance().generateErrorMessage(request, "There was a problem creating the group.", e);

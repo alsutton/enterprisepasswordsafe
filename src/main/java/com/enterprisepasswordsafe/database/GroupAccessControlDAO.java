@@ -178,7 +178,7 @@ public class GroupAccessControlDAO
         }
 
         if( group.getAccessKey() == null ) {
-            Membership membership = MembershipDAO.getInstance().getMembership(user, group.getGroupId());
+            Membership membership = MembershipDAO.getInstance().getMembership(user, group.getId());
             group.updateAccessKey(membership);
         }
 
@@ -243,7 +243,7 @@ public class GroupAccessControlDAO
     private GroupAccessControl getGroupAccessControlForGroup(Group group, String passwordId)
             throws SQLException, GeneralSecurityException {
         try(PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(GET_GAC_FOR_GROUP_SQL)) {
-            ps.setString(1, group.getGroupId());
+            ps.setString(1, group.getId());
             ps.setString(2, passwordId);
             ps.setMaxRows(1);
             try(ResultSet rs = ps.executeQuery()) {
@@ -280,7 +280,7 @@ public class GroupAccessControlDAO
     	throws SQLException, GeneralSecurityException {
     	PrivateKey modifyKey = permission.allowsModification ? item.getModifyKey() : null;
     	GroupAccessControl gac =
-    			new GroupAccessControl( group.getGroupId(), item.getId(), modifyKey, item.getReadKey() );
+    			new GroupAccessControl( group.getId(), item.getId(), modifyKey, item.getReadKey() );
     	if(writeToDatabase) {
     		write(group, gac);
     	}
@@ -312,7 +312,7 @@ public class GroupAccessControlDAO
 	    		for(Group thisGroup :  GroupDAO.getInstance().getAll()) {
 		    		boolean canRead = false;
 		    		boolean canModify = false;
-		    		gacPS.setString(2, thisGroup.getGroupId());
+		    		gacPS.setString(2, thisGroup.getId());
 		    		try(ResultSet rs = gacPS.executeQuery()) {
 		    			if( rs.next() ) {
 		    				rs.getString(1);	// Read the read key
@@ -322,9 +322,9 @@ public class GroupAccessControlDAO
 		    			}
 		    		}
 
-		    		garPS.setString(2, thisGroup.getGroupId());
+		    		garPS.setString(2, thisGroup.getId());
 		    		Permissions permissions = getPermissions(garPS);
-	            	AccessSummary gas = new AccessSummary( thisGroup.getGroupId(), thisGroup.getGroupName(),
+	            	AccessSummary gas = new AccessSummary( thisGroup.getId(), thisGroup.getGroupName(),
                             canRead, canModify, permissions.canApproveRARequest, permissions.canViewHistory);
 	            	summaries.add(gas);
 		    	}

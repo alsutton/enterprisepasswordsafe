@@ -333,13 +333,9 @@ public final class Group
      * @return The ID of this group.
      */
 
-    public String getGroupId() {
-        return groupId;
-    }
     @Override
     public String getId() {
-        // TODO: Unify Id getters
-        return getGroupId();
+        return groupId;
     }
 
     /**

@@ -209,14 +209,14 @@ public abstract class HierarchyNodeAccessRuleDAO {
 	        ps.setString(1, node.getNodeId());
 
 	        for(Group thisGroup : GroupDAO.getInstance().getAll()) {
-	        	ps.setString(2, thisGroup.getGroupId());
+	        	ps.setString(2, thisGroup.getId());
 		        try(ResultSet rs = ps.executeQuery()) {
 	                byte ruleByte = HierarchyNodeAccessRuleDAO.ACCESIBILITY_DEFAULT;
 		            if(rs.next()) {
 		            	byte[] rule = rs.getBytes(1);
 		            	ruleByte = rule[0];
 		            }
-	            	permissions.add(new HierarchyNodeAccessRule(thisGroup.getGroupId(),thisGroup.getGroupName(),ruleByte));
+	            	permissions.add(new HierarchyNodeAccessRule(thisGroup.getId(),thisGroup.getGroupName(),ruleByte));
 		        }
 	        }
         }

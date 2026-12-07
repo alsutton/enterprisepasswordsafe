@@ -185,7 +185,7 @@ public final class UserDAO extends StoredObjectManipulator<User>
 
     public User getAdminUser(final Group adminGroup)
     	throws SQLException, GeneralSecurityException {
-    	if(adminGroup == null || !adminGroup.getGroupId().equals(Group.ADMIN_GROUP_ID)) {
+    	if(adminGroup == null || !adminGroup.getId().equals(Group.ADMIN_GROUP_ID)) {
     		throw new GeneralSecurityException("Attempt to get admin user with non-admin group");
     	}
 
@@ -507,7 +507,7 @@ public final class UserDAO extends StoredObjectManipulator<User>
 
     public List<User> getGroupMembers(Group group)
             throws SQLException {
-        return getMultiple(GROUP_MEMBER_LIST_SQL, group.getGroupId());
+        return getMultiple(GROUP_MEMBER_LIST_SQL, group.getId());
     }
 
     //------------------------

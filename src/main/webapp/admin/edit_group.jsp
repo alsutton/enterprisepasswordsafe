@@ -21,7 +21,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 <form action="<c:url value='/admin/UpdateGroupDetails'/>" name="groupdetails"
       method="POST" accept-charset="utf-8" role="form">
     <fieldset>
-        <input type="hidden" name="group_id" value="<c:out value='${requestScope.group.groupId}' />"/>
+        <input type="hidden" name="group_id" value="<c:out value='${requestScope.group.id}' />"/>
 
         <div class="row">
             <div class="col-md-12"><h4>Group Information</h4></div>
@@ -73,7 +73,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
             <ul>
                 <c:forEach var="thisUser" items="${requestScope.group_members}">
                     <c:url var="remove_url" value="/admin/RemoveUserFromGroup">
-                        <c:param name="group_id" value="${requestScope.group.groupId}"/>
+                        <c:param name="group_id" value="${requestScope.group.id}"/>
                         <c:param name="userId" value="${thisUser.id}"/>
                         <c:param name="next_page" value="EditGroup"/>
                     </c:url>
@@ -97,7 +97,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
                 <ul>
                     <c:forEach var="thisUser" items="${requestScope.group_nonMembers}">
                         <c:url var="add_url" value="/admin/AddUserToGroup">
-                            <c:param name="group_id" value="${requestScope.group.groupId}"/>
+                            <c:param name="group_id" value="${requestScope.group.id}"/>
                             <c:param name="userId" value="${thisUser.id}"/>
                             <c:param name="next_page" value="EditGroup"/>
                         </c:url>

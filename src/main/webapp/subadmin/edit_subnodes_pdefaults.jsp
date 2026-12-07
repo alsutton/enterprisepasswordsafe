@@ -71,20 +71,20 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
     <div class="row"><div class="col-md-12"><h4>Group Permissions</h4></div></div>
 
     <c:forEach var="group" items="${requestScope.groups}">
-        <c:if test="${group.groupId != 2}">
+        <c:if test="${group.id != 2}">
             <div class="row">
                 <div class="col-md-4 text-right"><c:out value="${group.groupName}" /> :</div>
                 <div class="col-md-4">
                     <jsp:include page="/WEB-INF/includes/modify_read_default_selector.jsp">
-                        <jsp:param name="input_name" value="gperm_${group.groupId}" />
-                        <jsp:param name="input_value" value="${requestScope.groupPermissions[group.groupId]}" />
+                        <jsp:param name="input_name" value="gperm_${group.id}" />
+                        <jsp:param name="input_value" value="${requestScope.groupPermissions[group.id]}" />
                     </jsp:include>
                 </div>
                 <c:if test="${requestScope.node.nodeId ne '0'}">
                     <div class="col-md-4">
                         <c:choose>
-                            <c:when test="${requestScope.groupPermissionsForParent[group.groupId] eq 'READ'}">Read</c:when>
-                            <c:when test="${requestScope.groupPermissionsForParent[group.groupId] eq 'MODIFY'}">Modify</c:when>
+                            <c:when test="${requestScope.groupPermissionsForParent[group.id] eq 'READ'}">Read</c:when>
+                            <c:when test="${requestScope.groupPermissionsForParent[group.id] eq 'MODIFY'}">Modify</c:when>
                             <c:otherwise>From Parent</c:otherwise>
                         </c:choose>
                     </div>

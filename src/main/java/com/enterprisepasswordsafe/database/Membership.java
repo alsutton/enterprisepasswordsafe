@@ -73,7 +73,7 @@ public class Membership {
      */
     public Membership(final User user, final Group group) {
         userId = user.getId();
-        groupId = group.getGroupId();
+        groupId = group.getId();
         accessKey = group.getAccessKey();
     }
 

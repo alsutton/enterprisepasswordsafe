@@ -131,7 +131,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
             <div class="form-group">
                 <c:forEach var="thisGroup" items="${requestScope.groups}">
                     <c:choose>
-                        <c:when test="${requestScope.group_membership_map[thisGroup.groupId] ne null}" >
+                        <c:when test="${requestScope.group_membership_map[thisGroup.id] ne null}" >
                             <c:set var="membership_select" value="checked='checked'"/>
                         </c:when>
                         <c:otherwise>
@@ -139,7 +139,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
                         </c:otherwise>
                     </c:choose>
                     <div class="checkbox">
-                        <label><input type="checkbox" name="group_${thisGroup.groupId}" ${membership_select}>&nbsp;<c:out value="${thisGroup.groupName}"/></label>
+                        <label><input type="checkbox" name="group_${thisGroup.id}" ${membership_select}>&nbsp;<c:out value="${thisGroup.groupName}"/></label>
                     </div>
                 </c:forEach>
             </div>

@@ -38,7 +38,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
                             <input type="checkbox"
                                    name="group_id"
                                    id="<c:out value='${thisGroup.groupName}'/>"
-                                   value="<c:out value='${thisGroup.groupId}'/>"/> <c:out
+                                   value="<c:out value='${thisGroup.id}'/>"/> <c:out
                                 value="${thisGroup.groupName}"/>
                         </label>
                     </div>

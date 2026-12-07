@@ -153,7 +153,7 @@ public class GroupDAO extends GroupStoreManipulator
         mDAO.create(theCreator, newGroup);
 
         TamperproofEventLogDAO.getInstance().create(TamperproofEventLog.LOG_LEVEL_GROUP_MANIPULATION,
-        		theCreator, "Created the group {group:" + newGroup.getGroupId() + "}", true);
+        		theCreator, "Created the group {group:" + newGroup.getId() + "}", true);
 
         // Ensure the creating user is part of the group if they are not the
         // admin user.
@@ -211,7 +211,7 @@ public class GroupDAO extends GroupStoreManipulator
 
     public void write(final Group group)
         throws SQLException {
-        runResultlessParameterisedSQL(WRITE_GROUP_SQL, group.getGroupId(), group.getGroupName());
+        runResultlessParameterisedSQL(WRITE_GROUP_SQL, group.getId(), group.getGroupName());
     }
 
     public List<Group> getAll()
