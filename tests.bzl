@@ -40,6 +40,7 @@ _UNIT_TESTS = {
     "expanded_tamperproof_event_log_entry_tests": "com.enterprisepasswordsafe.database.ExpandedTamperproofEventLogEntryTests",
     "group_access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.GroupAccessControlTests",
     "group_access_control_dao_tests": "com.enterprisepasswordsafe.database.GroupAccessControlDAOTests",
+    "login_form_test": "com.enterprisepasswordsafe.ui.LoginFormTest",
     "password_dao_tests": "com.enterprisepasswordsafe.database.PasswordDAOTests",
     "password_importer_tests": "com.enterprisepasswordsafe.engine.passwords.PasswordImporterTests",
     "password_permission_tests": "com.enterprisepasswordsafe.engine.accesscontrol.PasswordPermissionTests",
@@ -58,6 +59,7 @@ _UNIT_TESTS = {
 _WEBAPP_TESTS = [
     "all_jsp_bootstrap_test",
     "bootstrap_ui_test",
+    "login_form_test",
 ]
 
 def _test_src(test_class):

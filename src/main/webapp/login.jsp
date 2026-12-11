@@ -12,14 +12,14 @@
 </head>
 <body class="container">
     <h2 class="text-center">Login</h2>
-    <form method="post" action="j_security_check" class="form-signin">
+    <form method="post" action="${pageContext.request.contextPath}/VerifyLogin" name="logindetails" class="form-signin">
         <div class="form-group">
-            <label for="j_username">Username</label>
-            <input type="text" class="form-control" id="j_username" name="j_username" required>
+            <label for="username">Username</label>
+            <input type="text" class="form-control" id="username" name="username" required>
         </div>
         <div class="form-group">
-            <label for="j_password">Password</label>
-            <input type="password" class="form-control" id="j_password" name="j_password" required>
+            <label for="password">Password</label>
+            <input type="password" class="form-control" id="password" name="password" required>
         </div>
         <button type="submit" class="btn btn-primary btn-block">Login</button>
     </form>
