@@ -18,3 +18,9 @@ build --javacopt=-Xep:BanJNDI:OFF
 # default test runtime is JDK 25: "Unsupported class file major version 69"),
 # and the project targets Java 11 anyway.
 test --java_runtime_version=remotejdk_11
+
+# Run the standalone server (//:run) on a JDK 11 runtime, mirroring the
+# test runtime above and the tomcat:9.0-jdk11 deployment in the Dockerfile.
+# Tomcat 9's bundled JSP compiler (ecj 3.26) cannot read the class files
+# produced by the JDK 25 bootstrap compiler.
+run --java_runtime_version=remotejdk_11

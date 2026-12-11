@@ -62,9 +62,27 @@ bazel test //...
 bazel build //src/main/webapp:eps_war
 ```
 
-The resulting WAR file can be found under `bazel-bin/src/main/webapp/eps_war.war`.
+The resulting archive can be found under `bazel-bin/src/main/webapp/eps_war.zip`. It contains the web application tree (JSP pages, static resources and the `WEB-INF` configuration) but not compiled classes or dependency jars.
 
-For more details see the `WORKSPACE` and `BUILD.bazel` files in the repository root.
+### Run standalone
+
+```bash
+bazel run //:run
+```
+
+This starts Enterprise Password Safe on an embedded Tomcat together with all of the infrastructure it needs, in a single command. When the `EPS_*` database environment variables (see [Configuration](#configuration)) are not set, an embedded Apache Derby database is created under `.standalone/derby` in the workspace; the schema and the default groups/admin user are seeded on the first start and the data persists between runs. The EPS is then available at `http://localhost:8080/` (default username/password: `admin`/`admin`).
+
+To use an external database instead, set the environment variables from the Configuration section; the server fails fast if the configured database is unreachable.
+
+The HTTP port can be changed with the `EPS_STANDALONE_PORT` environment variable (defaults to `8080`), e.g.:
+
+```bash
+EPS_STANDALONE_PORT=9090 bazel run //:run
+```
+
+All runtime state (the Derby database, the extracted web application and Tomcat's working directories) is kept under the gitignored `.standalone/` directory in the workspace. Stop the server with Ctrl-C.
+
+For more details see the `MODULE.bazel` and `BUILD.bazel` files in the repository root.
 
 ### Configuration
 

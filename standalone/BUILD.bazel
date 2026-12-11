@@ -1,0 +1,23 @@
+# BUILD file for the standalone demo server launcher.
+load("@rules_java//java:defs.bzl", "java_library")
+
+# Launcher that starts Enterprise Password Safe on an embedded Tomcat and
+# initialises its database (falling back to an embedded Apache Derby
+# database when no external database is configured via the environment).
+#
+# The Tomcat dependencies are kept here, out of //:enterprise_password_safe,
+# so the main library stays free of any server/container dependencies. The
+# launcher is wired into the //:run java_binary in the root BUILD file.
+java_library(
+    name = "standalone_server",
+    srcs = ["src/main/java/com/enterprisepasswordsafe/standalone/StandaloneServer.java"],
+    deps = [
+        "//:enterprise_password_safe",
+        # Embedded Tomcat 9 (Servlet 4.0, javax namespace). tomcat-embed-jasper
+        # transitively provides tomcat-embed-core, tomcat-embed-el and ecj
+        # (the JSP compiler).
+        "@maven//:org_apache_tomcat_embed_tomcat_embed_core",
+        "@maven//:org_apache_tomcat_embed_tomcat_embed_jasper",
+    ],
+    visibility = ["//visibility:public"],
+)

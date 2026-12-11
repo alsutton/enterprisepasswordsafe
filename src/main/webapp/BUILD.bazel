@@ -16,11 +16,18 @@ filegroup(
 # The web application archive: JSP pages, static resources and WEB-INF
 # configuration. Note that compiled application classes and dependency jars
 # are not bundled into WEB-INF/lib by this target.
+#
+# strip_prefix = "." makes the entry paths relative to this package (the web
+# application root). Without it rules_pkg strips each file's own directory,
+# producing a flat archive of basenames with collisions between files of the
+# same name in different directories (e.g. index.jsp at the root and in
+# system/), which is not a valid web application layout.
 pkg_zip(
     name = "eps_war",
     srcs = glob(
         ["**"],
         exclude = ["BUILD.bazel"],
     ),
+    strip_prefix = ".",
     visibility = ["//visibility:public"],
 )

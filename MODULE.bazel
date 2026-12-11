@@ -39,6 +39,13 @@ maven.install(
         "org.apache.commons:commons-dbcp2:2.8.0",
         "org.apache.derby:derby:10.15.2.0",
         "org.apache.derby:derbytools:10.15.2.0",
+        # Embedded Tomcat 9 (Servlet 4.0, javax namespace) used by the
+        # standalone server target (//:run); matches the tomcat:9.0 base
+        # image the Dockerfile deploys into. tomcat-embed-jasper provides
+        # JSP compilation (Jasper + ecj) and pulls in tomcat-embed-el.
+        "org.apache.tomcat.embed:tomcat-embed-core:9.0.125",
+        "org.apache.tomcat.embed:tomcat-embed-el:9.0.125",
+        "org.apache.tomcat.embed:tomcat-embed-jasper:9.0.125",
         "org.bouncycastle:bctls-jdk15on:1.68",
         "org.immutables:value:2.8.2",
         "org.junit.jupiter:junit-jupiter-api:5.7.0",
