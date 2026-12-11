@@ -26,7 +26,38 @@ jobs:
           sudo mv bazelisk /usr/local/bin/bazel
 
       - name: Build all targets
-        run: bazel build //...
+        run: |
+          # Retry to ride out transient network failures (e.g. a Maven
+          # repository rate-limiting the runner's IP with HTTP 429). Bazel
+          # re-attempts a failed repository fetch on the next invocation and
+          # reuses artifacts it already downloaded, so retries are cheap.
+          max_attempts=3
+          for attempt in $(seq 1 "$max_attempts"); do
+            if bazel build //...; then
+              exit 0
+            fi
+            if [ "$attempt" -lt "$max_attempts" ]; then
+              echo "::warning::bazel build failed on attempt ${attempt}/${max_attempts}; retrying in 30s"
+              sleep 30
+            fi
+          done
+          echo "::error::bazel build failed after ${max_attempts} attempts"
+          exit 1
 
       - name: Run tests
-        run: bazel test //...
+        run: |
+          # Same retry rationale as the build step: test execution can also hit
+          # transient network failures (e.g. fetching the remotejdk_11 test
+          # runtime). Genuine test failures still fail after the retries.
+          max_attempts=3
+          for attempt in $(seq 1 "$max_attempts"); do
+            if bazel test //...; then
+              exit 0
+            fi
+            if [ "$attempt" -lt "$max_attempts" ]; then
+              echo "::warning::bazel test failed on attempt ${attempt}/${max_attempts}; retrying in 30s"
+              sleep 30
+            fi
+          done
+          echo "::error::bazel test failed after ${max_attempts} attempts"
+          exit 1

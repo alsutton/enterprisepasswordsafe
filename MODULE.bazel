@@ -59,6 +59,13 @@ maven.install(
         "org.mockito:mockito-junit-jupiter:3.7.7",
     ],
     repositories = [
+        # Google's read-only mirror of Maven Central, listed first so routine
+        # fetches don't hit repo1.maven.org, which rate-limits shared CI egress
+        # IPs with HTTP 429 (Too Many Requests). Its checksums are identical to
+        # Maven Central's, so --checksum SHA-1,MD5 verification still passes.
+        "https://maven-central.storage-download.googleapis.com/maven2",
+        # Fallback: canonical Maven Central, used for any artifact the mirror
+        # has not (yet) synced.
         "https://repo1.maven.org/maven2",
     ],
 )
