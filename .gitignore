@@ -13,3 +13,7 @@ derby.log
 /.bazelrc.machine
 /.jdk
 /.jdk-download.tar.gz
+
+# State created by `bazel run //:run` (embedded Derby database, extracted
+# web application, Tomcat base directory).
+/.standalone/

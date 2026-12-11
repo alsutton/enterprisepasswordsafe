@@ -1,5 +1,5 @@
 # BUILD file for the Enterprise Password Safe Java codebase
-load("@rules_java//java:defs.bzl", "java_library")
+load("@rules_java//java:defs.bzl", "java_binary", "java_library")
 load("//:tests.bzl", "TEST_DEPS", "TEST_SUPPORT_SRCS", "eps_jupiter_tests")
 
 # Main library
@@ -74,3 +74,33 @@ java_library(
 )
 
 eps_jupiter_tests(test_resources = glob(["src/test/resources/**"]))
+
+# ---------------------------------------------------------------------------
+# Standalone demo server
+# ---------------------------------------------------------------------------
+#
+# `bazel run //:run` starts Enterprise Password Safe on an embedded Tomcat
+# together with all of the infrastructure it needs. When the EPS_* database
+# environment variables are not set, an embedded Apache Derby database is
+# created under .standalone/derby in the workspace (schema and the default
+# groups/admin user are seeded on first start; the data persists between
+# runs). See standalone/StandaloneServer.java for the details and the README
+# for usage.
+java_binary(
+    name = "run",
+    main_class = "com.enterprisepasswordsafe.standalone.StandaloneServer",
+    runtime_deps = [
+        "//standalone:standalone_server",
+    ],
+    data = [
+        # The web application tree (JSPs, static resources, WEB-INF config).
+        "//src/main/webapp:eps_war",
+        # Tag library descriptor jars. Tomcat's JSP engine only discovers TLDs
+        # in jars inside WEB-INF/lib (on Java 9+ runtimes the system class
+        # loader is not a URLClassLoader, so TLD scanning of the system
+        # classpath finds nothing); the launcher copies these into the
+        # deployed webapp's WEB-INF/lib.
+        "@maven//:javax_servlet_jstl",
+        "@maven//:opensymphony_sitemesh",
+    ],
+)
