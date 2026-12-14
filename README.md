@@ -123,7 +123,7 @@ Pull requests are welcome. If you're planning to implement a new feature or work
 ## Quality Indicators
 
 #### Build
-[![CircleCI](https://circleci.com/gh/alsutton/enterprisepasswordsafe/tree/main.svg?style=svg)](https://circleci.com/gh/alsutton/enterprisepasswordsafe/tree/main)
+[![build-and-test](https://github.com/alsutton/enterprisepasswordsafe/actions/workflows/bazel.yml/badge.svg)](https://github.com/alsutton/enterprisepasswordsafe/actions/workflows/bazel.yml)
 
 #### Code Metrics
 [![Maintainability](https://api.codeclimate.com/v1/badges/6b1eb77eaef47517d783/maintainability)](https://codeclimate.com/github/alsutton/enterprisepasswordsafe/maintainability)
