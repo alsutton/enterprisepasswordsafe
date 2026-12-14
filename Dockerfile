@@ -1,4 +1,4 @@
-FROM tomcat:9.0-jdk11-openjdk-slim
+FROM tomcat:9.0-jdk17-openjdk-slim
 
 RUN apt-get update && apt-get -y install fontconfig
 RUN rm -rf /usr/local/tomcat/webapps; mkdir /usr/local/tomcat/webapps

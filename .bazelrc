@@ -7,20 +7,21 @@
 
 try-import %workspace%/.bazelrc.machine
 
+# Require Java 17 as the minimum language level. The application, tests and
+# standalone server are built and run against Java 17 (or later); Bazel's
+# hermetic JDK 25 bootstrap toolchain is only used to run the build itself.
+build --java_language_version=17
+
 # Error Prone's BanJNDI check fires on the JNDI/LDAP usage in the JAAS login
 # modules (com.enterprisepasswordsafe.engine.authentication.ldap), which is
 # core functionality of this project. Disable the check instead of
 # restructuring production code.
 build --javacopt=-Xep:BanJNDI:OFF
 
-# Run the tests on a JDK 11 runtime. The pinned Mockito 3.7.7 / Byte Buddy
-# 1.10.x combination cannot instrument class files from newer JDKs (the
-# default test runtime is JDK 25: "Unsupported class file major version 69"),
-# and the project targets Java 11 anyway.
-test --java_runtime_version=remotejdk_11
+# Run the tests on a JDK 17 runtime. Mockito has been upgraded to 4.11.0
+# (Byte Buddy 1.12.x), which can instrument Java 17 class files.
+test --java_runtime_version=remotejdk_17
 
-# Run the standalone server (//:run) on a JDK 11 runtime, mirroring the
-# test runtime above and the tomcat:9.0-jdk11 deployment in the Dockerfile.
-# Tomcat 9's bundled JSP compiler (ecj 3.26) cannot read the class files
-# produced by the JDK 25 bootstrap compiler.
-run --java_runtime_version=remotejdk_11
+# Run the standalone server (//:run) on a JDK 17 runtime, mirroring the
+# test runtime above and the tomcat:9.0-jdk17 deployment in the Dockerfile.
+run --java_runtime_version=remotejdk_17
