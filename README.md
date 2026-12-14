@@ -42,7 +42,7 @@ The project now uses Bazel as its primary build system.
 ### Prerequisites
 
 - Install Bazel (or Bazelisk) version 7+.
-- Java 11 (or compatible) installed.
+- Java 17 (or later) installed.
 
 ### Build
 
