@@ -1,4 +1,5 @@
 # BUILD file for the web application (WAR packaging)
+load("@rules_pkg//pkg:mappings.bzl", "pkg_files")
 load("@rules_pkg//pkg:zip.bzl", "pkg_zip")
 
 # All web application source files (JSP pages, static resources and WEB-INF
@@ -28,6 +29,64 @@ pkg_zip(
         ["**"],
         exclude = ["BUILD.bazel"],
     ),
+    strip_prefix = ".",
+    visibility = ["//visibility:public"],
+)
+# --- Deployable WAR ---------------------------------------------------------
+# A deployable WAR: the web application plus the application classes and
+# the runtime dependency jars under WEB-INF/lib. The javax.servlet/jsp
+# APIs are provided by the container, so they are excluded, as are the
+# build-time (Immutables, Error Prone), test-only (JUnit, Mockito,
+# HtmlUnit) and standalone-runner (embedded Tomcat) dependencies.
+#
+# Guava is included because the Immutables-generated classes reference
+# com.google.common. The Servlet/JSP APIs and embedded Tomcat are expected
+# from the container (see the Dockerfile for Tomcat 9).
+pkg_files(
+    name = "war_runtime_files",
+    srcs = [
+        # Application classes.
+        "//:enterprise_password_safe",
+        # Runtime dependencies (as pinned in @maven//).
+        "@maven//:com_sun_mail_javax_mail",
+        "@maven//:com_sun_mail_mailapi",
+        "@maven//:com_sun_mail_smtp",
+        "@maven//:com_sun_activation_jakarta_activation",
+        "@maven//:javax_activation_activation",
+        "@maven//:commons_codec_commons_codec",
+        "@maven//:commons_fileupload_commons_fileupload",
+        "@maven//:commons_io_commons_io",
+        "@maven//:commons_logging_commons_logging",
+        "@maven//:org_apache_commons_commons_collections4",
+        "@maven//:org_apache_commons_commons_csv",
+        "@maven//:org_apache_commons_commons_dbcp2",
+        "@maven//:org_apache_commons_commons_pool2",
+        "@maven//:org_bouncycastle_bcprov_jdk15on",
+        "@maven//:org_bouncycastle_bctls_jdk15on",
+        "@maven//:com_google_guava_guava",
+        "@maven//:com_google_guava_failureaccess",
+        "@maven//:opensymphony_sitemesh",
+        "@maven//:javax_servlet_jstl",
+        "@maven//:org_apache_derby_derby",
+        "@maven//:org_apache_derby_derbyshared",
+        "@maven//:org_apache_derby_derbytools",
+        "@maven//:org_mariadb_jdbc_mariadb_java_client",
+    ],
+    # Give the application classes archive a conventional name.
+    renames = {
+        "//:enterprise_password_safe": "enterprisepasswordsafe.jar",
+    },
+    prefix = "WEB-INF/lib",
+    visibility = ["//visibility:private"],
+)
+
+pkg_zip(
+    name = "eps_full_war",
+    out = "enterprisepasswordsafe.war",
+    srcs = [
+        ":webapp_files",
+        ":war_runtime_files",
+    ],
     strip_prefix = ".",
     visibility = ["//visibility:public"],
 )

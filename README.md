@@ -33,7 +33,7 @@ The key pair for each password is different, and the keys are encrypted with eac
 
 ### Technical Details
 
-The EPS is written in Java and built using [Gradle](https://gradle.org). It uses JDBC to talk to the database which is used to store the information via a custom database abstraction layer which handles the translation of EPS requests into a database specific format. The EPS includes support for Apache Derby, DB2, HSQLDB, JavaDB, MySQL, Oracle 8i, Postgresql, and SQL Server.
+The EPS is written in Java and built using [Bazel](https://bazel.build). It uses JDBC to talk to the database which is used to store the information via a custom database abstraction layer which handles the translation of EPS requests into a database specific format. The EPS includes support for Apache Derby, DB2, HSQLDB, JavaDB, MySQL, Oracle 8i, Postgresql, and SQL Server.
 
 ## Building with Bazel
 
@@ -59,10 +59,12 @@ bazel test //...
 ### Generate WAR
 
 ```bash
-bazel build //src/main/webapp:eps_war
+bazel build //src/main/webapp:eps_full_war
 ```
 
-The resulting archive can be found under `bazel-bin/src/main/webapp/eps_war.zip`. It contains the web application tree (JSP pages, static resources and the `WEB-INF` configuration) but not compiled classes or dependency jars.
+The resulting archive (`bazel-bin/src/main/webapp/enterprisepasswordsafe.war`) is a deployable WAR: the web application tree plus the application classes and the runtime dependency jars under `WEB-INF/lib`. It can be served by a Servlet 4.0-compatible container such as Tomcat 9.
+
+The `eps_war` target additionally exists and contains only the web application tree (JSP pages, static resources and the `WEB-INF` configuration) without the compiled classes or dependency jars. It is used as an overlay by the standalone runner (`//:run`).
 
 ### Run standalone
 
@@ -107,12 +109,12 @@ Please ensure that you install any appropriate libraries to support the JDBC Dri
 The code can be deployed using Docker by running the following commands;
 
 ```bash
-$ ./gradlew build
-$ docker build -t eps:latest .
-$ docker run -it --rm -p 8888:8080 eps:latest
+$ bin/build_and_start_docker_image.sh
 ```
 
-Which run the EPS on the URL `http://localhost:8888/`.
+which builds the deployable WAR with Bazel, stages it at `build/libs/enterprisepasswordsafe.war`, builds the Docker image (a Tomcat 9 container on JDK 17) and runs the EPS on the URL `http://localhost:8888/`.
+
+(Equivalently: `bazel build //src/main/webapp:eps_full_war`, copy the resulting `enterprisepasswordsafe.war` to `build/libs/`, then `docker build -t eps:latest .` and `docker run -it --rm -p 8888:8080 eps:latest`.)
 
 ### Contributions
 

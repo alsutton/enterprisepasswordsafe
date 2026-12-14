@@ -11,7 +11,7 @@ public class BootstrapUITest {
     /**
      * Locates the webapp source tree. Under Bazel, tests run with the runfiles
      * root as working directory, where main-repo sources live under
-     * {@code _main/}; under Gradle or an IDE the working directory is the
+     * {@code _main/}; under an IDE the working directory is the
      * project root.
      */
     private static final Path LOGIN_JSP = findLoginJsp();
