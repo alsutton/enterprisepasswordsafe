@@ -62,7 +62,7 @@ if [ ! -x "$JDK_DIR/bin/java" ]; then
         # No JDK on this machine: download Zulu JDK 25 (linux/x86_64).
         if [ "$(uname -s)" != "Linux" ] || [ "$(uname -m)" != "x86_64" ]; then
             echo "ERROR: no JDK found, and the Zulu fallback only covers" >&2
-            echo "       linux/x86_64. Install a JDK 17+ and re-run." >&2
+            echo "       linux/x86_64. Install a JDK 21+ and re-run." >&2
             exit 1
         fi
         TARBALL="$WORKSPACE_DIR/.jdk-download.tar.gz"
