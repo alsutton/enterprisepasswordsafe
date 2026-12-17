@@ -125,7 +125,7 @@ public final class ActiveDirectoryNonAnonymousLoginModule
     private void addAuthenticationDetails(Hashtable<String, Object> environment) {
         String bindUserFQDN = (String) options.get(DOMAIN_USER_PARAMETERNAME);
         if( !bindUserFQDN.startsWith("cn=") &&  !bindUserFQDN.contains("\\") ) {
-            StringBuffer bindUser = new StringBuffer();
+            StringBuilder bindUser = new StringBuilder();
             bindUser.append("cn=").append(bindUserFQDN).append(',');
             constructUserLDAPBase(bindUser);
             bindUserFQDN = bindUser.toString();
@@ -137,20 +137,20 @@ public final class ActiveDirectoryNonAnonymousLoginModule
     }
 
     private String constructLDAPSearchBase() {
-    	StringBuffer ldapBase = new StringBuffer();
+    	StringBuilder ldapBase = new StringBuilder();
     	constructUserLDAPBase(ldapBase);
         return ldapBase.toString();
     }
 
     private String constructUserDN(String userCN) {
-        StringBuffer bindDNBuffer = new StringBuffer("CN=");
+        StringBuilder bindDNBuffer = new StringBuilder("CN=");
         bindDNBuffer.append(userCN);
         bindDNBuffer.append(',');
         constructUserLDAPBase(bindDNBuffer);
         return bindDNBuffer.toString();
     }
 
-    private void constructUserLDAPBase(StringBuffer userLDAPBase) {
+    private void constructUserLDAPBase(StringBuilder userLDAPBase) {
         // Construct the search base
         String userRelativePath = (String) options.get(USERS_OU_LOCATION);
         if( userRelativePath == null ) {
@@ -162,7 +162,7 @@ public final class ActiveDirectoryNonAnonymousLoginModule
         constructLDAPBase(userLDAPBase);
     }
 
-    private void constructLDAPBase(StringBuffer ldapBase) {
+    private void constructLDAPBase(StringBuilder ldapBase) {
         StringTokenizer tokenizer =
             new StringTokenizer((String) options.get(DOMAIN_PARAMETERNAME), ".");
         while (tokenizer.hasMoreTokens()) {
