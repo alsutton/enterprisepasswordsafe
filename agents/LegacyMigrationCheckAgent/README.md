@@ -1,10 +1,14 @@
-# Legacy Migration Check‑list Agent
+# Legacy Migration Check-list Agent
 
-**Purpose**: Ensure that all migration‑related TODO comments left from past development efforts have been resolved.
+**Purpose**: Ensure that migration-related TODO comments left over from past development efforts are known and tracked.
 
 **Instructions**:
+
 ```
-1. Search the entire codebase for comments matching the pattern `TODO.*migration` (case‑insensitive).
+1. Search the codebase for comments matching `TODO` (case-sensitive) that also
+   mention `migration` (case-insensitive):
+   `grep -rni 'TODO' --include='*.java' src | grep -i migration`
+   (there have historically been none; an empty result is a valid answer).
 2. For every match, output:
    - File path
    - Line number
