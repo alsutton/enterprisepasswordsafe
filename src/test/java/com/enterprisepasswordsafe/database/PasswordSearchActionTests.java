@@ -25,8 +25,6 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -37,7 +35,7 @@ import java.util.Map;
 public class PasswordSearchActionTests extends EmbeddedDatabaseTestBase {
 
     private static final List<String> TEST_USERNAMES =
-            Arrays.asList("zeta", "Alpha", "mike");
+            List.of("zeta", "Alpha", "mike");
 
     @Test
     public void testSearchResultsAreSortedByUsername()
@@ -54,7 +52,7 @@ public class PasswordSearchActionTests extends EmbeddedDatabaseTestBase {
         }
 
         PasswordSearchAction search =
-                new PasswordSearchAction(adminUser, Collections.emptyList());
+                new PasswordSearchAction(adminUser, List.of());
         HierarchyNode rootNode =
                 HierarchyNodeDAO.getInstance().getById(HierarchyNode.ROOT_NODE_ID);
         new HierarchyTools().processObjectNodes(rootNode, adminUser, search, true);
@@ -75,7 +73,7 @@ public class PasswordSearchActionTests extends EmbeddedDatabaseTestBase {
         }
 
         Assertions.assertEquals(
-                Arrays.asList("Alpha", "mike", "zeta"), returnedUsernames);
+                List.of("Alpha", "mike", "zeta"), returnedUsernames);
     }
 
     @Test
