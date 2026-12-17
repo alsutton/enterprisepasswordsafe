@@ -13,10 +13,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
 
       - name: Install Bazelisk (latest)
@@ -47,7 +47,7 @@ jobs:
       - name: Run tests
         run: |
           # Same retry rationale as the build step: test execution can also hit
-          # transient network failures (e.g. fetching the remotejdk_17 test
+          # transient network failures (e.g. fetching the remotejdk_21 test
           # runtime). Genuine test failures still fail after the retries.
           max_attempts=3
           for attempt in $(seq 1 "$max_attempts"); do

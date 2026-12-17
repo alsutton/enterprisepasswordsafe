@@ -42,7 +42,7 @@ The project now uses Bazel as its primary build system.
 ### Prerequisites
 
 - Install Bazel (or Bazelisk) version 7+.
-- Java 17 (or later) installed.
+- Java 21 (or later) installed.
 
 ### Build
 
@@ -112,7 +112,7 @@ The code can be deployed using Docker by running the following commands;
 $ bin/build_and_start_docker_image.sh
 ```
 
-which builds the deployable WAR with Bazel, stages it at `build/libs/enterprisepasswordsafe.war`, builds the Docker image (a Tomcat 9 container on JDK 17) and runs the EPS on the URL `http://localhost:8888/`.
+which builds the deployable WAR with Bazel, stages it at `build/libs/enterprisepasswordsafe.war`, builds the Docker image (a Tomcat 9 container on JDK 21) and runs the EPS on the URL `http://localhost:8888/`.
 
 (Equivalently: `bazel build //src/main/webapp:eps_full_war`, copy the resulting `enterprisepasswordsafe.war` to `build/libs/`, then `docker build -t eps:latest .` and `docker run -it --rm -p 8888:8080 eps:latest`.)
 

@@ -55,8 +55,8 @@ maven.install(
         # java_test runner only supports JUnit 4). Version matches Jupiter 5.7.0.
         "org.junit.platform:junit-platform-launcher:1.7.0",
         "org.mariadb.jdbc:mariadb-java-client:2.6.2",
-        "org.mockito:mockito-core:4.11.0",
-        "org.mockito:mockito-junit-jupiter:4.11.0",
+        "org.mockito:mockito-core:5.11.0",
+        "org.mockito:mockito-junit-jupiter:5.11.0",
     ],
     repositories = [
         # Google's read-only mirror of Maven Central, listed first so routine

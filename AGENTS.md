@@ -14,7 +14,7 @@ groups the user belongs to, which together decrypt the per-password RSA key pair
 RSA key pair, encrypted with each AES key (user or group) that has access rules
 for that password.
 
-The code is **pre-release** and is undergoing significant modernisation (Java 17,
+The code is **pre-release** and is undergoing significant modernisation (Java 21,
 current cryptographic best practices). Expect in-flight refactors and stale
 comments. Don't assume old patterns are intentional.
 
@@ -23,7 +23,7 @@ comments. Don't assume old patterns are intentional.
 - The build system is **Bazel** (Bzlmod). There is no `pom.xml`,
   `build.gradle` or `WORKSPACE`. Dependencies are declared in `MODULE.bazel`
   (`maven.install`) and wired in `BUILD.bazel` / `tests.bzl`.
-- **Java 17** minimum.
+- **Java 21** minimum.
 - New source files must carry the EPS copyright header (see any existing
   `.java` file: `Copyright (c) 2017 Carbon Security Ltd.
   <opensource@carbonsecurity.co.uk>` followed by the permission grant).
@@ -42,7 +42,7 @@ bazel run //:run                         # standalone: embedded Tomcat 9 + embed
 bin/build_and_start_docker_image.sh      # Docker: WAR -> Tomcat 9 on :8888
 ```
 
-CI is `.github/workflows/bazel.yml` (Ubuntu, Temurin JDK 17, Bazelisk). It
+CI is `.github/workflows/bazel.yml` (Ubuntu, Temurin JDK 21, Bazelisk). It
 retries `bazel build` / `bazel test` up to 3 times because Maven Central
 rate-limits shared egress IPs (HTTP 429). `MODULE.bazel` therefore lists
 Google's read-only Maven Central mirror
@@ -140,7 +140,7 @@ transitivity.
 
 On linux/x86_64 hosts a hermetic JDK is fetched for the Java bootstrap
 toolchain (`tools/jdk25.BUILD`, see `MODULE.bazel`). If builds fail on a
-non-standard host, check `tools/setup_jdk.sh` and the `local_jdk`/`remotejdk_17`
+non-standard host, check `tools/setup_jdk.sh` and the `local_jdk`/`remotejdk_21`
 sections of `MODULE.bazel` before blaming the code.
 
 ## Repository layout

@@ -60,12 +60,10 @@ public final class WebLoginCallbackHandler implements CallbackHandler {
     public void handle(final Callback[] callbacks)
             throws UnsupportedCallbackException {
         for (Callback thisCallback : callbacks) {
-            if (thisCallback instanceof NameCallback nameCallback) {
-                nameCallback.setName(username);
-            } else if (thisCallback instanceof PasswordCallback passwordCallback) {
-                passwordCallback.setPassword(password);
-            } else {
-                throw new UnsupportedCallbackException(thisCallback,
+            switch (thisCallback) {
+                case NameCallback nameCallback -> nameCallback.setName(username);
+                case PasswordCallback passwordCallback -> passwordCallback.setPassword(password);
+                default -> throw new UnsupportedCallbackException(thisCallback,
                         "Unsupported Callback.");
             }
         }

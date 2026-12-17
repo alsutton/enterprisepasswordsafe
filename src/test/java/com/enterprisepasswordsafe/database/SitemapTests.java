@@ -56,8 +56,8 @@ public class SitemapTests extends EmbeddedDatabaseTestBase {
         List<Sitemap.SitemapEntry> sitemap = new Sitemap().buildSitemap(getAdminUser());
 
         // The first entry must always be the root node.
-        Assertions.assertEquals(0, sitemap.get(0).getDepth());
-        Assertions.assertEquals(HierarchyNode.ROOT_NODE_ID, sitemap.get(0).getNode().getNodeId());
+        Assertions.assertEquals(0, sitemap.getFirst().getDepth());
+        Assertions.assertEquals(HierarchyNode.ROOT_NODE_ID, sitemap.getFirst().getNode().getNodeId());
 
         // Our nodes must appear depth-first, in name order, at the correct
         // depths. Other nodes in the shared database are ignored.
