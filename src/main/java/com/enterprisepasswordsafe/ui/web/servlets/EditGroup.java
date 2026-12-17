@@ -25,7 +25,6 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -53,8 +52,8 @@ public final class EditGroup extends HttpServlet {
 	            List<User> nonMembers = new ArrayList<>(UserDAO.getInstance().getEnabledUsers());
 	            nonMembers.removeAll(members);
 
-	            Collections.sort(members);
-	            Collections.sort(nonMembers);
+	            members.sort(null);
+	            nonMembers.sort(null);
 
 		        request.setAttribute("group_members", members);
 		        request.setAttribute("membercount", Integer.toString(members.size()));
