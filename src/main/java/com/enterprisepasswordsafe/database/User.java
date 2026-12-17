@@ -240,11 +240,10 @@ public final class User
 
     @Override
 	public boolean equals(final Object o) {
-        if (!(o instanceof User)) {
+        if (!(o instanceof User otherUser)) {
             return false;
         }
 
-        User otherUser = (User) o;
         return otherUser.userId.equals(userId);
     }
 

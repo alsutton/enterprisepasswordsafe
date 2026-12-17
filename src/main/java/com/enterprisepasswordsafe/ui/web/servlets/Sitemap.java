@@ -30,7 +30,6 @@ import java.security.GeneralSecurityException;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -111,7 +110,7 @@ public final class Sitemap extends HttpServlet {
         List<HierarchyNode> sortedChildren = new ArrayList<>(children);
         sortedChildren.removeIf(child ->
                 child.getType() == HierarchyNode.USER_CONTAINER_NODE);
-        Collections.sort(sortedChildren);
+        sortedChildren.sort(null);
 
         for (HierarchyNode child : sortedChildren) {
             addNodeRecursively(entries, child, depth + 1, theUser);

@@ -118,10 +118,10 @@ public final class ViewRARequests extends HttpServlet {
 
 		@Override
 		public boolean equals(Object otherObject) {
-			if(!(otherObject instanceof RASummary)) {
+			if(!(otherObject instanceof RASummary otherSummary)) {
 				return false;
 			}
-			return id.equals(((RASummary)otherObject).id);
+			return id.equals(otherSummary.id);
 		}
 
 		@Override

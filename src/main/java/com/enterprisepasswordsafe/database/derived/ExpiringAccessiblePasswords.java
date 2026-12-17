@@ -19,7 +19,6 @@ package com.enterprisepasswordsafe.database.derived;
 import com.enterprisepasswordsafe.database.Password;
 import org.immutables.value.Value;
 
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -30,10 +29,10 @@ import java.util.Set;
 public interface ExpiringAccessiblePasswords {
     @Value.Default
     default Set<Password> getExpiring() {
-        return Collections.emptySet();
+        return Set.of();
     }
     @Value.Default
     default Set<Password> getExpired() {
-        return Collections.emptySet();
+        return Set.of();
     }
 }

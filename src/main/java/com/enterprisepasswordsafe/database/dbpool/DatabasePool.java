@@ -77,11 +77,10 @@ public final class DatabasePool implements AutoCloseable {
 
     @Override
 	public boolean equals(final Object otherObject) {
-        if (!(otherObject instanceof DatabasePool)) {
+        if (!(otherObject instanceof DatabasePool otherPool)) {
             return false;
         }
 
-        DatabasePool otherPool = (DatabasePool) otherObject;
         return connectionInformation.equals(otherPool.connectionInformation);
     }
 

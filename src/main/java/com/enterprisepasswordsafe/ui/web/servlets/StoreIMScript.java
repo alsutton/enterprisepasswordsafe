@@ -25,7 +25,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.sql.SQLException;
-import java.util.Enumeration;
+import java.util.Collections;
 
 
 /**
@@ -83,9 +83,7 @@ public final class StoreIMScript extends HttpServlet {
 	    		imsDAO.store(scriptDetails);
 	    	}
 
-			Enumeration<String> paramNames = request.getParameterNames();
-	    	while( paramNames.hasMoreElements() ) {
-	    		String paramName = paramNames.nextElement();
+			for (String paramName : Collections.list(request.getParameterNames())) {
 	    		if( paramName.startsWith(MODULE_CONFIG_PREFIX) ) {
 	    			IntegrationModuleConfigurationDAO.getInstance().store (
 								scriptDetails,

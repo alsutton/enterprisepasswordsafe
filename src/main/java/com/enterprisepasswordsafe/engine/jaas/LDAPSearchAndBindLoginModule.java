@@ -114,14 +114,9 @@ public final class LDAPSearchAndBindLoginModule
 	}
 
 	public String getConfigurationNotes() {
-		return 		
-		"The search prefix is prepended to the username, and the a search is performed "+
-		"starting at the search base and working down the LDAP hierarchy. Once a match has been found the "+
-		"EPS will attempt to bind to the LDAP directory using distinguished name from the matching entry "+ 
-		"to bind to the directory.\n\n"+ 
-		"For example if the Search Prefix is \"employeeNumber\" and Search Base is "+
-		"\"dc=some-corp, dc=com\", when a user attempts to log in with the username \"1234\" "+ 
-		"the EPS will search for \"employeeNumber=1234\" beneath \"dc=some-corp, dc=com\", and will "+
-		"then use the distinguished name from any matching entry to bind to the LDAP directory.";
+		return """
+				The search prefix is prepended to the username, and the a search is performed starting at the search base and working down the LDAP hierarchy. Once a match has been found the EPS will attempt to bind to the LDAP directory using distinguished name from the matching entry to bind to the directory.
+
+				For example if the Search Prefix is "employeeNumber" and Search Base is "dc=some-corp, dc=com", when a user attempts to log in with the username "1234" the EPS will search for "employeeNumber=1234" beneath "dc=some-corp, dc=com", and will then use the distinguished name from any matching entry to bind to the LDAP directory.""";
 	}
 }

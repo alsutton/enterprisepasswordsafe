@@ -338,7 +338,7 @@ public class AuthenticationSourceDAO {
                     sources.add(new AuthenticationSource(currentId, currentMap));
                 }
 
-                Collections.sort(sources);
+                sources.sort(null);
 
                 return sources;
             }

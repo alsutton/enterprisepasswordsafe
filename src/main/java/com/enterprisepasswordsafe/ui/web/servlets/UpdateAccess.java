@@ -31,7 +31,7 @@ import java.io.UnsupportedEncodingException;
 import java.security.GeneralSecurityException;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.Enumeration;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -111,9 +111,7 @@ public final class UpdateAccess extends HttpServlet {
 
     private void processRoleChanges(HttpServletRequest request, RoleChangeContext context, AccessControl ac)
             throws GeneralSecurityException, UnsupportedEncodingException, SQLException {
-        Enumeration<String> params = request.getParameterNames();
-        while( params.hasMoreElements() ) {
-            String thisParameter = params.nextElement();
+        for (String thisParameter : Collections.list(request.getParameterNames())) {
 
             String value = request.getParameter(thisParameter);
 
@@ -232,9 +230,7 @@ public final class UpdateAccess extends HttpServlet {
 
     private void determineOldAndNewStates(	HttpServletRequest request, AccessRolesPresentation accessRolesPresentation,
                                               List<String> previous, List<String> now) {
-		Enumeration<String> params = request.getParameterNames();
-		while( params.hasMoreElements() ) {
-			String thisParameter = params.nextElement();
+		for (String thisParameter : Collections.list(request.getParameterNames())) {
 
 			if	( thisParameter.startsWith(accessRolesPresentation.uiPrefixForOld)) {
 				previous.add(thisParameter.substring(4));

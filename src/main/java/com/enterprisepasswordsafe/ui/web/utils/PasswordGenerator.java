@@ -197,7 +197,7 @@ public final class PasswordGenerator implements com.enterprisepasswordsafe.engin
 
 
         // Construct the password character set
-        StringBuffer passwordCharacters = new StringBuffer(length);
+        StringBuilder passwordCharacters = new StringBuilder(length);
         addCharsToBuffer(passwordCharacters, upperCount, PasswordRestriction.UPPER_PASSWORD_CHARS);
         addCharsToBuffer(passwordCharacters, lowerCount, PasswordRestriction.LOWER_PASSWORD_CHARS);
         addCharsToBuffer(passwordCharacters, numericCount, PasswordRestriction.NUMERIC_PASSWORD_CHARS);
@@ -265,7 +265,7 @@ public final class PasswordGenerator implements com.enterprisepasswordsafe.engin
      * @param count The number of characters to add
      * @param characters The characters to choose from.
      */
-    private void addCharsToBuffer(final StringBuffer buffer,
+    private void addCharsToBuffer(final StringBuilder buffer,
             final int count, final String characters) {
     	int charCount = characters.length();
         for (int i = 0; i < count; i++) {

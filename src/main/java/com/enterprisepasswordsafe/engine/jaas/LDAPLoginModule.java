@@ -89,10 +89,7 @@ public final class LDAPLoginModule
 	 */
 
 	public String getConfigurationNotes() {
-		return "The username prefix is prepended to the username, and the user base is appended, "+ 
-				"for example if the Username Prefix is \"cn\" and the User Base is "+
-				"\"dc=some-corp, dc=com\", when a user attempts to log in with the username "+
-				"\"User\" the EPS will attempt to bind to \"cn=User, dc=some-corp, dc=com\" "+
-				"using the password supplied by the user.";
+		return """
+				The username prefix is prepended to the username, and the user base is appended, for example if the Username Prefix is "cn" and the User Base is "dc=some-corp, dc=com", when a user attempts to log in with the username "User" the EPS will attempt to bind to "cn=User, dc=some-corp, dc=com" using the password supplied by the user.""";
 	}
 }

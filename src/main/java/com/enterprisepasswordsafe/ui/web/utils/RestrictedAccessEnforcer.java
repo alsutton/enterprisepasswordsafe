@@ -34,11 +34,9 @@ public class RestrictedAccessEnforcer {
     public RestrictedAccessRequest ensureRestrictedAccessConditionsHaveBeenMet(HttpServletRequest request, User user,
                                                                                PasswordBase thisPassword)
             throws SQLException, RedirectException {
-        if (!(thisPassword instanceof Password)) {
+        if (!(thisPassword instanceof Password password)) {
             return null;
         }
-
-        Password password = (Password) thisPassword;
         if (!password.isRaEnabled()) {
             return null;
         }
@@ -130,7 +128,7 @@ public class RestrictedAccessEnforcer {
 
         boolean logRequired = true;
         String reason = request.getParameter(REASON_PARAMETER);
-        if( reason == null || reason.trim().length() == 0 ) {
+        if( reason == null || reason.isBlank() ) {
             String lastReasonViewId = (String) request.getSession().getAttribute("reason.lastid");
             String lastPassword = (String) request.getSession().getAttribute("reason.password");
             if( lastReasonViewId != null &&	lastReasonViewId.equals(thisPassword.getId())

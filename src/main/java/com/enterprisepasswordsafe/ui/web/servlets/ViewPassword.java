@@ -144,8 +144,8 @@ public final class ViewPassword extends HttpServlet {
                                RestrictedAccessRequest restrictedAccessRequest)
             throws SQLException, GeneralSecurityException, IOException, RedirectException {
         boolean logRequired = restrictedAccessEnforcer.ensureReasonSuppliedIfRequired(request, password);
-        if (password instanceof Password) {
-            logRequired = ((Password)password).getAuditLevel().shouldTriggerLogging();
+        if (password instanceof Password typedPassword) {
+            logRequired = typedPassword.getAuditLevel().shouldTriggerLogging();
         }
         if (logRequired) {
             String dt = request.getParameter(BaseServlet.DATE_TIME_PARAMETER);
@@ -201,7 +201,7 @@ public final class ViewPassword extends HttpServlet {
 
     private boolean isCrossUserPersonalPasswordAccessAttempt(User thisUser, PasswordBase thisPassword)
             throws SQLException {
-        if(!(thisPassword instanceof Password) || ((Password)thisPassword).getPasswordType() != Password.TYPE_PERSONAL ) {
+        if(!(thisPassword instanceof Password typedPassword) || typedPassword.getPasswordType() != Password.TYPE_PERSONAL ) {
             return false;
         }
         HierarchyNodeDAO hDAO = HierarchyNodeDAO.getInstance();
@@ -213,8 +213,8 @@ public final class ViewPassword extends HttpServlet {
 
     private boolean shouldSendEmail(User user, PasswordBase thisPassword)
             throws GeneralSecurityException, SQLException, IOException {
-        if(thisPassword instanceof Password) {
-            return ((Password)thisPassword).getAuditLevel().shouldTriggerEmail();
+        if(thisPassword instanceof Password typedPassword) {
+            return typedPassword.getAuditLevel().shouldTriggerEmail();
         }
 
         Password currentPassword = UnfilteredPasswordDAO.getInstance().getById(user, thisPassword.getId());

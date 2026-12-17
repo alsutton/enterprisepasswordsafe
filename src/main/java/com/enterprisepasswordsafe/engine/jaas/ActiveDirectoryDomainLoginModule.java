@@ -133,9 +133,8 @@ public final class ActiveDirectoryDomainLoginModule
 
 	@Override
 	public String getConfigurationNotes() {
-		return "Warning: Connecting over SSL may not work if your Active Directory Server is using "+
-			   "an SSL Certificate from a certificate authority which is not known by your Java "+
-			   "Virtual Machine.";
+		return """
+				Warning: Connecting over SSL may not work if your Active Directory Server is using an SSL Certificate from a certificate authority which is not known by your Java Virtual Machine.""";
 	}
 
 
