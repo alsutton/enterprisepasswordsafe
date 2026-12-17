@@ -10,7 +10,6 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -85,13 +84,13 @@ public class AllJspBootstrapTest {
 
     private static Path findWebappRoot() {
         for (Path candidate : new Path[] {
-                Paths.get("src/main/webapp"),
-                Paths.get("_main/src/main/webapp") }) {
+                Path.of("src/main/webapp"),
+                Path.of("_main/src/main/webapp") }) {
             if (Files.isDirectory(candidate)) {
                 return candidate;
             }
         }
-        return Paths.get("src/main/webapp");
+        return Path.of("src/main/webapp");
     }
 
     /**

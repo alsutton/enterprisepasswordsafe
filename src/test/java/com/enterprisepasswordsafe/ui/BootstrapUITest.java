@@ -3,7 +3,6 @@ package com.enterprisepasswordsafe.ui;
 import org.junit.jupiter.api.Test;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class BootstrapUITest {
@@ -18,13 +17,13 @@ public class BootstrapUITest {
 
     private static Path findLoginJsp() {
         for (Path candidate : new Path[] {
-                Paths.get("src/main/webapp/login.jsp"),
-                Paths.get("_main/src/main/webapp/login.jsp") }) {
+                Path.of("src/main/webapp/login.jsp"),
+                Path.of("_main/src/main/webapp/login.jsp") }) {
             if (Files.isRegularFile(candidate)) {
                 return candidate;
             }
         }
-        return Paths.get("src/main/webapp/login.jsp");
+        return Path.of("src/main/webapp/login.jsp");
     }
 
     @Test
