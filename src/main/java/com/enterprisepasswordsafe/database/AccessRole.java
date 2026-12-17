@@ -223,11 +223,10 @@ public abstract class AccessRole {
 		 */
 		@Override
 		public boolean equals(Object otherObject) {
-			if( !(otherObject instanceof ApproverSummary) ) {
+			if( !(otherObject instanceof ApproverSummary otherSummary) ) {
 				return false;
 			}
 			
-			ApproverSummary otherSummary = (ApproverSummary) otherObject;
 			return id.equals(otherSummary.id);
 		}
 		

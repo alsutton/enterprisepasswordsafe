@@ -34,11 +34,9 @@ public class RestrictedAccessEnforcer {
     public RestrictedAccessRequest ensureRestrictedAccessConditionsHaveBeenMet(HttpServletRequest request, User user,
                                                                                PasswordBase thisPassword)
             throws SQLException, RedirectException {
-        if (!(thisPassword instanceof Password)) {
+        if (!(thisPassword instanceof Password password)) {
             return null;
         }
-
-        Password password = (Password) thisPassword;
         if (!password.isRaEnabled()) {
             return null;
         }

@@ -145,10 +145,10 @@ public class AccessSummary
 	 */
 	@Override
 	public boolean equals( final Object otherObject ) {
-		if(!(otherObject instanceof AccessSummary)) {
+		if(!(otherObject instanceof AccessSummary otherSummary)) {
 			return false;
 		}
-		return id.equals(((AccessSummary)otherObject).id);
+		return id.equals(otherSummary.id);
 	}
 	
 	/**

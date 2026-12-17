@@ -380,8 +380,8 @@ public abstract class PasswordBase
 
     @Override
 	public final boolean equals(final Object otherObject) {
-        return (otherObject instanceof PasswordBase)
-                && passwordId.equals(((PasswordBase) otherObject).passwordId);
+        return otherObject instanceof PasswordBase otherPassword
+                && passwordId.equals(otherPassword.passwordId);
     }
 
     /**
