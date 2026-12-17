@@ -37,11 +37,15 @@ _UNIT_TESTS = {
     "access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.AccessControlTests",
     "all_jsp_bootstrap_test": "com.enterprisepasswordsafe.ui.AllJspBootstrapTest",
     "bootstrap_ui_test": "com.enterprisepasswordsafe.ui.BootstrapUITest",
+    "date_formatter_tests": "com.enterprisepasswordsafe.engine.utils.DateFormatterTests",
     "expanded_tamperproof_event_log_entry_tests": "com.enterprisepasswordsafe.database.ExpandedTamperproofEventLogEntryTests",
     "group_access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.GroupAccessControlTests",
     "group_access_control_dao_tests": "com.enterprisepasswordsafe.database.GroupAccessControlDAOTests",
+    "ip_zone_tests": "com.enterprisepasswordsafe.database.IPZoneTests",
     "login_form_test": "com.enterprisepasswordsafe.ui.LoginFormTest",
     "password_dao_tests": "com.enterprisepasswordsafe.database.PasswordDAOTests",
+    "password_generator_tests": "com.enterprisepasswordsafe.ui.web.utils.PasswordGeneratorTests",
+    "password_hasher_tests": "com.enterprisepasswordsafe.engine.users.PasswordHasherTests",
     "password_importer_tests": "com.enterprisepasswordsafe.engine.passwords.PasswordImporterTests",
     "password_permission_tests": "com.enterprisepasswordsafe.engine.accesscontrol.PasswordPermissionTests",
     "password_restriction_dao_tests": "com.enterprisepasswordsafe.database.PasswordRestrictionDAOTests",
@@ -53,6 +57,7 @@ _UNIT_TESTS = {
     "user_access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.UserAccessControlTests",
     "user_access_control_dao_tests": "com.enterprisepasswordsafe.database.UserAccessControlDAOTests",
     "user_classifier_tests": "com.enterprisepasswordsafe.engine.users.UserClassifierTests",
+    "user_password_encryption_handler_tests": "com.enterprisepasswordsafe.engine.users.UserPasswordEncryptionHandlerTests",
 }
 
 # Test classes whose tests read files from the webapp source tree.
