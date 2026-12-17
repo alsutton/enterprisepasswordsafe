@@ -138,14 +138,13 @@ public final class ActiveDirectoryLoginModule
 
 	@Override
 	public String getConfigurationNotes() {
-		return "Warning: Connecting over SSL may not work if your Active Directory Server is using "+
-			   "an SSL Certificate from a certificate authority which is not known by your Java "+
-			   "Virtual Machine.\n\n"+
-			   "Please Note : In order to successfully authenticate users against Active Directory you must "+
-			   "configure your Active Directory server to allow the Everyone group to perform the "+
-			   "following operations;\n\n"+
-			   "List Contents - on the user container for the domain you are authenticating against\n"+
-			   "Read All Properties - on User objects\n"+
-			   "Read All Properties - on Group objects";
+		return """
+				Warning: Connecting over SSL may not work if your Active Directory Server is using an SSL Certificate from a certificate authority which is not known by your Java Virtual Machine.
+
+				Please Note : In order to successfully authenticate users against Active Directory you must configure your Active Directory server to allow the Everyone group to perform the following operations;
+
+				List Contents - on the user container for the domain you are authenticating against
+				Read All Properties - on User objects
+				Read All Properties - on Group objects""";
 	}
 }
