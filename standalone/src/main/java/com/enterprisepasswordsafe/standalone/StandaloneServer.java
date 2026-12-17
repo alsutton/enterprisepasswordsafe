@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Al Sutton and contributors
+ * Copyright (c) 2001-2027 Al Sutton
  *
  * Permission to use, copy, modify, and distribute this software for any
  * purpose with or without fee is hereby granted, provided that the above
