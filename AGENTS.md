@@ -1,132 +1,262 @@
-# AGENTS.md – Project Knowledge Agents
+# AGENTS.md
 
-This repository ships with a set of **knowledge agents** (plain‑text specifications) that describe common analysis tasks for the Enterprise Password Safe codebase.  The agents are written in the format expected by the Goose AI framework and can be loaded with the `load` tool (e.g. `load(source: "EnterprisePasswordSafe/agents/DatabaseMigrationAgent")`).  They help future contributors quickly spin up sub‑agents for:
+Guidance for AI agents (and humans) working on the Enterprise Password Safe
+(EPS) codebase. Read this before making changes — the build system and test
+wiring have several non-obvious details that will otherwise waste your time.
 
-* **Database schema migration & versioning** – walks the `src/main/java/com/enterprisepasswordsafe/database/schema` package, extracts table definitions, and generates migration scripts.
-* **Security audit** – inspects all classes dealing with encryption, authentication, and permission handling.
-* **Web UI component inventory** – enumerates JSP tags, servlets, and static resources under `src/main/java/com/enterprisepasswordsafe/ui/web`.
-* **Legacy migration check‑list** – verifies that all TODO markers related to the old migration process have been resolved.
-* **Dependency graph extraction** – builds a call‑graph for critical entry points such as `PasswordProcessor`, `AccessControlBuilder`, and JAAS login modules.
+## What this project is
 
-Each agent lives in its own sub‑directory under `agents/` and contains a short description, required inputs, and a skeleton instruction block that can be fed to the `delegate` tool.
+Enterprise Password Safe is a multi-user, audited password storage solution
+with user and group access controls. Keys are chained: a key derived from the
+user's password decrypts the user's AES key, which decrypts the AES keys of the
+groups the user belongs to, which together decrypt the per-password RSA key pair
+(public = read access, private = write access). Each password has a different
+RSA key pair, encrypted with each AES key (user or group) that has access rules
+for that password.
 
----
+The code is **pre-release** and is undergoing significant modernisation (Java 17,
+current cryptographic best practices). Expect in-flight refactors and stale
+comments. Don't assume old patterns are intentional.
 
-## Directory layout
+## Ground rules
 
+- The build system is **Bazel** (Bzlmod). There is no `pom.xml`,
+  `build.gradle` or `WORKSPACE`. Dependencies are declared in `MODULE.bazel`
+  (`maven.install`) and wired in `BUILD.bazel` / `tests.bzl`.
+- **Java 17** minimum.
+- New source files must carry the EPS copyright header (see any existing
+  `.java` file: `Copyright (c) 2017 Carbon Security Ltd.
+  <opensource@carbonsecurity.co.uk>` followed by the permission grant).
+- Pull requests must use `pull_request_template.md`; see `CONTRIBUTING.md`
+  (open an issue first and comment that you're working on it).
+
+## Build, test, run
+
+```bash
+bazel build //...                        # everything
+bazel test //...                         # unit tests (see tests.bzl)
+bazel build //src/main/webapp:eps_full_war   # deployable WAR
+bazel run //:run                         # standalone: embedded Tomcat 9 + embedded
+                                         # Derby; http://localhost:8080 (admin/admin);
+                                         # state in gitignored .standalone/
+bin/build_and_start_docker_image.sh      # Docker: WAR -> Tomcat 9 on :8888
 ```
-AGENTS.md                – This overview file (you are reading it)
-agents/
-├─ DatabaseMigrationAgent/
-│   └─ README.md         – Agent description and usage
-├─ SecurityAuditAgent/
-│   └─ README.md
-├─ WebUIInventoryAgent/
-│   └─ README.md
-├─ LegacyMigrationCheckAgent/
-│   └─ README.md
-└─ DependencyGraphAgent/
-    └─ README.md
-```
 
-The individual `README.md` files contain the concrete agent instructions (see the templates below).  New agents can be added following the same pattern.
+CI is `.github/workflows/bazel.yml` (Ubuntu, Temurin JDK 17, Bazelisk). It
+retries `bazel build` / `bazel test` up to 3 times because Maven Central
+rate-limits shared egress IPs (HTTP 429). `MODULE.bazel` therefore lists
+Google's read-only Maven Central mirror
+(`maven-central.storage-download.googleapis.com`) **before** `repo1.maven.org`;
+keep that order when adding repositories.
 
----
+## Non-obvious details that bite people
 
-## How to use an agent
+### Tests are explicitly registered
 
-1. **Load the agent** – `load(source: "EnterprisePasswordSafe/agents/DatabaseMigrationAgent")`
-2. **Run the agent** – invoke `delegate` with the loaded instructions, optionally overriding parameters.
-3. **Inspect the result** – the agent returns a concise report (Markdown, JSON, or plain‑text) that can be stored in the repository or used for further automation.
+Unit tests are JUnit 5 but run through `com.enterprisepasswordsafe.testing.JupiterClassRunner`
+(rules_java's bundled test runner only supports JUnit 4). Each test class gets
+its own `java_test` target generated by `eps_jupiter_tests()` in **`tests.bzl`**.
+The list of test classes is the hard-coded `_UNIT_TESTS` dict — **adding a new
+test class does nothing until you add an entry there**, and `bazel test //...`
+will never pick it up otherwise.
 
----
+- Test helpers must go in `TEST_SUPPORT_SRCS`, not `_UNIT_TESTS`.
+- Tests that read the webapp source tree need `data = ["//src/main/webapp:webapp_files"]`
+  (see `_WEBAPP_TESTS` in `tests.bzl`); under Bazel the working directory is the
+  runfiles root, so the webapp lives at `src/main/webapp` relative to it
+  (see `AllJspBootstrapTest`).
+- The HtmlUnit-based integration tests under `src/test/htmlunit` are **not**
+  wired into Bazel and do not run in CI; they require a deployed application
+  and database (see `HtmlUnitUtils`).
+- Database integration tests extend `EmbeddedDatabaseTestBase`, which calls
+  `TestJDBCConfiguration.forceTestingConfiguration()` to boot an embedded Derby
+  database. Test class names end in `Tests` (e.g. `PasswordDAOTests`).
 
-## Agent templates (excerpt)
+### The Immutables annotation processor generates sources
 
-Below is a shortened version of each agent’s README.  The full files are stored in the repository under `agents/…`.
+`java_library(name = "enterprise_password_safe", ...)` in the root `BUILD.bazel`
+runs the Immutables processor as a plugin; main sources reference generated
+`Immutable*` classes (e.g. `ImmutablePasswordSummary`) that don't exist in the
+source tree. Generated code is not checked in — always `bazel build //...`
+rather than expecting an IDE to find everything, and keep the `plugins` and the
+`org_immutables_value` dep in sync.
 
-### DatabaseMigrationAgent/README.md
-```markdown
-# Database Migration Agent
+### JSPs use Bootstrap 3.3.7
 
-**Purpose**: Generate a complete migration plan from the current schema version to the latest version.
+The application bundles Bootstrap **3.3.7** (`src/main/webapp/css/bootstrap.min.css`).
+Bootstrap 4/5-only class names have no effect and are rejected by
+`AllJspBootstrapTest` (spacing/display/sizing utilities such as `mt-5`,
+`d-flex`, `w-100`, `form-label`). Use Bootstrap 3 classes or `eps.css`. Pages
+get the stylesheet from a SiteMesh decorator (see `src/main/webapp/AGENTS.md`),
+not by including it themselves.
 
-**Inputs**:
-- Target schema version (optional, defaults to latest).
-- Path to the source code (default: `src/main/java/com/enterprisepasswordsafe/database/schema`).
+### Servlet mappings live in web.xml
 
-**Instructions** (to be passed to `delegate`):
-```
-1. Parse all `*Table.java` files in the schema package.
-2. Extract column definitions, primary/foreign keys, and indexes.
-3. Compare against `SchemaVersion` enum to determine missing migrations.
-4. Produce an ordered list of SQL statements (DDL) that will upgrade the database.
-5. Output a Markdown summary and a `migration.sql` file.
-```
-``` 
----
+`src/main/webapp/WEB-INF/web.xml` declares all servlet mappings and all
+filters. With the single exception of `InitialiseDatabaseServlet`
+(`@WebServlet`), there are **no** `@WebServlet` annotations. Adding a servlet
+means: write the class, register it in `web.xml`, and map the URL.
 
-### SecurityAuditAgent/README.md
-```markdown
-# Security Audit Agent
+Authentication for the UI is enforced by filters, not by the servlets:
+`AuthenticationFilter` covers `/admin/*`, `/nomenu/*`, `/subadmin/*`,
+`/subadminsupport/*`, `/system/*`, `/support/*`; `AdminFilter` and
+`SubadminFilter` further restrict `/admin/*` and `/subadmin/*`; `DenyFilter`
+blocks direct access to `/includes/*`. The raw API at `/api/*` is **not**
+behind `AuthenticationFilter` — `RawAPIServlet` authenticates each request
+itself (username/password request parameters). Treat `/api/*` endpoints as
+unauthenticated-until-proven-otherwise when auditing.
 
-**Purpose**: Identify all locations where cryptographic primitives are used and verify that best‑practice configurations are applied.
+### Database access goes through a DAL strategy
 
-**Scope**:
-- Encryption utilities (`Encrypter`, `Decrypter`).
-- Password handling (`PasswordHasher`, `UserPasswordEncryptionHandler`).
-- JAAS login modules.
+SQL is generated per database by a "database abstraction layer" under
+`com.enterprisepasswordsafe.database.vendorspecific`. `DALFactory` picks the
+implementation by lower-casing `EPS_DATABASE_TYPE` and matching it against the
+`SupportedDatabase` enum (which maps each type to its `*DAL` class under
+`implementations/`); unknown database types fall back to `GenericDAL`. If you
+touch SQL generation, check whether the behaviour is vendor-specific or generic,
+and keep all implementations consistent.
 
-**Instructions**:
-1. Search for classes that import `javax.crypto` or `org.bouncycastle`.
-2. List each occurrence of key generation, cipher mode, and padding.
-3. Flag any hard‑coded keys or weak algorithms (e.g., DES, MD5).
-4. Produce a report summarising findings and remediation suggestions.
-```
----
+Table definitions live in `com.enterprisepasswordsafe.database.schema` as
+`*Table.java` classes (`AbstractTable` + `TableSpecification` /
+`ColumnSpecification` / `IndexSpecification`). The schema version is stored in
+the database's `Configuration` table; `SchemaVersion` (a **class**, not an
+enum) holds `CURRENT_SCHEMA = SCHEMA_201212` and applies upgrades via
+`updateSchema(schemaID)` on each table. Schema version numbers ≥ 10,000,000 are
+treated as legacy date-based versions from EPS ≤ 1.58.15 and normalised to
+`LEGACY_SCHEMA` (0), so all upgrade steps get applied. To bump the schema: add
+a new `SCHEMA_YYYYMM` constant, set `CURRENT_SCHEMA` to it, implement the
+per-table upgrade logic, and add a test modelled on
+`src/test/java/com/enterprisepasswordsafe/database/schema/PasswordsTableUpgradeTest.java`
+(registered in `tests.bzl`).
 
-### WebUIInventoryAgent/README.md
-```markdown
-# Web UI Inventory Agent
+### Strict deps
 
-**Purpose**: Create an inventory of all JSP pages, tag files, and servlet classes.
+Bazel enforces strict Java deps: any class you reference must come from a
+direct dependency of your target, not a transitive one. Add the dep to
+`BUILD.bazel` (main library) or `tests.bzl` (tests) rather than relying on
+transitivity.
 
-**Instructions**:
-1. Walk `src/main/java/com/enterprisepasswordsafe/ui/web`.
-2. Record each `.jsp`, `.tag`, and `*Servlet.java` file with its package.
-3. Generate a table of URLs (derived from servlet mappings in `web.xml`).
-4. Export as `WEB_UI_INVENTORY.md`.
-```
----
+### Hermetic JDK
 
-### LegacyMigrationCheckAgent/README.md
-```markdown
-# Legacy Migration Check‑list Agent
+On linux/x86_64 hosts a hermetic JDK is fetched for the Java bootstrap
+toolchain (`tools/jdk25.BUILD`, see `MODULE.bazel`). If builds fail on a
+non-standard host, check `tools/setup_jdk.sh` and the `local_jdk`/`remotejdk_17`
+sections of `MODULE.bazel` before blaming the code.
 
-**Purpose**: Ensure that all legacy migration TODOs have been addressed.
+## Repository layout
 
-**Instructions**:
-1. Search the codebase for `TODO` comments containing the word `migration`.
-2. For each match, output the file path, line number, and comment text.
-3. Summarise the count of remaining migration tasks.
-```
----
+| Path | Purpose |
+| --- | --- |
+| `src/main/java/com/enterprisepasswordsafe/database/` | DAOs, entities, DAL implementations, schema definitions, `dbpool/` (DBCP via `DatabasePool`), `actions/` |
+| `src/main/java/com/enterprisepasswordsafe/database/schema/` | Table definitions and `SchemaVersion` |
+| `src/main/java/com/enterprisepasswordsafe/database/vendorspecific/` | DAL strategy: `DALInterface`, `DALFactory`, `SupportedDatabase`, per-vendor implementations |
+| `src/main/java/com/enterprisepasswordsafe/engine/` | Domain logic: `accesscontrol/`, `passwords/`, `users/`, `permissions/`, `hierarchy/`, `reports/`, `scripting/`, `jaas/` (login modules), `configuration/`, `logging/`, `integration/`, `nodes/`, `utils/` |
+| `src/main/java/com/enterprisepasswordsafe/engine/Repositories.java` | Singleton suppliers for JDBC configuration and the connection pool; swapped out in tests |
+| `src/main/java/com/enterprisepasswordsafe/ui/web/` | Servlet UI, filters, raw API (legacy `jsptags/` unused); see its own `AGENTS.md` |
+| `src/main/webapp/` | JSP pages, static resources, `WEB-INF/` (web.xml, SiteMesh, includes); see its own `AGENTS.md` |
+| `src/test/java/` | JUnit 5 tests (`*Tests.java`), registered in `tests.bzl` |
+| `src/test/htmlunit/` | HtmlUnit integration tests, **not** wired into Bazel |
+| `standalone/` | Embedded Tomcat standalone runner (`bazel run //:run`) |
+| `docs/` | User manual (`manual.htm`) |
 
-### DependencyGraphAgent/README.md
-```markdown
-# Dependency Graph Agent
+More detail on the trickier areas lives in nested `AGENTS.md` files:
 
-**Purpose**: Produce a focused call‑graph for critical entry points.
+- `src/main/java/com/enterprisepasswordsafe/database/AGENTS.md`
+- `src/main/java/com/enterprisepasswordsafe/ui/web/AGENTS.md`
+- `src/main/webapp/AGENTS.md`
+- `src/test/AGENTS.md`
 
-**Inputs**:
-- Symbol name (e.g., `PasswordProcessor`).
-- Depth (default 2).
+## Security-sensitive areas
 
-**Instructions**:
-1. Use the `analyze` tool with `focus` on the provided symbol.
-2. Export the graph in Mermaid syntax.
-3. Save as `<symbol>_graph.md`.
-```
----
+Changes here need extra care and, ideally, a second pair of eyes:
 
-Feel free to extend or adapt these agents for your own workflows.
+- **Cryptography**: `engine/users/UserPasswordEncryptionHandler.java` (PBE key
+  derivation), `engine/users/UserAccessKeyEncryptionHandler.java`,
+  `database/{User,Group,Membership,UserAccessControl}.java`,
+  `engine/accesscontrol/AccessControl.java`, `engine/utils/KeyUtils.java`,
+  `database/Decrypter.java` / `Encrypter.java`, and `org.bouncycastle.*` usage.
+  The project is actively modernising away from weak algorithms — do **not**
+  weaken cipher choices, key sizes, IV handling or padding.
+- **Authentication**: `engine/jaas/` (JAAS login modules, incl. LDAP/AD and
+  database), `ui/web/servlets/{Login,LoginAuthenticationServlet,VerifyLogin}.java`,
+  `ui/web/servletfilter/AuthenticationFilter.java`.
+- **Authorisation**: `engine/accesscontrol/`, `engine/permissions/`,
+  `ui/web/servletfilter/{Admin,Subadmin}Filter.java`,
+  `ui/web/servlets/authorisation/`.
+- **Raw API** (`/api/*`): authenticates by itself with username/password
+  request parameters; not behind the UI filters.
+- **Event log**: `database/TamperproofEventLogDAO.java` (tamper-evident audit
+  log) — keep ordering/sealing semantics intact.
+
+## Configuration
+
+Runtime configuration comes from the database, seeded from environment variables
+(`EPS_DATABASE_TYPE`, `EPS_JDBC_DRIVER_CLASS`, `EPS_JDBC_URL`,
+`EPS_DATABASE_USERNAME`, `EPS_DATABASE_PASSWORD`; valid `EPS_DATABASE_TYPE`
+values: `Apache Derby`, `DB2`, `HSQLDB`, `MySQL`, `Oracle`, `PostgreSQL`,
+`SQL Server`, `Other`). `EPS_STANDALONE_PORT` overrides the standalone HTTP
+port (default 8080). See `README.md` for details.
+
+## Common tasks
+
+### Add a new unit test
+
+1. Write `src/test/java/.../YourThingTests.java` (JUnit 5, `@Test`,
+   `@BeforeAll` if it needs the embedded database via `EmbeddedDatabaseTestBase`).
+2. Add `"your_thing_tests": "com.enterprisepasswordsafe.SomeThingTests"` to
+   `_UNIT_TESTS` in `tests.bzl`.
+3. If the test reads the webapp tree, add it to `_WEBAPP_TESTS`.
+4. `bazel test //:your_thing_tests`.
+
+### Add a new servlet + page
+
+1. Create the servlet under `ui/web/servlets/` (extend `BaseServlet` or
+   `PasswordSafeBaseServlet` where applicable; follow existing naming).
+2. Create the JSP under `src/main/webapp/...` (use SiteMesh decorators —
+   include `bootstrap.min.css` directly only if standalone, and only
+   Bootstrap 3 classes).
+3. Register the servlet and a `<servlet-mapping>` in `WEB-INF/web.xml`.
+4. If the page is role-restricted, verify the enclosing filter mappings cover it.
+5. `bazel build //...` and, if the page bootstraps standalone, run
+   `bazel test //:all_jsp_bootstrap_test`.
+
+### Add a schema change
+
+See "Database access goes through a DAL strategy" above: new `SCHEMA_YYYYMM`
+constant, bump `CURRENT_SCHEMA`, per-table `updateSchema` upgrades, and an
+upgrade test. Also check `ConfigurationTable`/`ConfigurationOption` for values
+that must be seeded.
+
+### Add a new database vendor
+
+Add a `*DAL.java` under `vendorspecific/implementations/`, a value in
+`SupportedDatabase` mapping the `EPS_DATABASE_TYPE` string to the class, and
+verify the generic fallback (`GenericDAL`) behaviour. Add the JDBC driver to
+`MODULE.bazel` (`maven.install`) and to the runtime deps in
+`src/main/webapp/BUILD.bazel` if it should ship in the WAR.
+
+### Add a dependency
+
+Add the artifact to `maven.install` in `MODULE.bazel`, then reference it as
+`@maven//:group_artifact` in the relevant `BUILD.bazel` / `tests.bzl` `deps`.
+Mind strict deps and the Maven mirror ordering. If it should ship in the WAR,
+also add it to `war_runtime_files` in `src/main/webapp/BUILD.bazel`. Remember
+the WAR excludes the Servlet/JSP APIs (provided by the container).
+
+## Knowledge agents (`agents/` directory)
+
+The `agents/` directory holds task specifications (used with the Goose
+`delegate` tool, or as checklists for humans) for recurring analysis tasks:
+security audit, web UI inventory, schema migration check, legacy-migration
+todo sweep and dependency-graph extraction. They are kept deliberately small
+and point at real paths in this tree; if you move code they reference, update
+them. They are **not** a substitute for reading the code.
+
+## Verification checklist before you open a PR
+
+- `bazel build //...` passes.
+- `bazel test //...` passes (new tests registered in `tests.bzl`).
+- No Bootstrap 4/5-only classes in JSPs (`//:all_jsp_bootstrap_test`).
+- New files carry the copyright header.
+- `web.xml` is updated for any new servlet; filter coverage re-checked.
+- Security-sensitive changes flagged for review in the PR description.
