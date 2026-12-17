@@ -120,7 +120,7 @@ public class SimpleTerminalInteractor {
 			while ((nextLine = lnr.readLine()) != null) {
 				try {
 					// Ignore blank lines and comments.
-					if (nextLine.trim().length() == 0
+					if (nextLine.isBlank()
 							|| nextLine.startsWith("#")) {
 						continue;
 					}

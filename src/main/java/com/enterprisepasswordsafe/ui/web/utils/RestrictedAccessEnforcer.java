@@ -130,7 +130,7 @@ public class RestrictedAccessEnforcer {
 
         boolean logRequired = true;
         String reason = request.getParameter(REASON_PARAMETER);
-        if( reason == null || reason.trim().length() == 0 ) {
+        if( reason == null || reason.isBlank() ) {
             String lastReasonViewId = (String) request.getSession().getAttribute("reason.lastid");
             String lastPassword = (String) request.getSession().getAttribute("reason.password");
             if( lastReasonViewId != null &&	lastReasonViewId.equals(thisPassword.getId())
