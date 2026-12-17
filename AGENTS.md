@@ -25,8 +25,8 @@ comments. Don't assume old patterns are intentional.
   (`maven.install`) and wired in `BUILD.bazel` / `tests.bzl`.
 - **Java 21** minimum.
 - New source files must carry the EPS copyright header (see any existing
-  `.java` file: `Copyright (c) 2017 Carbon Security Ltd.
-  <opensource@carbonsecurity.co.uk>` followed by the permission grant).
+  `.java` file: `Copyright (c) 2001-2027 Al Sutton` followed by the
+  permission grant).
 - Pull requests must use `pull_request_template.md`; see `CONTRIBUTING.md`
   (open an issue first and comment that you're working on it).
 
