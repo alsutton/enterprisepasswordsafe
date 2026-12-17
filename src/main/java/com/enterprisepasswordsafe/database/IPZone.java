@@ -323,7 +323,7 @@ public class IPZone {
     }
 
     /**
-     * Add a value into a StringBuffer as a three character decimal.
+     * Add a value into a StringBuilder as a three character decimal.
      *
      * @param buffer The buffer to add the value to.
      * @param value The value to add.

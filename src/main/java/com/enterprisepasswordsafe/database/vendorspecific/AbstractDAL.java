@@ -94,7 +94,7 @@ public abstract class AbstractDAL
 	}
 
 	/**
-	 * Places the code to start a table creation into a StringBuffer
+	 * Places the code to start a table creation into a StringBuilder
 	 *
 	 * @param buffer The buffer to use.
 	 * @param spec The specification holding the table definition.
@@ -108,7 +108,7 @@ public abstract class AbstractDAL
 	}
 
 	/**
-	 * Places the code to end a table creation into a StringBuffer
+	 * Places the code to end a table creation into a StringBuilder
 	 *
 	 * @param buffer The buffer to use.
 	 */

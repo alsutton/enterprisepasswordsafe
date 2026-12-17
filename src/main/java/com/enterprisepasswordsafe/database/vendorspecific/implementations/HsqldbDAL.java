@@ -51,7 +51,7 @@ public class HsqldbDAL
 	}
 
 	/**
-	 * Places the code to start a table creation into a StringBuffer
+	 * Places the code to start a table creation into a StringBuilder
 	 *
 	 * @param buffer The buffer to use.
 	 * @param spec The specification holding the table definition.
