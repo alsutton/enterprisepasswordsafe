@@ -220,16 +220,16 @@ public final class Explorer extends HttpServlet {
 
         @Override
 		protected String getKeyString(final Object passwordObject) {
-            if (passwordObject instanceof PasswordBase) {
-                return ((PasswordBase) passwordObject).getUsername();
+            if (passwordObject instanceof PasswordBase password) {
+                return password.getUsername();
             }
             return null;
         }
 
         @Override
 		protected String getSecondaryString(final Object passwordObject) {
-            if (passwordObject instanceof PasswordBase) {
-                return ((PasswordBase) passwordObject).getLocation();
+            if (passwordObject instanceof PasswordBase password) {
+                return password.getLocation();
             }
 
             return null;
@@ -240,16 +240,16 @@ public final class Explorer extends HttpServlet {
 
         @Override
 		protected String getKeyString(final Object passwordObject) {
-            if (passwordObject instanceof PasswordBase) {
-                return ((PasswordBase) passwordObject).getLocation();
+            if (passwordObject instanceof PasswordBase password) {
+                return password.getLocation();
             }
             return null;
         }
 
         @Override
 		protected String getSecondaryString(final Object passwordObject) {
-            if (passwordObject instanceof PasswordBase) {
-                return ((PasswordBase) passwordObject).getUsername();
+            if (passwordObject instanceof PasswordBase password) {
+                return password.getUsername();
             }
 
             return null;

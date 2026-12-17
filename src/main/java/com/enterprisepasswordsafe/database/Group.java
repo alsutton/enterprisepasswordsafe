@@ -282,11 +282,10 @@ public final class Group
 
     @Override
 	public boolean equals(final Object otherObject) {
-        if (!(otherObject instanceof Group)) {
+        if (!(otherObject instanceof Group otherGroup)) {
             return false;
         }
 
-        Group otherGroup = (Group) otherObject;
         return groupId.equals(otherGroup.groupId);
     }
 

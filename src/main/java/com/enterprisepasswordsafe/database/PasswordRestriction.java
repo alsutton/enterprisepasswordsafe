@@ -218,11 +218,10 @@ public class PasswordRestriction
 
     @Override
     public boolean equals(Object object) {
-        if(!(object instanceof PasswordRestriction)) {
+        if(!(object instanceof PasswordRestriction other)) {
             return false;
         }
 
-        PasswordRestriction other = (PasswordRestriction) object;
         return other.getId().equals(getId()) && other.getName().equals(getName());
     }
 
