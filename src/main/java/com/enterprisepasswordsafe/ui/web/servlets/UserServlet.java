@@ -34,7 +34,7 @@ import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.security.GeneralSecurityException;
 import java.sql.SQLException;
-import java.util.Enumeration;
+import java.util.Collections;
 import java.util.Map;
 import java.util.Objects;
 
@@ -278,9 +278,7 @@ public final class UserServlet extends HttpServlet {
     private void updateRestrictions(final HttpServletRequest request, final User user)
         throws SQLException {
         String userId = user.getId();
-        Enumeration<String> parameterNames = request.getParameterNames();
-        while(parameterNames.hasMoreElements()) {
-            String parameterName = parameterNames.nextElement();
+        for (String parameterName : Collections.list(request.getParameterNames())) {
             processParameter(request, userId, parameterName);
         }
     }

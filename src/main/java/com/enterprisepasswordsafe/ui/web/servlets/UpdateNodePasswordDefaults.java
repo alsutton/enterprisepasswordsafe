@@ -30,7 +30,7 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.Enumeration;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -52,9 +52,7 @@ public final class UpdateNodePasswordDefaults extends HttpServlet {
 	        Map<String, PasswordPermission> uPerms = new HashMap<>();
 	        Map<String, PasswordPermission> gPerms = new HashMap<>();
 
-			Enumeration<String> paramNames = request.getParameterNames();
-	        while( paramNames.hasMoreElements() ) {
-	        	String name = paramNames.nextElement();
+			for (String name : Collections.list(request.getParameterNames())) {
 	        	if( name.startsWith("gperm_") ) {
 	        		String value = request.getParameter(name);
 	        		if( value != null && value.length() > 0 && !value.equals("0")) {
