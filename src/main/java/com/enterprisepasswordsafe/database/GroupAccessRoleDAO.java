@@ -16,60 +16,16 @@
 
 package com.enterprisepasswordsafe.database;
 
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
-
+/**
+ * Data access object for the {@code group_access_roles} table. All of the
+ * SQL lives in {@link AbstractAccessRoleDAO}; this class only selects the
+ * table.
+ */
 public final class GroupAccessRoleDAO
-		extends AbstractAccessRoleDAO<GroupAccessRole> {
-
-	private static final String GET_ALL_SQL =
-			"SELECT actor_id, role FROM group_access_roles WHERE item_id = ? ";
-
-	private static final String GET_SQL =
-			"select role FROM group_access_roles WHERE item_id = ? AND actor_id = ?";
-
-	private static final String INSERT_SQL =
-			"INSERT INTO group_access_roles(item_id, actor_id, role) VALUES (?, ?, ?)";
-
-	private static final String UPDATE_SQL =
-			"UPDATE group_access_roles SET actor_id = ?, role = ? WHERE item_id = ?";
-
-	private static final String DELETE_SQL =
-			"DELETE FROM group_access_roles WHERE item_id  = ? AND actor_id = ? AND role = ?";
+		extends AbstractAccessRoleDAO {
 
 	private GroupAccessRoleDAO(  ) {
-		super(GET_ALL_SQL, GET_SQL, DELETE_SQL);
-	}
-
-	public void create(final String itemId, final String actorId, final String role)
-		throws SQLException {
-		GroupAccessRole gar = new GroupAccessRole(itemId, actorId, role);
-		store(gar);
-    }
-
-	public void store( final GroupAccessRole role )
-		throws SQLException {
-		try(PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(INSERT_SQL)) {
-			ps.setString(1, role.getItemId());
-			ps.setString(2, role.getActorId());
-			ps.setString(3, role.getRole());
-			ps.executeUpdate();
-		}
-	}
-
-	public void update( final GroupAccessRole role )
-		throws SQLException {
-		try(PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(UPDATE_SQL)) {
-			ps.setString(1, role.getActorId());
-			ps.setString(2, role.getRole());
-			ps.setString(3, role.getItemId());
-			ps.executeUpdate();
-		}
-	}
-
-	@Override
-	GroupAccessRole newInstanceForRole(String itemId, String actorId, String role) {
-		return new GroupAccessRole(itemId, actorId, role);
+		super("group_access_roles");
 	}
 
 	//------------------------

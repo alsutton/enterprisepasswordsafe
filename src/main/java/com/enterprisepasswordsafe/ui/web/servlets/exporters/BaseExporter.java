@@ -18,11 +18,11 @@ package com.enterprisepasswordsafe.ui.web.servlets.exporters;
 
 import com.enterprisepasswordsafe.database.ConfigurationDAO;
 import com.enterprisepasswordsafe.database.ConfigurationOption;
-import com.enterprisepasswordsafe.ui.web.servlets.PasswordSafeBaseServlet;
+import com.enterprisepasswordsafe.ui.web.servlets.BaseServlet;
 
 import java.sql.SQLException;
 
-public abstract class BaseExporter extends PasswordSafeBaseServlet {
+public abstract class BaseExporter extends BaseServlet {
 
 	protected String getSeparator( )
 		throws SQLException {
