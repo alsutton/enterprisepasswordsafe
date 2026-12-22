@@ -19,7 +19,6 @@ package com.enterprisepasswordsafe.ui.web.servlets;
 import com.enterprisepasswordsafe.database.IntegrationModuleScriptDAO;
 
 import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -29,7 +28,7 @@ import java.io.IOException;
  * Servlet to send the user to the page to list the authentication sources.
  */
 
-public final class IntegrationModuleScripts extends HttpServlet {
+public final class IntegrationModuleScripts extends BaseServlet {
 
 	/**
 	 * The parameter name for the integration module name.
@@ -50,6 +49,11 @@ public final class IntegrationModuleScripts extends HttpServlet {
 	public static final String IM_MODULE = "module";
 
     @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return "/admin/IntegrationModules";
+    }
+
+    @Override
 	protected void doGet(final HttpServletRequest request, final HttpServletResponse response)
     	throws ServletException, IOException {
     	try {
@@ -63,10 +67,9 @@ public final class IntegrationModuleScripts extends HttpServlet {
 	    			IntegrationModuleScriptDAO.getInstance().getAll(moduleId));
 	    	request.setAttribute( "moduleId", moduleId );
     	} catch(Exception sqle) {
-    		request.setAttribute("error_page", "/admin/IntegrationModules");
     		throw new ServletException("The list of scripts are unavailable at the current time.", sqle);
     	}
-    	request.getRequestDispatcher("/admin/im_scripts.jsp").forward(request, response);
+    	forwardTo(request, response, "/admin/im_scripts.jsp");
     }
 
     @Override

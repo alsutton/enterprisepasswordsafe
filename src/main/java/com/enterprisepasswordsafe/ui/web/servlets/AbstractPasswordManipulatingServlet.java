@@ -4,13 +4,12 @@ import com.enterprisepasswordsafe.database.ConfigurationDAO;
 import com.enterprisepasswordsafe.database.ConfigurationOption;
 import com.enterprisepasswordsafe.database.Password;
 
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import java.sql.SQLException;
 import java.util.Map;
 import java.util.TreeMap;
 
-public abstract class AbstractPasswordManipulatingServlet extends HttpServlet {
+public abstract class AbstractPasswordManipulatingServlet extends BaseServlet {
 
     Map<String, String> extractCustomFieldsFromRequest(HttpServletRequest request) {
         Map<String,String> customFields = new TreeMap<>();

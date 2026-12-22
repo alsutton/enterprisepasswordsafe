@@ -41,6 +41,12 @@ order in `web.xml`.
   requested directly.
 - `ErrorCatcherFilter` and `DatabaseCleanupFilter` wrap `/*`; the SiteMesh
   decorator filter is declared last.
+- `DatabaseCleanupFilter` is declared *after* `ErrorCatcherFilter`, so it is
+  the inner of the two: its `finally` runs while a request failure is still
+  propagating (ErrorCatcher hasn't caught it yet). It therefore commits any
+  open transaction only when the filtered chain completed normally, and rolls
+  it back when the chain threw — partial work from a failed request is never
+  committed. Don't "simplify" this back to an unconditional commit.
 
 ## Raw API (`rawapi/`)
 
