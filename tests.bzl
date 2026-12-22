@@ -41,6 +41,45 @@ TEST_SUPPORT_SRCS = [
 
 JUPITER_RUNNER_CLASS = "com.enterprisepasswordsafe.testing.JupiterClassRunner"
 
+# One entry per concrete JUnit 5 test class. Excluded from this list:
+#  - EmbeddedDatabaseTestBase (abstract helper, in :test_support)
+#  - PasswordTestUtils and the engine.configuration Test* classes (helpers)
+#  - InputWaiterTest (contains no tests)
+_UNIT_TESTS = {
+    "access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.AccessControlTests",
+    "all_jsp_bootstrap_test": "com.enterprisepasswordsafe.ui.AllJspBootstrapTest",
+    "bootstrap_ui_test": "com.enterprisepasswordsafe.ui.BootstrapUITest",
+    "date_formatter_tests": "com.enterprisepasswordsafe.engine.utils.DateFormatterTests",
+    "expanded_tamperproof_event_log_entry_tests": "com.enterprisepasswordsafe.database.ExpandedTamperproofEventLogEntryTests",
+    "group_access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.GroupAccessControlTests",
+    "group_access_control_dao_tests": "com.enterprisepasswordsafe.database.GroupAccessControlDAOTests",
+    "ip_zone_tests": "com.enterprisepasswordsafe.database.IPZoneTests",
+    "login_form_test": "com.enterprisepasswordsafe.ui.LoginFormTest",
+    "password_dao_tests": "com.enterprisepasswordsafe.database.PasswordDAOTests",
+    "password_generator_tests": "com.enterprisepasswordsafe.ui.web.utils.PasswordGeneratorTests",
+    "password_hasher_tests": "com.enterprisepasswordsafe.engine.users.PasswordHasherTests",
+    "password_importer_tests": "com.enterprisepasswordsafe.engine.passwords.PasswordImporterTests",
+    "password_permission_tests": "com.enterprisepasswordsafe.engine.accesscontrol.PasswordPermissionTests",
+    "password_restriction_dao_tests": "com.enterprisepasswordsafe.database.PasswordRestrictionDAOTests",
+    "password_search_action_tests": "com.enterprisepasswordsafe.database.PasswordSearchActionTests",
+    "password_settings_round_trip_tests": "com.enterprisepasswordsafe.database.PasswordSettingsRoundTripTests",
+    "passwords_table_upgrade_test": "com.enterprisepasswordsafe.database.schema.PasswordsTableUpgradeTest",
+    "schema_version_test": "com.enterprisepasswordsafe.database.schema.SchemaVersionTest",
+    "sitemap_tests": "com.enterprisepasswordsafe.database.SitemapTests",
+    "string_utils_tests": "com.enterprisepasswordsafe.engine.utils.StringUtilsTests",
+    "user_access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.UserAccessControlTests",
+    "user_access_control_dao_tests": "com.enterprisepasswordsafe.database.UserAccessControlDAOTests",
+    "user_classifier_tests": "com.enterprisepasswordsafe.engine.users.UserClassifierTests",
+    "user_password_encryption_handler_tests": "com.enterprisepasswordsafe.engine.users.UserPasswordEncryptionHandlerTests",
+}
+
+# Test classes whose tests read files from the webapp source tree.
+_WEBAPP_TESTS = [
+    "all_jsp_bootstrap_test",
+    "bootstrap_ui_test",
+    "login_form_test",
+]
+
 # Source files matched by the test glob that are not test classes and must
 # not become java_test targets. Anything added here is worth a comment: a
 # helper that merely happens to end in Test(s).java (an abstract base, an
