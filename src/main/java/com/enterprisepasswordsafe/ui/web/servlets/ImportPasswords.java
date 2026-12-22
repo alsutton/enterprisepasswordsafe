@@ -23,11 +23,7 @@ import com.enterprisepasswordsafe.ui.web.utils.SecurityUtils;
 import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
 import org.apache.commons.csv.CSVRecord;
 
-import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
-import java.io.IOException;
-import java.security.GeneralSecurityException;
-import java.sql.SQLException;
 import java.util.List;
 
 public final class ImportPasswords extends ImporterServlet {
@@ -39,40 +35,33 @@ public final class ImportPasswords extends ImporterServlet {
 
     @Override
 	public void importEntry(HttpServletRequest request, final User theUser, final String parentNode,
-							CSVRecord record) throws ServletException {
+							CSVRecord record) throws Exception {
     	Group adminGroup = (Group)request.getAttribute("adminGroup");
-    	try {
-			new PasswordImporter(adminGroup).importPassword(theUser, parentNode, record);
-		} catch (SQLException | GeneralSecurityException | IOException e) {
-        	throw new ServletException("Password import failed", e);
-		}
+		new PasswordImporter(adminGroup).importPassword(theUser, parentNode, record);
     }
 
     /**
      * @see ImporterServlet#setImportAttributes(javax.servlet.http.HttpServletRequest)
      */
     @Override
-	protected void setImportAttributes(final HttpServletRequest request) throws ServletException {
+	protected void setImportAttributes(final HttpServletRequest request) throws Exception {
         String nodeId = ServletUtils.getInstance().getNodeId(request);
 
         HierarchyNodeDAO hnDAO = HierarchyNodeDAO.getInstance();
 		HierarchyTools hierarchyTools = new HierarchyTools();
-        try {
-	        HierarchyNode node = hnDAO.getById(nodeId);
-	        List<HierarchyNode> parentage = hierarchyTools.getParentage(node);
-	        request.setAttribute(BaseServlet.NODE, node);
-	        request.setAttribute(BaseServlet.NODE_PARENTAGE, parentage);
-        } catch(SQLException sqle) {
-        	throw new ServletException("Password import failed", sqle);
-        }
+	    HierarchyNode node = hnDAO.getById(nodeId);
+	    List<HierarchyNode> parentage = hierarchyTools.getParentage(node);
+	    request.setAttribute(BaseServlet.NODE, node);
+	    request.setAttribute(BaseServlet.NODE_PARENTAGE, parentage);
 
     	User thisUser = SecurityUtils.getRemoteUser(request);
-    	try {
-    		Group adminGroup = GroupDAO.getInstance().getAdminGroup(thisUser);
-        	request.setAttribute("adminGroup", adminGroup);
-    	} catch(Exception ex) {
-        	throw new ServletException("Password import failed", ex);
-    	}
+    	Group adminGroup = GroupDAO.getInstance().getAdminGroup(thisUser);
+    	request.setAttribute("adminGroup", adminGroup);
+    }
+
+    @Override
+	protected String getImportFailureMessage() {
+        return "Password import failed";
     }
 
 }

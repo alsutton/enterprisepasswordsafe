@@ -34,6 +34,11 @@ import java.util.Map;
 
 public final class AddAuthSource extends AuthSourceModificationServlet {
 
+    @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return "/admin/AuthSources";
+    }
+
     /**
      * @see AuthSourceModificationServlet#doPost(javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
      */
