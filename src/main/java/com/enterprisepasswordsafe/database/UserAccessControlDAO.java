@@ -32,7 +32,6 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -60,13 +59,6 @@ public final class UserAccessControlDAO
 
     private static final String DELETE_ALL_FOR_ITEM_SQL =
             "DELETE FROM user_access_control WHERE item_id = ?";
-
-    private static final String GET_UAC_SUMMARIES_UAC_SQL =
-              "SELECT uac.rkey, uac.mkey FROM user_access_control uac "
-            + " WHERE uac.item_id = ? AND uac.user_id = ? AND uac.rkey is not null ";
-
-    private static final String GET_UAC_SUMMARIES_UAR_SQL =
-              "SELECT uar.role  FROM user_access_roles uar WHERE uar.item_id = ? AND uar.actor_id = ?";
 
 	private UserAccessControlDAO( ) {
 		super();
@@ -193,37 +185,13 @@ public final class UserAccessControlDAO
 
     public Set<AccessSummary> getSummaries(final AccessControledObject item)
             throws SQLException {
-        Set<AccessSummary> summaries = new TreeSet<>();
+        List<SummaryActor> actors = new ArrayList<>();
+        for(User thisUser : UserDAO.getInstance().getAll()) {
+            actors.add(new SummaryActor(thisUser.getId(), thisUser.getUserName()));
+        }
 
-    	try(PreparedStatement uacPS = BOMFactory.getCurrentConntection().prepareStatement(GET_UAC_SUMMARIES_UAC_SQL)) {
-        	try(PreparedStatement uarPS = BOMFactory.getCurrentConntection().prepareStatement(GET_UAC_SUMMARIES_UAR_SQL)) {
-	    		uacPS.setString(1, item.getId());
-	    		uarPS.setString(1, item.getId());
-
-	    		for(User thisUser : UserDAO.getInstance().getAll()) {
-		    		boolean canRead = false;
-		    		boolean canModify = false;
-		    		uacPS.setString(2, thisUser.getId());
-		    		uacPS.setMaxRows(1);
-		    		try(ResultSet rs = uacPS.executeQuery()) {
-		    			if( rs.next() ) {
-		    				rs.getBytes(1);	// Read the read key
-		    				canRead = !rs.wasNull();
-		    				rs.getBytes(2);	// Read the modify key
-		    				canModify = !rs.wasNull();
-		    			}
-		    		}
-
-		    		uarPS.setString(2, thisUser.getId());
-					AbstractAccessControlDAO.Permissions permissions = getPermissions(uarPS);
-	            	AccessSummary gas = new AccessSummary(thisUser.getId(), thisUser.getUserName(),
-	            				canRead, canModify, permissions.canApproveRARequest, permissions.canViewHistory);
-	            	summaries.add(gas);
-		    	}
-
-	    		return summaries;
-        	}
-    	}
+        return getSummaries(item, actors,
+                "user_access_control", "user_id", "user_access_roles");
     }
 
     public void update(final User user, final UserAccessControl uac)
