@@ -36,6 +36,8 @@ JUPITER_RUNNER_CLASS = "com.enterprisepasswordsafe.testing.JupiterClassRunner"
 _UNIT_TESTS = {
     "access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.AccessControlTests",
     "all_jsp_bootstrap_test": "com.enterprisepasswordsafe.ui.AllJspBootstrapTest",
+    "authentication_source_configuration_tests": "com.enterprisepasswordsafe.engine.jaas.AuthenticationSourceConfigurationTests",
+    "base_active_directory_login_module_tests": "com.enterprisepasswordsafe.engine.jaas.BaseActiveDirectoryLoginModuleTests",
     "bootstrap_ui_test": "com.enterprisepasswordsafe.ui.BootstrapUITest",
     "date_formatter_tests": "com.enterprisepasswordsafe.engine.utils.DateFormatterTests",
     "expanded_tamperproof_event_log_entry_tests": "com.enterprisepasswordsafe.database.ExpandedTamperproofEventLogEntryTests",
