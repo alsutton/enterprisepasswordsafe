@@ -19,7 +19,6 @@ package com.enterprisepasswordsafe.database;
 import com.enterprisepasswordsafe.database.derived.AbstractUserSummary;
 import com.enterprisepasswordsafe.engine.jaas.EPSJAASConfiguration;
 import com.enterprisepasswordsafe.engine.jaas.WebLoginCallbackHandler;
-import com.enterprisepasswordsafe.engine.users.UserAccessKeyEncryptionHandler;
 import com.enterprisepasswordsafe.engine.users.UserClassifier;
 import com.enterprisepasswordsafe.engine.users.UserPasswordEncryptionHandler;
 import com.enterprisepasswordsafe.engine.utils.KeyUtils;
@@ -262,11 +261,11 @@ public final class UserDAO extends StoredObjectManipulator<User>
 	    	if( userClassifier.isMasterAdmin(theUser) ) {
 	    		Group adminGroup = GroupDAO.getInstance().getAdminGroup(theUser);
 
-	            KeyGenerator kgen = KeyGenerator.getInstance(User.USER_KEY_ALGORITHM);
-	            kgen.init(User.USER_KEY_SIZE);
+	            KeyGenerator kgen = KeyGenerator.getInstance(AbstractSecurityEntity.ACCESS_KEY_ALGORITHM);
+	            kgen.init(AbstractSecurityEntity.ACCESS_KEY_SIZE);
 	            SecretKey accessKey = kgen.generateKey();
 
-	            Encrypter newEncrypter = new UserAccessKeyEncryptionHandler(accessKey);
+	            Encrypter newEncrypter = new AccessKeyEncryptionHandler(accessKey);
 	            UserAccessControlDAO.getInstance().updateEncryptionOnKeys(theUser, newEncrypter);
 	            MembershipDAO.getInstance().updateEncryptionOnKeys(theUser, newEncrypter);
 

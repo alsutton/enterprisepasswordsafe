@@ -16,13 +16,8 @@
 
 package com.enterprisepasswordsafe.database;
 
-import com.enterprisepasswordsafe.engine.AccessControlDecryptor;
 import com.enterprisepasswordsafe.engine.utils.IDGenerator;
 
-import javax.crypto.Cipher;
-import javax.crypto.KeyGenerator;
-import javax.crypto.NoSuchPaddingException;
-import javax.crypto.SecretKey;
 import java.security.GeneralSecurityException;
 import java.security.NoSuchAlgorithmException;
 import java.sql.ResultSet;
@@ -30,9 +25,16 @@ import java.sql.SQLException;
 
 /**
  * Object representation of a group within the system.
+ *
+ * <p>The ID-keyed identity semantics, the enablement flag and the access
+ * key (including its {@link AccessKeyEncryptionHandler}-based
+ * encrypter/decrypter) live in {@link AbstractSecurityEntity}; this class
+ * carries the group-specific deltas: the name, the tri-state status, the
+ * membership-derived access key update and the well-known group IDs.</p>
  */
 public final class Group
-    implements Comparable<Group>, EntityWithAccessRights, AccessControlDecryptor {
+    extends AbstractSecurityEntity
+    implements Comparable<Group> {
 
 	/**
 	 * The group statuses
@@ -41,18 +43,6 @@ public final class Group
 	public static final int		STATUS_ENABLED = 0,
 								STATUS_DISABLED = 1,
 								STATUS_DELETED = 2;
-
-    /**
-     * The size of the group access key in bits.
-     */
-
-    private static final int GROUP_KEY_SIZE = 128;
-
-    /**
-     * The algorithm used for the group key.
-     */
-
-    private static final String GROUP_KEY_ALGORITHM = "AES";
 
     /**
      * The ID for the admin group.
@@ -91,30 +81,16 @@ public final class Group
     public static final Object IMPORTED_OK = new Object();
 
     /**
-     * The ID for the group.
-     */
-
-    private final String groupId;
-
-    /**
      * The name of the group.
      */
 
     private String groupName;
 
     /**
-     * The access key used to decrpyt items.
-     */
-
-    private SecretKey accessKey;
-
-    /**
      * The current groups status
      */
 
     private int status;
-
-    private static final ThreadLocal<Cipher> sEncryptionCipherThreadLocal = new ThreadLocal<>();
 
     /**
      * Creates a new instance of Group using the specified values.
@@ -129,7 +105,7 @@ public final class Group
 
     public Group(final String id, final String name, boolean generateKey)
             throws NoSuchAlgorithmException {
-        groupId = id;
+        super(id);
         groupName = name;
         if( generateKey ) {
             generateKey();
@@ -146,8 +122,8 @@ public final class Group
      */
 
     public Group(final String id, final String name) {
-    	groupId = id;
-    	groupName = name;
+        super(id);
+        groupName = name;
     }
 
     /**
@@ -181,27 +157,15 @@ public final class Group
         status = rs.getInt(startIdx+2);
     }
 
-    private Cipher getEncryptionCipher()
-            throws NoSuchPaddingException, NoSuchAlgorithmException {
-        Cipher cipher = sEncryptionCipherThreadLocal.get();
-        if(cipher == null) {
-            cipher = Cipher.getInstance(GROUP_KEY_ALGORITHM);
-            sEncryptionCipherThreadLocal.set(cipher);
-        }
-        return cipher;
-    }
-
     /**
-     * Generates the read and modify keys.
+     * Generates the group's access key.
      *
      * @throws NoSuchAlgorithmException Thrown if the encryption algorithm is not
      *  supported.
      */
 
     public void generateKey() throws NoSuchAlgorithmException {
-        KeyGenerator kgen = KeyGenerator.getInstance(GROUP_KEY_ALGORITHM);
-        kgen.init(GROUP_KEY_SIZE); // 192 and 256 bits may not be available
-        accessKey = kgen.generateKey();
+        generateAccessKey();
     }
 
     /**
@@ -212,7 +176,7 @@ public final class Group
      */
 
     public void updateAccessKey(final Membership membership) {
-        accessKey = membership.getAccessKey();
+        setAccessKey(membership.getAccessKey());
     }
 
     /**
@@ -227,15 +191,7 @@ public final class Group
 
     public byte[] encrypt(final byte[] data)
         throws GeneralSecurityException {
-        if (data == null) {
-            return null;
-        }
-
-        // Update to method
-        Cipher cipher = getEncryptionCipher();
-        cipher.init(Cipher.ENCRYPT_MODE, accessKey);
-
-        return cipher.doFinal(data);
+        return getKeyEncrypter().encrypt(data);
     }
 
     /**
@@ -248,50 +204,14 @@ public final class Group
      * @throws GeneralSecurityException Thrown if there is a problem decrypting the data.
      */
 
-	public byte[] decrypt(final byte[] data)
+    public byte[] decrypt(final byte[] data)
         throws GeneralSecurityException {
-        if (data == null) {
-            return null;
-        }
-
-        Cipher cipher = getEncryptionCipher();
-        cipher.init(Cipher.DECRYPT_MODE, accessKey);
-
-        return cipher.doFinal(data);
-    }
-
-    /**
-     * The hash code for this group. This uses the groupId because it must be unique
-     * to any specific group.
-     *
-     * @return The hash code for this group object.
-     */
-
-    @Override
-	public int hashCode() {
-        return groupId.hashCode();
-    }
-
-    /**
-     * The equality test checks that the this group matches another object.
-     *
-     * @param otherObject The other object to test equality with.
-     *
-     * @return true If the Group objects are for the same group, false if not.
-     */
-
-    @Override
-	public boolean equals(final Object otherObject) {
-        if (!(otherObject instanceof Group otherGroup)) {
-            return false;
-        }
-
-        return groupId.equals(otherGroup.groupId);
+        return getKeyDecrypter().decrypt(data);
     }
 
     @Override
-	public int compareTo(final Group otherGroup) {
-        if (groupId.equals(otherGroup.groupId)) {
+    public int compareTo(final Group otherGroup) {
+        if (getId().equals(otherGroup.getId())) {
             return 0;
         }
 
@@ -299,11 +219,12 @@ public final class Group
     }
 
     /**
-     * Returns whether or not this user is a enabled.
+     * Returns whether or not this group is enabled.
      *
-     * @return true if the user is enabledr, false if not.
+     * @return true if the group is enabled, false if not.
      */
 
+    @Override
     public boolean isEnabled() {
         return status == Group.STATUS_ENABLED;
     }
@@ -313,7 +234,7 @@ public final class Group
      */
 
     public int getStatus() {
-    	return status;
+        return status;
     }
 
     /**
@@ -323,18 +244,7 @@ public final class Group
      */
 
     public void setStatus(final int status) {
-    	this.status = status;
-    }
-
-    /**
-     * Get the ID of this group.
-     *
-     * @return The ID of this group.
-     */
-
-    @Override
-    public String getId() {
-        return groupId;
+        this.status = status;
     }
 
     /**
@@ -356,130 +266,4 @@ public final class Group
     public void setGroupName(String newGroupName) {
         groupName = newGroupName;
     }
-
-    /**
-     * Gets the access key for this group.
-     *
-     * @return The access key for this group.
-     */
-
-    public SecretKey getAccessKey() {
-        return accessKey;
-    }
-
-    /**
-     * @param newAccessKey The accessKey to set.
-     */
-    public void setAccessKey(final SecretKey newAccessKey) {
-        accessKey = newAccessKey;
-    }
-
-    /**
-     * Gets the encrypter for this group.
-     *
-     * @return a Key encrypter for use with the key store.
-     */
-
-    @Override
-	public Encrypter getKeyEncrypter() {
-    	return new GroupKeyEncrypter(accessKey);
-    }
-
-    /**
-     * Gets the encrypter for this group.
-     *
-     * @return a Key encrypter for use with the key store.
-     */
-
-    @Override
-	public Decrypter getKeyDecrypter() {
-    	return new GroupKeyDecrypter(accessKey);
-    }
-
-	/**
-	 * Class which encrypts data using the key encryption algorithm
-	 * and the users password.
-	 */
-	private class GroupKeyEncrypter implements Encrypter {
-
-		/**
-		 * The password to encrypt with.
-		 */
-
-		private final SecretKey encryptionKey;
-
-		/**
-		 * Constructor. Stores password
-		 *
-		 * @param key The key to use for encryption.
-		 */
-
-		private GroupKeyEncrypter(final SecretKey key) {
-	        encryptionKey = key;
-		}
-
-		/**
-		 * Method to perform the encryption.
-		 *
-		 * @param data The data to encrypt.
-		 *
-		 * @return The encrypted representation of the data.
-		 */
-
-		@Override
-		public byte[] encrypt(byte[] data)
-			throws GeneralSecurityException {
-	        if (data == null) {
-	            return null;
-	        }
-
-	        Cipher cipher = getEncryptionCipher();
-	        cipher.init(Cipher.ENCRYPT_MODE, encryptionKey);
-	        return cipher.doFinal(data);
-		}
-	}
-
-	/**
-	 * Class which encrypts data using the key encryption algorithm
-	 * and the users password.
-	 */
-	private class GroupKeyDecrypter implements Decrypter {
-
-		/**
-		 * The password to encrypt with.
-		 */
-
-		private final SecretKey encryptionKey;
-
-		/**
-		 * Constructor. Stores password
-		 *
-		 * @param key The key to use for encryption.
-		 */
-
-		private GroupKeyDecrypter(final SecretKey key) {
-	        encryptionKey = key;
-		}
-
-		/**
-		 * Method to perform the encryption.
-		 *
-		 * @param data The data to encrypt.
-		 *
-		 * @return The encrypted representation of the data.
-		 */
-
-		@Override
-		public byte[] decrypt(byte[] data)
-			throws GeneralSecurityException {
-	        if (data == null) {
-	            return null;
-	        }
-
-	        Cipher cipher = getEncryptionCipher();
-	        cipher.init(Cipher.DECRYPT_MODE, encryptionKey);
-	        return cipher.doFinal(data);
-		}
-	}
-
 }
