@@ -61,27 +61,22 @@ public final class ActiveDirectoryDomainLoginModule
     }
 
     private boolean canBindTo(UserDetails userDetails, Control[] contextControls, String domainController) {
+		Hashtable<String, Object> bindEnvironment = getBindingEnvironment(userDetails, domainController);
+
 		try {
-			Hashtable<String, Object> bindEnvironment = getBindingEnvironment(userDetails, domainController);
-
-			LdapContext context = null;
+			LdapContext context = new InitialLdapContext(bindEnvironment, contextControls);
 			try {
-				context = new InitialLdapContext(bindEnvironment, contextControls);
 				loginOK = true;
-			} catch (NamingException e) {
-				loginOK = false;
+				return true;
 			} finally {
-				if( context != null ) {
-					context.close();
-				}
+				context.close();
 			}
-
-			return true;
-		} catch (Exception ex) {
+		} catch (NamingException e) {
 			Logger.getLogger(ActiveDirectoryDomainLoginModule.class.getName()).
-					log(Level.WARNING, "Problem during authentication ", ex);
+					log(Level.WARNING, "Failed to bind to domain controller " + domainController, e);
+			loginOK = false;
+			return false;
 		}
-		return false;
 	}
 
 	private Hashtable<String,Object> getBindingEnvironment(UserDetails userDetails, String domainController) {

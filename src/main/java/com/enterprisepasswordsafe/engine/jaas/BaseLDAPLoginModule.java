@@ -15,8 +15,6 @@ abstract class BaseLDAPLoginModule extends BaseLoginModule{
 
     transient Map<String, ?> options;
 
-    transient CallbackHandler callbackHandler;
-
     @Override
     public void initialize(final Subject newSubject,
                            final CallbackHandler newCallbackHandler,

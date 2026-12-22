@@ -35,6 +35,7 @@ JUPITER_RUNNER_CLASS = "com.enterprisepasswordsafe.testing.JupiterClassRunner"
 #  - InputWaiterTest (contains no tests)
 _UNIT_TESTS = {
     "access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.AccessControlTests",
+    "active_directory_domain_login_module_tests": "com.enterprisepasswordsafe.engine.jaas.ActiveDirectoryDomainLoginModuleTests",
     "all_jsp_bootstrap_test": "com.enterprisepasswordsafe.ui.AllJspBootstrapTest",
     "bootstrap_ui_test": "com.enterprisepasswordsafe.ui.BootstrapUITest",
     "date_formatter_tests": "com.enterprisepasswordsafe.engine.utils.DateFormatterTests",
