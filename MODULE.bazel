@@ -34,7 +34,6 @@ maven.install(
         "javax.servlet.jsp:jsp-api:2.2",
         "net.sourceforge.htmlunit:htmlunit:2.46.0",
         "opensymphony:sitemesh:2.4.2",
-        "org.apache.commons:commons-collections4:4.4",
         "org.apache.commons:commons-csv:1.8",
         "org.apache.commons:commons-dbcp2:2.8.0",
         "org.apache.derby:derby:10.15.2.0",

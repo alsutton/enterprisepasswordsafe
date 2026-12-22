@@ -57,7 +57,6 @@ pkg_files(
         "@maven//:commons_fileupload_commons_fileupload",
         "@maven//:commons_io_commons_io",
         "@maven//:commons_logging_commons_logging",
-        "@maven//:org_apache_commons_commons_collections4",
         "@maven//:org_apache_commons_commons_csv",
         "@maven//:org_apache_commons_commons_dbcp2",
         "@maven//:org_apache_commons_commons_pool2",

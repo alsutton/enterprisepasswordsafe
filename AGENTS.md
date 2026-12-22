@@ -152,7 +152,7 @@ sections of `MODULE.bazel` before blaming the code.
 | `src/main/java/com/enterprisepasswordsafe/database/vendorspecific/` | DAL strategy: `DALInterface`, `DALFactory`, `SupportedDatabase`, per-vendor implementations |
 | `src/main/java/com/enterprisepasswordsafe/engine/` | Domain logic: `accesscontrol/`, `passwords/`, `users/`, `permissions/`, `hierarchy/`, `reports/`, `scripting/`, `jaas/` (login modules), `configuration/`, `logging/`, `integration/`, `nodes/`, `utils/` |
 | `src/main/java/com/enterprisepasswordsafe/engine/Repositories.java` | Singleton suppliers for JDBC configuration and the connection pool; swapped out in tests |
-| `src/main/java/com/enterprisepasswordsafe/ui/web/` | Servlet UI, filters, raw API (legacy `jsptags/` unused); see its own `AGENTS.md` |
+| `src/main/java/com/enterprisepasswordsafe/ui/web/` | Servlet UI, filters, raw API; see its own `AGENTS.md` |
 | `src/main/webapp/` | JSP pages, static resources, `WEB-INF/` (web.xml, SiteMesh, includes); see its own `AGENTS.md` |
 | `src/test/java/` | JUnit 5 tests (`*Tests.java`), registered in `tests.bzl` |
 | `src/test/htmlunit/` | HtmlUnit integration tests, **not** wired into Bazel |
