@@ -33,20 +33,26 @@ public final class ServletUtils {
     public static final String GROUP_ID_PARAMETER = "group_id";
 
     /**
-     * Parameter/Attribute name used to store a node ID.
+     * Parameter/Attribute name used to store a node ID. ServletUtils is
+     * the single owner of this attribute: use {@link #getNodeId} and
+     * {@link #setCurrentNodeId} rather than reading or writing the session
+     * attribute directly.
      */
 
     public static final String NODE_ID_PARAMETER = "nodeId";
 
     /**
-     * Retrieves a parameter value by first checking the requests parameter
-     * map, and then checking the requests attribute.
+     * Retrieves a value by checking, in order: the request attribute, then
+     * the request parameter, then the session attribute (an existing one;
+     * no session is created for this lookup). An explicit attribute or
+     * parameter therefore takes precedence over the session value.
      *
      * @param request
      *            The HttpServletRequest object to check.
      * @param parameterName
      *            The parameter name to check for.
-     * @return The value of the parameter (or null if there is no parameter).
+     * @return The value found, or null if none of the three sources
+     *             supplied one.
      */
 
     public String getParameterValue(final HttpServletRequest request, final String parameterName) {
@@ -75,10 +81,18 @@ public final class ServletUtils {
     }
 
     /**
-     * Gets the node ID related to a request
+     * Gets the node ID related to a request.
+     *
+     * <p>
+     * The value is taken from the request attribute, then the request
+     * parameter, then the session attribute, in that order — so an explicit
+     * parameter or attribute overrides the session value. No session is
+     * created if the request does not already have one.
+     * </p>
      *
      * @param request The servlet request.
-     * @return The node ID from the request, or null if one was supplied.
+     * @return The node ID, or null if none of the three sources supplied
+     *         one.
      */
 
     public String getNodeId(final HttpServletRequest request) {
@@ -86,7 +100,9 @@ public final class ServletUtils {
     }
 
     /**
-     * Sets the current node ID
+     * Sets the current node ID, storing it in the session (creating the
+     * session if necessary) so that later requests without an explicit
+     * parameter or attribute fall back to it.
      */
 
     public void setCurrentNodeId(final HttpServletRequest request, final String nodeId) {
