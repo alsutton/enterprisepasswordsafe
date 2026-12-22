@@ -52,6 +52,7 @@ _UNIT_TESTS = {
     "password_search_action_tests": "com.enterprisepasswordsafe.database.PasswordSearchActionTests",
     "passwords_table_upgrade_test": "com.enterprisepasswordsafe.database.schema.PasswordsTableUpgradeTest",
     "schema_version_test": "com.enterprisepasswordsafe.database.schema.SchemaVersionTest",
+    "schema_version_upgrade_test": "com.enterprisepasswordsafe.database.schema.SchemaVersionUpgradeTest",
     "sitemap_tests": "com.enterprisepasswordsafe.database.SitemapTests",
     "string_utils_tests": "com.enterprisepasswordsafe.engine.utils.StringUtilsTests",
     "user_access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.UserAccessControlTests",
