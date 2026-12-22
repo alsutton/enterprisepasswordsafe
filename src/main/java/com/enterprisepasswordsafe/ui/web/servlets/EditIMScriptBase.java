@@ -22,7 +22,6 @@ import com.enterprisepasswordsafe.database.IntegrationModuleDAO;
 import com.enterprisepasswordsafe.database.IntegrationModuleScript;
 import com.enterprisepasswordsafe.engine.integration.PasswordChangerProperty;
 
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import java.lang.reflect.InvocationTargetException;
 import java.sql.SQLException;
@@ -35,7 +34,7 @@ import java.util.TreeSet;
  * Servlet to send the user to the page to list the authentication sources.
  */
 
-public abstract class EditIMScriptBase extends HttpServlet {
+public abstract class EditIMScriptBase extends BaseServlet {
     /**
 	 *
 	 */

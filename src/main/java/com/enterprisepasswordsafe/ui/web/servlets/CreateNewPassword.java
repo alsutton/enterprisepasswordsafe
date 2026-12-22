@@ -37,14 +37,18 @@ import java.util.Map;
 public final class CreateNewPassword extends AbstractPasswordManipulatingServlet {
 
     @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return "/system/CreatePassword";
+    }
+
+    @Override
     protected void doPost(final HttpServletRequest request, final HttpServletResponse response)
             throws IOException, ServletException {
-    	request.setAttribute("error_page", "/system/CreatePassword");
     	try {
 	    	Map<String,String> customFields = extractCustomFieldsFromRequest(request);
             if (addCustomFieldIfRequested(request, customFields)) {
 	    		request.setAttribute("cfields", customFields);
-	    		request.getRequestDispatcher("/system/CreatePassword").forward(request, response);
+	    		forwardTo(request, response, "/system/CreatePassword");
 	    		return;
 	    	}
 
@@ -83,7 +87,7 @@ public final class CreateNewPassword extends AbstractPasswordManipulatingServlet
 	        ServletUtils.getInstance().generateMessage(request, "The password was successfully created.");
 	        String redirect = type ==
                     Password.TYPE_PERSONAL ? "/system/ViewPersonalFolder" : "/subadmin/AlterAccess?id="+newPassword.getId();
-            response.sendRedirect(request.getContextPath() + redirect);
+            redirectTo(request, response, redirect);
         } catch (ParseException | SQLException | GeneralSecurityException e) {
     		redispatchException(e);
     	}

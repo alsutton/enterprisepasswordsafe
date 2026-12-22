@@ -29,7 +29,6 @@ import org.apache.commons.fileupload.disk.DiskFileItemFactory;
 import org.apache.commons.fileupload.servlet.ServletFileUpload;
 
 import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -38,12 +37,39 @@ import java.util.ArrayList;
 import java.util.List;
 
 
-public abstract class ImporterServlet extends HttpServlet {
+public abstract class ImporterServlet extends BaseServlet {
+
+    /**
+     * The page showing how many entries were imported and listing any
+     * errors; also the page users are landed on if the import cannot be
+     * prepared at all.
+     */
+    private static final String IMPORT_RESULTS_PAGE = "/system/import_results.jsp";
+
+    @Override
+	protected String getErrorPage(final HttpServletRequest request) {
+        return IMPORT_RESULTS_PAGE;
+    }
+
+    /**
+     * The message shown to the user if the import could not be prepared
+     * (for instance because the attributes the import needs could not be
+     * loaded). Declared once per importer instead of being re-implemented
+     * as a try/catch in every subclass's {@link #setImportAttributes}.
+     */
+    protected abstract String getImportFailureMessage();
+
     @Override
 	protected final void doPost(final HttpServletRequest request, final HttpServletResponse response)
             throws ServletException, IOException {
-    	request.setAttribute("error_page", "/system/import_results.jsp");
-        setImportAttributes(request);
+        try {
+            setImportAttributes(request);
+        } catch (Exception ex) {
+            log("There was a problem preparing the import.", ex);
+            ServletUtils.getInstance().generateErrorMessage(request, getImportFailureMessage(), ex);
+            redirectTo(request, response, IMPORT_RESULTS_PAGE);
+            return;
+        }
 
         User importingUser = SecurityUtils.getRemoteUser(request);
         String parentNode = ServletUtils.getInstance().getNodeId(request);
@@ -66,7 +92,7 @@ public abstract class ImporterServlet extends HttpServlet {
         request.setAttribute(BaseServlet.ERROR_TEXT_LIST, importStatus.getErrors());
         request.setAttribute("errorCount", Integer.toString(importStatus.getErrorCount()));
 
-        request.getRequestDispatcher("/system/import_results.jsp").forward(request, response);
+        forwardTo(request, response, IMPORT_RESULTS_PAGE);
     }
 
     private void importFile(HttpServletRequest request, User importingUser, String parentNode,
@@ -91,15 +117,30 @@ public abstract class ImporterServlet extends HttpServlet {
     }
 
     private String getErrorMessage(final ImportStatus status, final Exception ex) {
-        return "Error on entry #" + status.importCount + ": "+ex.getMessage();
+        final String message = ex.getMessage();
+        return "Error on entry #" + status.importCount + ": "
+                + (message != null ? message : ex.toString());
     }
 
+    /**
+     * Imports a single CSV entry. Implementations should not wrap
+     * exceptions: the per-entry error handling in {@link #importFile}
+     * already records the failure against the entry, and wrapping would
+     * replace the real cause with a generic message.
+     */
     public abstract void importEntry(HttpServletRequest request, User importingUser, String parentNode,
                                     CSVRecord csvRecord)
-		throws ServletException;
+		throws Exception;
 
+    /**
+     * Sets the request attributes the import needs (e.g. the admin group).
+     * Implementations should not wrap exceptions — the base class turns
+     * anything thrown here into an error message built from
+     * {@link #getImportFailureMessage()} and lands the user on the import
+     * results page.
+     */
     protected abstract void setImportAttributes(final HttpServletRequest request)
-    	throws ServletException;
+    	throws Exception;
 
     private static class ImportStatus {
         private int importCount = 0;
