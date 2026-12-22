@@ -21,8 +21,12 @@ import org.junit.jupiter.api.Test;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.TimeZone;
 
 /**
  * Tests for the date handling utilities.
@@ -96,12 +100,29 @@ public class DateFormatterTests {
     }
 
     @Test
-    public void testStripTimeRoundsDownToDayBoundary() {
-        long someTime = 1234567890123L;
-        long stripped = DateFormatter.stripTime(someTime);
+    public void testStripTimeFloorsToLocalMidnight() {
+        TimeZone originalTimeZone = TimeZone.getDefault();
+        try {
+            // A zone well away from UTC, so a raw epoch-day floor and a
+            // local-midnight floor give different answers.
+            TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"));
 
-        Assertions.assertEquals((someTime / MILLIS_IN_A_DAY) * MILLIS_IN_A_DAY, stripped);
-        Assertions.assertEquals(0, stripped % MILLIS_IN_A_DAY);
+            // 2023-01-15T13:14:07Z is 08:14:07 on 15 January in New York.
+            long someTime = Instant.parse("2023-01-15T13:14:07Z").toEpochMilli();
+            long stripped = DateFormatter.stripTime(someTime);
+
+            // The result must be midnight on the same local day, matching
+            // the convention used by getToday()/getDateInFuture(). A raw
+            // epoch-day floor would give 2023-01-15T00:00:00Z instead,
+            // which is 19:00 on 14 January in New York.
+            long expected = LocalDate.of(2023, 1, 15)
+                    .atStartOfDay(ZoneId.systemDefault())
+                    .toInstant()
+                    .toEpochMilli();
+            Assertions.assertEquals(expected, stripped);
+        } finally {
+            TimeZone.setDefault(originalTimeZone);
+        }
     }
 
     @Test
@@ -114,6 +135,22 @@ public class DateFormatterTests {
         Assertions.assertEquals(Long.MIN_VALUE, DateFormatter.combineDate("", "01", "2023"));
         Assertions.assertEquals(Long.MIN_VALUE, DateFormatter.combineDate("01", "", "2023"));
         Assertions.assertEquals(Long.MIN_VALUE, DateFormatter.combineDate("01", "01", ""));
+    }
+
+    @Test
+    public void testGetMonthNameReturnsThreeLetterAbbreviations() {
+        Assertions.assertEquals("Jan", DateFormatter.getMonthName(1));
+        Assertions.assertEquals("Feb", DateFormatter.getMonthName(2));
+        Assertions.assertEquals("Mar", DateFormatter.getMonthName(3));
+        Assertions.assertEquals("Apr", DateFormatter.getMonthName(4));
+        Assertions.assertEquals("May", DateFormatter.getMonthName(5));
+        Assertions.assertEquals("Jun", DateFormatter.getMonthName(6));
+        Assertions.assertEquals("Jul", DateFormatter.getMonthName(7));
+        Assertions.assertEquals("Aug", DateFormatter.getMonthName(8));
+        Assertions.assertEquals("Sep", DateFormatter.getMonthName(9));
+        Assertions.assertEquals("Oct", DateFormatter.getMonthName(10));
+        Assertions.assertEquals("Nov", DateFormatter.getMonthName(11));
+        Assertions.assertEquals("Dec", DateFormatter.getMonthName(12));
     }
 
     @Test
