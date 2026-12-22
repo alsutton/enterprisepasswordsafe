@@ -21,6 +21,11 @@ import com.enterprisepasswordsafe.engine.accesscontrol.AccessControl;
 import java.io.UnsupportedEncodingException;
 import java.security.GeneralSecurityException;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Data access object for the user access control.
@@ -76,6 +81,44 @@ public final class AccessControlDAOUserPrecedent
         }
 
         return ac;
+    }
+
+    /**
+     * Checks to see if a user has explicit access rights for any of a set of
+     * items, falling back to group access for the rest — the batched
+     * equivalent of a loop of {@link #getAccessControl(User, String)} calls,
+     * using one statement per chunk of item IDs per source instead of one
+     * (or several) per item.
+     *
+     * @param theUser The user to get the access rights for.
+     * @param itemIds The item IDs to get the rights for.
+     *
+     * @return A map of item ID to access control.
+     */
+
+    @Override
+	public Map<String, AccessControl> getAccessControls(final User theUser, final Collection<String> itemIds)
+        throws GeneralSecurityException, SQLException {
+        Map<String, AccessControl> accessControls = new HashMap<>();
+        if (theUser == null || itemIds == null || itemIds.isEmpty()) {
+            return accessControls;
+        }
+
+        // Explicit user access first, mirroring getAccessControl.
+        accessControls.putAll(UserAccessControlDAO.getInstance().getForItems(theUser, itemIds));
+
+        // Then group access for the items the user has no explicit control
+        // over.
+        List<String> remaining = new ArrayList<>();
+        for (String itemId : itemIds) {
+            if (!accessControls.containsKey(itemId)) {
+                remaining.add(itemId);
+            }
+        }
+
+        accessControls.putAll(GroupAccessControlDAO.getInstance().getForItems(theUser, remaining));
+
+        return accessControls;
     }
 
     /**

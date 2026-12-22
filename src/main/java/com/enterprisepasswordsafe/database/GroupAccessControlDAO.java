@@ -29,6 +29,11 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -85,6 +90,43 @@ public class GroupAccessControlDAO
     private static final String GET_GROUP_FOR_GAC_SQL =
             "SELECT " + GAC_FIELDS + "  FROM group_access_control gac, membership mem "
             + " WHERE mem.user_id = ? AND mem.group_id = gac.group_id AND gac.item_id = ? AND gac.rkey IS NOT NULL ";
+
+    /**
+     * SQL to get all the full-access group controls a user holds, via group
+     * membership, for a set of items in one go. The IN clause (appended by
+     * {@link #getForItems}) keeps this to one statement per chunk of item
+     * IDs rather than one per item. Ordered by item and group id so that the
+     * first row for each item is the one
+     * {@link #GET_GROUP_FOR_FULL_GAC_SQL} (with its ORDER BY and maxRows(1))
+     * would have returned.
+     */
+
+    private static final String GET_GACS_FOR_ITEMS_FULL_SQL =
+            "SELECT " + GAC_FIELDS + " FROM group_access_control gac, membership mem "
+            + "WHERE mem.user_id = ? AND gac.group_id = mem.group_id "
+            + "  AND gac.rkey IS NOT NULL AND gac.mkey IS NOT NULL "
+            + "  AND gac.item_id IN ";
+
+    /**
+     * Appended to {@link #GET_GACS_FOR_ITEMS_FULL_SQL} after the IN clause,
+     * mirroring the ORDER BY of {@link #GET_GROUP_FOR_FULL_GAC_SQL}.
+     */
+
+    private static final String GET_GACS_FOR_ITEMS_FULL_SQL_ORDER_BY =
+            " ORDER BY gac.item_id, gac.group_id";
+
+    /**
+     * SQL to get all the read-access group controls a user holds, via group
+     * membership, for a set of items in one go — the batched equivalent of
+     * {@link #GET_GROUP_FOR_GAC_SQL}. As with the single-item query there is
+     * no ordering: any one of a user's groups granting read access is
+     * equivalent to the others.
+     */
+
+    private static final String GET_GACS_FOR_ITEMS_READ_ONLY_SQL =
+            "SELECT " + GAC_FIELDS + " FROM group_access_control gac, membership mem "
+            + " WHERE mem.user_id = ? AND mem.group_id = gac.group_id "
+            + " AND gac.rkey IS NOT NULL AND gac.item_id IN ";
 
     /**
      * SQL To get the GAC allowing users access to a item.
@@ -233,6 +275,138 @@ public class GroupAccessControlDAO
         return null;
     }
 
+    /**
+     * Get the group access controls a user holds, via group membership, for
+     * a set of items, in as few statements as possible: one query per chunk
+     * of {@link AbstractAccessControlDAO#IN_CLAUSE_CHUNK_SIZE} item IDs for
+     * the full-access pass, one for the read-only pass, plus one group
+     * fetch per distinct group encountered — instead of several statements
+     * per item.
+     *
+     * <p>This is the batched equivalent of calling {@link #get(User, String)}
+     * for each item in turn, including its precedence rules: an item with a
+     * full-access control (both keys) never falls back to the read-only
+     * query, and the first full-access group in group-id order wins, as the
+     * single-item query's ORDER BY/maxRows(1) dictate. Items the user has no
+     * route to are absent from the returned map.
+     *
+     * <p>Where the single-item path would fail on a control held by a group
+     * that can no longer be decrypted (e.g. a deleted group), this method
+     * skips that candidate and moves to the next one, failing closed: an
+     * item whose every candidate group is unavailable is treated as no
+     * access.
+     *
+     * @param theUser The user to get the access controls for.
+     * @param itemIds The IDs of the items to get the access controls for.
+     *
+     * @return A map of item ID to access control, containing an entry for
+     *  each item the user has access to through one of their groups.
+     */
+
+    public Map<String, GroupAccessControl> getForItems(final User theUser, final Collection<String> itemIds)
+            throws SQLException, GeneralSecurityException {
+        Map<String, GroupAccessControl> accessControls = new HashMap<>();
+        if (theUser == null || itemIds == null || itemIds.isEmpty()) {
+            return accessControls;
+        }
+
+        // Candidates per item, in the order they should be tried. Only full
+        // access rows are collected first; read-only rows are added solely
+        // for items that had no full-access row at all, so an item's list
+        // never mixes the two.
+        Map<String, List<GacRow>> candidatesByItem = new HashMap<>();
+
+        for (List<String> chunk : chunkItemIds(itemIds)) {
+            collectGacRows(candidatesByItem,
+                    GET_GACS_FOR_ITEMS_FULL_SQL + inClausePlaceholders(chunk.size())
+                            + GET_GACS_FOR_ITEMS_FULL_SQL_ORDER_BY,
+                    theUser, chunk);
+        }
+
+        List<String> itemsNeedingReadOnly = new ArrayList<>();
+        for (String itemId : itemIds) {
+            if (!candidatesByItem.containsKey(itemId)) {
+                itemsNeedingReadOnly.add(itemId);
+            }
+        }
+
+        if (!itemsNeedingReadOnly.isEmpty()) {
+            for (List<String> chunk : chunkItemIds(itemsNeedingReadOnly)) {
+                collectGacRows(candidatesByItem,
+                        GET_GACS_FOR_ITEMS_READ_ONLY_SQL + inClausePlaceholders(chunk.size()),
+                        theUser, chunk);
+            }
+        }
+
+        // Groups are fetched at most once each, however many candidate rows
+        // they appear in.
+        Map<String, Group> groups = new HashMap<>();
+        for (Map.Entry<String, List<GacRow>> entry : candidatesByItem.entrySet()) {
+            for (GacRow candidate : entry.getValue()) {
+                GroupAccessControl gac = buildIfGroupAvailable(theUser, candidate, groups);
+                if (gac != null) {
+                    accessControls.put(entry.getKey(), gac);
+                    break;
+                }
+            }
+        }
+
+        return accessControls;
+    }
+
+    private void collectGacRows(final Map<String, List<GacRow>> candidatesByItem, final String sql,
+                                final User theUser, final List<String> chunk)
+            throws SQLException, GeneralSecurityException {
+        try(PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(sql)) {
+            ps.setString(1, theUser.getId());
+            for (int i = 0; i < chunk.size(); i++) {
+                ps.setString(2 + i, chunk.get(i));
+            }
+
+            try(ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    GacRow row = new GacRow(rs.getString(1), rs.getBytes(2), rs.getBytes(3), rs.getString(4));
+                    candidatesByItem.computeIfAbsent(row.itemId, key -> new ArrayList<>()).add(row);
+                }
+            }
+        }
+    }
+
+    private GroupAccessControl buildIfGroupAvailable(final User theUser, final GacRow candidate,
+                                                     final Map<String, Group> groups)
+            throws SQLException, GeneralSecurityException {
+        String groupId = candidate.groupId;
+        if (!groups.containsKey(groupId)) {
+            // The group may be unavailable (e.g. deleted); cache the null
+            // too, so unavailable groups are not re-fetched per candidate.
+            groups.put(groupId, GroupDAO.getInstance().getByIdDecrypted(groupId, theUser));
+        }
+
+        Group group = groups.get(groupId);
+        return group == null
+                ? null
+                : buildFromKeyBytes(candidate.itemId, candidate.modifyKey, candidate.readKey,
+                        groupId, group);
+    }
+
+    /**
+     * A raw group-access-control row: the field values needed to build a
+     * GroupAccessControl once the owning group has been fetched.
+     */
+
+    private static final class GacRow {
+        final String itemId;
+        final byte[] modifyKey;
+        final byte[] readKey;
+        final String groupId;
+
+        GacRow(final String itemId, final byte[] modifyKey, final byte[] readKey, final String groupId) {
+            this.itemId = itemId;
+            this.modifyKey = modifyKey;
+            this.readKey = readKey;
+            this.groupId = groupId;
+        }
+    }
 
     public GroupAccessControl get(final Group group, final String passwordId)
             throws SQLException, GeneralSecurityException {
@@ -344,15 +518,30 @@ public class GroupAccessControlDAO
     static GroupAccessControl buildFromResultSet(final ResultSet rs,
                                                  final AccessControlDecryptor decryptor)
             throws SQLException, GeneralSecurityException {
-	    return GroupAccessControl.builder()
-                .withItemId(rs.getString(1))
-                .withModifyKey(
-                        KeyUtils.decryptPrivateKey(rs.getBytes(1 +1), decryptor.getKeyDecrypter()))
-                .withReadKey(
-                        KeyUtils.decryptPublicKey(rs.getBytes(1 +2), decryptor.getKeyDecrypter()))
-                .withAccessorId(rs.getString(1 +3))
-                .build();
+        return buildFromKeyBytes(rs.getString(1), rs.getBytes(1 + 1), rs.getBytes(1 + 2),
+                rs.getString(1 + 3), decryptor);
+    }
 
+    /**
+     * Build a GroupAccessControl from already-fetched key material,
+     * decrypting the keys with the owning group's decrypter. Shared by the
+     * ResultSet-based and batched ({@link #getForItems}) read paths.
+     */
+
+    static GroupAccessControl buildFromKeyBytes(final String itemId,
+                                                final byte[] encryptedModifyKey,
+                                                final byte[] encryptedReadKey,
+                                                final String groupId,
+                                                final AccessControlDecryptor decryptor)
+            throws SQLException, GeneralSecurityException {
+        return GroupAccessControl.builder()
+                .withItemId(itemId)
+                .withModifyKey(
+                        KeyUtils.decryptPrivateKey(encryptedModifyKey, decryptor.getKeyDecrypter()))
+                .withReadKey(
+                        KeyUtils.decryptPublicKey(encryptedReadKey, decryptor.getKeyDecrypter()))
+                .withAccessorId(groupId)
+                .build();
     }
 
     @Override

@@ -22,6 +22,8 @@ import com.enterprisepasswordsafe.engine.users.UserClassifier;
 import java.io.UnsupportedEncodingException;
 import java.security.GeneralSecurityException;
 import java.sql.SQLException;
+import java.util.Collection;
+import java.util.Map;
 
 public abstract class AccessControlDAO {
 
@@ -32,6 +34,26 @@ public abstract class AccessControlDAO {
 
     public abstract AccessControl getAccessControl(final User user, final String itemId)
         throws GeneralSecurityException, SQLException, UnsupportedEncodingException;
+
+    /**
+     * Get the access controls a user holds for a set of items, in as few
+     * statements as possible, instead of one (or several) per item via
+     * {@link #getAccessControl(User, String)}.
+     *
+     * <p>The precedence rules of the implementing subclass apply exactly as
+     * they would if this method were a loop of single-item lookups: an item
+     * resolved through the first-choice source is never passed to the
+     * second. Items the user has no access to are absent from the returned
+     * map.
+     *
+     * @param user The user to get the access controls for.
+     * @param itemIds The IDs of the items to get the access controls for.
+     *
+     * @return A map of item ID to access control.
+     */
+
+    public abstract Map<String, AccessControl> getAccessControls(final User user, final Collection<String> itemIds)
+        throws GeneralSecurityException, SQLException;
 
     public abstract AccessControl getReadAccessControl(final User user, final String itemId)
         throws GeneralSecurityException, SQLException, UnsupportedEncodingException;
