@@ -12,6 +12,7 @@ load("@rules_java//java:defs.bzl", "java_test")
 # Dependencies shared by all unit tests.
 TEST_DEPS = [
     "//:enterprise_password_safe",
+    "@maven//:com_sun_mail_javax_mail",
     "@maven//:org_junit_jupiter_junit_jupiter_api",
     "@maven//:org_junit_jupiter_junit_jupiter_engine",
     "@maven//:org_mockito_mockito_core",
@@ -42,6 +43,8 @@ _UNIT_TESTS = {
     "group_access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.GroupAccessControlTests",
     "group_access_control_dao_tests": "com.enterprisepasswordsafe.database.GroupAccessControlDAOTests",
     "ip_zone_tests": "com.enterprisepasswordsafe.database.IPZoneTests",
+    "log_event_mailer_tests": "com.enterprisepasswordsafe.engine.logging.LogEventMailerTests",
+    "log_event_parser_tests": "com.enterprisepasswordsafe.engine.logging.LogEventParserTests",
     "login_form_test": "com.enterprisepasswordsafe.ui.LoginFormTest",
     "password_dao_tests": "com.enterprisepasswordsafe.database.PasswordDAOTests",
     "password_generator_tests": "com.enterprisepasswordsafe.ui.web.utils.PasswordGeneratorTests",

@@ -86,7 +86,12 @@ public final class ExpandedTamperproofEventLogEntry
 
 	public static ExpandedTamperproofEventLogEntry from(final ResultSet rs, final User user, final Group adminGroup,
 														final boolean validateTamperstamp) throws SQLException, UnsupportedEncodingException, GeneralSecurityException {
-		return new ExpandedTamperproofEventLogEntry(new UserClassifier(), new LogEventHasher(), new LogEventParser(),
+		return from(rs, user, adminGroup, validateTamperstamp, new LogEventParser());
+	}
+
+	public static ExpandedTamperproofEventLogEntry from(final ResultSet rs, final User user, final Group adminGroup,
+														final boolean validateTamperstamp, final LogEventParser logEventParser) throws SQLException, UnsupportedEncodingException, GeneralSecurityException {
+		return new ExpandedTamperproofEventLogEntry(new UserClassifier(), new LogEventHasher(), logEventParser,
 				AccessControlDAO.getInstance(), UserDAO.getInstance(), new PasswordUtils<>(), rs, user, adminGroup,
 				validateTamperstamp);
 	}
