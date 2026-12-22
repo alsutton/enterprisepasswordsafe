@@ -88,7 +88,7 @@ public final class ActiveDirectoryLoginModule
 
     private boolean canBind(String providerUrl, UserDetails userDetails, DirContext context)
             throws NamingException {
-        String searchFilter = "(&(objectClass=user)(sAMAccountName=" + userDetails.username + "))";
+        String searchFilter = "(&(objectClass=user)(sAMAccountName=" + escapeLdapFilterValue(userDetails.username) + "))";
         Hashtable<String,Object> rebindEnv = getSimpleAuthEnvironment(providerUrl);
 
         String searchBase = constructSearchBase();

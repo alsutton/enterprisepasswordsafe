@@ -165,7 +165,7 @@ public final class ActiveDirectoryNonAnonymousLoginModule
             searchControls.setReturningAttributes(NEEDED_ATTRIBUTES);
             searchControls.setSearchScope(SearchControls.SUBTREE_SCOPE);
 
-            String searchFilter = "(&(objectClass=user)(sAMAccountName=" + userDetails.username + "))";
+            String searchFilter = "(&(objectClass=user)(sAMAccountName=" + escapeLdapFilterValue(userDetails.username) + "))";
             NamingEnumeration<SearchResult> matches = context.search(constructLDAPSearchBase(), searchFilter, searchControls);
             while (matches.hasMore() && !loginOK) {
                 SearchResult thisResult = matches.next();

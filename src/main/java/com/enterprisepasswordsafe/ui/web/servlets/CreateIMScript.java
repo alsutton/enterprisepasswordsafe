@@ -28,6 +28,12 @@ import java.io.IOException;
  */
 
 public final class CreateIMScript extends EditIMScriptBase {
+
+    @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return "/admin/IntegrationModules";
+    }
+
     /**
      * @see javax.servlet.http.HttpServlet#doPost(javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
      */
@@ -39,13 +45,12 @@ public final class CreateIMScript extends EditIMScriptBase {
     	IntegrationModuleScript scriptDetails = new IntegrationModuleScript(moduleId,"","");
 
     	try {
-    		request.setAttribute("error_page", "/admin/IntegrationModules");
     		handleRequest(request, scriptDetails);
     	} catch(Exception ex) {
     		throw new ServletException("A script could not be created at the current time.", ex);
     	}
 
-    	request.getRequestDispatcher("/admin/im_scripts_edit.jsp").forward(request, response);
+    	forwardTo(request, response, "/admin/im_scripts_edit.jsp");
     }
 
     /**

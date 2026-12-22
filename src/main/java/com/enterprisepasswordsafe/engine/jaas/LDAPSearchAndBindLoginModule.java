@@ -84,7 +84,7 @@ public final class LDAPSearchAndBindLoginModule
         SearchControls searchControls = new SearchControls();
         searchControls.setSearchScope(SearchControls.SUBTREE_SCOPE);
         NamingEnumeration<SearchResult> matches =
-                context.search( searchBase, "(" + searchAttribute + '=' + userDetails.username + ')',
+                context.search( searchBase, "(" + searchAttribute + '=' + escapeLdapFilterValue(userDetails.username) + ')',
                         searchControls);
 
         while (matches.hasMore() && !loginOK) {
