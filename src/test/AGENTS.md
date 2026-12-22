@@ -9,28 +9,32 @@ Scope: `src/test` (JUnit 5 unit tests, plus unwired HtmlUnit integration tests).
   `com.enterprisepasswordsafe.testing.JupiterClassRunner` (writes
   Bazel-compatible JUnit XML to `$XML_OUTPUT_FILE`).
 - `tests.bzl` generates the `java_test` targets via `eps_jupiter_tests()`. The
-  registry is the hard-coded `_UNIT_TESTS` dict:
-  **a new test class does not exist to Bazel until you add it there**, and
-  `bazel test //...` will silently skip it otherwise.
+  registry is a glob of `src/test/java/**/*Test.java` / `*Tests.java` (passed in
+  from `BUILD.bazel`, since `glob()` is not available in `.bzl` files); the
+  macro derives the target name (lower-snake-case of the class simple name) and
+  the fully-qualified class name from each path: **adding a test class means
+  adding one source file, nothing else**. Helpers whose file names happen to end
+  in `Test(s).java` go in `_TEST_CLASS_EXCLUSIONS`; two classes deriving the
+  same target name fail the build.
 - Helpers that are not tests live in `TEST_SUPPORT_SRCS` (embedded-Derby base,
   JDBC test configuration, password utilities) and build the `//:test_support`
   library that all tests depend on.
 - Shared deps come from `TEST_DEPS` (JUnit 5 API/engine, Mockito core +
   jupiter). Strict deps: reference only what your test directly uses; add to
   `TEST_DEPS` or `BUILD.bazel` rather than relying on transitivity.
-- Tests that read the webapp source tree are listed in `_WEBAPP_TESTS` and get
-  `data = ["//src/main/webapp:webapp_files"]`; the runfiles working directory
-  means the webapp is at `src/main/webapp` relative to cwd (see
-  `ui/AllJspBootstrapTest`).
+- Tests that read the webapp source tree are listed in `_WEBAPP_TEST_CLASSES`
+  (in `tests.bzl`) and get `data = ["//src/main/webapp:webapp_files"]`; the
+  runfiles working directory means the webapp is at `src/main/webapp` relative
+  to cwd (see `ui/AllJspBootstrapTest`).
 
 ## Adding a test
 
 1. Write `src/test/java/.../YourThingTests.java` (JUnit 5: `org.junit.jupiter`).
    Class/file names end in `Tests`; `EmbeddedDatabaseTestBase`-derived tests
    boot an embedded Derby database.
-2. Add `"your_thing_tests": "com.enterprisepasswordsafe.YourThingTests"` to
-   `_UNIT_TESTS` in `tests.bzl` (and to `_WEBAPP_TESTS` if it touches the
-   webapp tree).
+2. That's the whole registration — the target `//:<lower_snake_case_name>` is
+   generated automatically. If the test touches the webapp tree, add its class
+   name to `_WEBAPP_TEST_CLASSES` in `tests.bzl`.
 3. `bazel test //:your_thing_tests`.
 
 ## Embedded Derby pattern
@@ -59,7 +63,7 @@ pass: `bazel test //:all_jsp_bootstrap_test //:bootstrap_ui_test //:login_form_t
 `src/test/htmlunit/` contains HtmlUnit integration tests that drive a
 **deployed** application against a real database (see `HtmlUnitUtils`). They
 are deliberately unwired; do not "fix" this without a deployed test target, and
-do not move them under `_UNIT_TESTS`.
+do not move them under the auto-registered unit-test glob.
 
 ## Code conventions
 
