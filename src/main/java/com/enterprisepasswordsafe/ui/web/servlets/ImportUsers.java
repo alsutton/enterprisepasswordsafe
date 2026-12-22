@@ -22,7 +22,7 @@ import com.enterprisepasswordsafe.database.User;
 import com.enterprisepasswordsafe.database.UserDAO;
 import com.enterprisepasswordsafe.engine.users.UserImporter;
 import com.enterprisepasswordsafe.engine.users.UserPriviledgeTransitioner;
-import com.enterprisepasswordsafe.ui.web.utils.PasswordGenerator;
+import com.enterprisepasswordsafe.engine.utils.PasswordGenerator;
 import com.enterprisepasswordsafe.ui.web.utils.SecurityUtils;
 import org.apache.commons.csv.CSVRecord;
 

@@ -44,7 +44,7 @@ _UNIT_TESTS = {
     "ip_zone_tests": "com.enterprisepasswordsafe.database.IPZoneTests",
     "login_form_test": "com.enterprisepasswordsafe.ui.LoginFormTest",
     "password_dao_tests": "com.enterprisepasswordsafe.database.PasswordDAOTests",
-    "password_generator_tests": "com.enterprisepasswordsafe.ui.web.utils.PasswordGeneratorTests",
+    "password_generator_tests": "com.enterprisepasswordsafe.engine.utils.PasswordGeneratorTests",
     "password_hasher_tests": "com.enterprisepasswordsafe.engine.users.PasswordHasherTests",
     "password_importer_tests": "com.enterprisepasswordsafe.engine.passwords.PasswordImporterTests",
     "password_permission_tests": "com.enterprisepasswordsafe.engine.accesscontrol.PasswordPermissionTests",
