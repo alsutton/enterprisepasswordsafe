@@ -211,33 +211,13 @@ public final class AuthenticationSource
     private AuthenticationSourceModule getModule() {
     	if( module != null )
     		return module;
-    	
+
     	synchronized(this) {
         	if( module == null ) {
-            	String type = getJaasType();
-                switch (type) {
-                    case EPSJAASConfiguration.LDAP_APPLICATION_CONFIGURATION:
-                        module = new LDAPLoginModule();
-                        break;
-                    case EPSJAASConfiguration.RFC2307_APPLICATION_CONFIGURATION:
-                        module = new JndiLoginModuleDummy();
-                        break;
-                    case EPSJAASConfiguration.LDAP_SANDB_APPLICATION_CONFIGURATION:
-                        module = new LDAPSearchAndBindLoginModule();
-                        break;
-                    case EPSJAASConfiguration.AD_APPLICATION_CONFIGURATION:
-                        module = new ActiveDirectoryLoginModule();
-                        break;
-                    case EPSJAASConfiguration.AD_NONANON_APPLICATION_CONFIGURATION:
-                        module = new ActiveDirectoryNonAnonymousLoginModule();
-                        break;
-                    case EPSJAASConfiguration.AD_DOMAIN_APPLICATION_CONFIGURATION:
-                        module = new ActiveDirectoryDomainLoginModule();
-                        break;
-                }
+            	module = AuthenticationSourceModuleFactory.create(getJaasType());
         	}
     	}
-    	
+
 		return module;
     }
     

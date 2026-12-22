@@ -38,13 +38,11 @@ public final class EditAuthSource extends HttpServlet {
 
         try {
 	        AuthenticationSource source = AuthenticationSourceDAO.getInstance().getById(id);
-	        request.setAttribute("type", source.getJaasType());
-	        request.setAttribute("name", source.getName());
-	        request.setAttribute("id", source.getSourceId());
-	    	request.setAttribute("parameters", source.getSourceOptions());
-	    	request.setAttribute("notes", source.getSourceNotes());
+            AuthSourceFormSupport.setConfigurationFormAttributes(request,
+                    source.getJaasType(), source.getName(), source.getSourceId(),
+                    source.getSourceOptions(), source.getSourceNotes());
         } catch(SQLException sqle) {
-    		request.setAttribute("error_page", "/admin/AuthSources");
+    		request.setAttribute("error_page", AuthSourceFormSupport.AUTH_SOURCES_PAGE);
         	throw new ServletException("There was a problem obtaining the authentication source information.", sqle);
         }
         request.getRequestDispatcher("/admin/edit_authsource_configure.jsp").forward(request, response);

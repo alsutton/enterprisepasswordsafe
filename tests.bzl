@@ -12,6 +12,7 @@ load("@rules_java//java:defs.bzl", "java_test")
 # Dependencies shared by all unit tests.
 TEST_DEPS = [
     "//:enterprise_password_safe",
+    "@maven//:javax_servlet_javax_servlet_api",
     "@maven//:org_junit_jupiter_junit_jupiter_api",
     "@maven//:org_junit_jupiter_junit_jupiter_engine",
     "@maven//:org_mockito_mockito_core",
@@ -35,7 +36,11 @@ JUPITER_RUNNER_CLASS = "com.enterprisepasswordsafe.testing.JupiterClassRunner"
 #  - InputWaiterTest (contains no tests)
 _UNIT_TESTS = {
     "access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.AccessControlTests",
+    "add_auth_source_stage2_tests": "com.enterprisepasswordsafe.ui.web.servlets.AddAuthSourceStage2Tests",
     "all_jsp_bootstrap_test": "com.enterprisepasswordsafe.ui.AllJspBootstrapTest",
+    "auth_source_form_support_tests": "com.enterprisepasswordsafe.ui.web.servlets.AuthSourceFormSupportTests",
+    "authentication_source_module_factory_tests": "com.enterprisepasswordsafe.engine.jaas.AuthenticationSourceModuleFactoryTests",
+    "authentication_source_tests": "com.enterprisepasswordsafe.database.AuthenticationSourceTests",
     "bootstrap_ui_test": "com.enterprisepasswordsafe.ui.BootstrapUITest",
     "date_formatter_tests": "com.enterprisepasswordsafe.engine.utils.DateFormatterTests",
     "expanded_tamperproof_event_log_entry_tests": "com.enterprisepasswordsafe.database.ExpandedTamperproofEventLogEntryTests",
