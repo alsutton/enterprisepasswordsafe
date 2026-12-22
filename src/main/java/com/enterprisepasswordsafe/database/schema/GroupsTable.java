@@ -82,15 +82,19 @@ public final class GroupsTable
 	 */
 
 	@Override
-	public void updateSchema(final long schemaID)
+	protected void applyUpgrades(final long schemaID)
 		throws SQLException {
-		if(schemaID >= SchemaVersion.CURRENT_SCHEMA) {
-			return;
-		}
-
 		if(schemaID < SchemaVersion.SCHEMA_201112) {
 			createIfNotPresent(ENABLED_COLUMN);
 		}
+	}
+
+	private GroupsTable() {
+		super();
+	}
+
+	private static final class InstanceHolder {
+		static final GroupsTable INSTANCE = new GroupsTable();
 	}
 
 	/**
@@ -98,6 +102,6 @@ public final class GroupsTable
 	 */
 
 	protected static GroupsTable getInstance() {
-		return new GroupsTable();
+		return InstanceHolder.INSTANCE;
 	}
 }

@@ -82,14 +82,19 @@ public final class LocationsTable
 	 */
 
 	@Override
-	public void updateSchema(final long schemaID)
+	protected void applyUpgrades(final long schemaID)
 		throws SQLException {
-		if(schemaID >= SchemaVersion.CURRENT_SCHEMA)
-			return;
-
 		if(schemaID < SchemaVersion.SCHEMA_201112) {
 			createTableIfNotPresent(ID_COLUMN);
 		}
+	}
+
+	private LocationsTable() {
+		super();
+	}
+
+	private static final class InstanceHolder {
+		static final LocationsTable INSTANCE = new LocationsTable();
 	}
 
 	/**
@@ -97,6 +102,6 @@ public final class LocationsTable
 	 */
 
 	static LocationsTable getInstance() {
-		return new LocationsTable();
+		return InstanceHolder.INSTANCE;
 	}
 }

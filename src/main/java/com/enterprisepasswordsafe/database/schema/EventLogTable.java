@@ -87,11 +87,8 @@ public final class EventLogTable
 	 */
 
 	@Override
-	public void updateSchema(final long schemaID)
+	protected void applyUpgrades(final long schemaID)
 		throws SQLException {
-		if(schemaID >= SchemaVersion.CURRENT_SCHEMA)
-			return;
-
 		if(schemaID < SchemaVersion.SCHEMA_201212) {
 			createIfNotPresent(ITEM_DT_COLUMN);
 			createIfNotPresent(DT_COLUMN);
@@ -99,11 +96,19 @@ public final class EventLogTable
 		}
 	}
 
+	private EventLogTable() {
+		super();
+	}
+
+	private static final class InstanceHolder {
+		static final EventLogTable INSTANCE = new EventLogTable();
+	}
+
 	/**
 	 * Gets an instance of this table schema
 	 */
 
 	protected static EventLogTable getInstance() {
-		return new EventLogTable();
+		return InstanceHolder.INSTANCE;
 	}
 }
