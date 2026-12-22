@@ -73,7 +73,15 @@ java_library(
     ],
 )
 
-eps_jupiter_tests(test_resources = glob(["src/test/resources/**"]))
+# Test targets are discovered from the source tree (see tests.bzl): adding a
+# *Test.java/*Tests.java file under src/test/java registers it automatically.
+eps_jupiter_tests(
+    test_srcs = glob([
+        "src/test/java/**/*Test.java",
+        "src/test/java/**/*Tests.java",
+    ]),
+    test_resources = glob(["src/test/resources/**"]),
+)
 
 # ---------------------------------------------------------------------------
 # Standalone demo server
