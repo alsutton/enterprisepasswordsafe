@@ -12,6 +12,7 @@ load("@rules_java//java:defs.bzl", "java_test")
 # Dependencies shared by all unit tests.
 TEST_DEPS = [
     "//:enterprise_password_safe",
+    "@maven//:javax_servlet_javax_servlet_api",
     "@maven//:org_junit_jupiter_junit_jupiter_api",
     "@maven//:org_junit_jupiter_junit_jupiter_engine",
     "@maven//:org_mockito_mockito_core",
@@ -43,6 +44,7 @@ _UNIT_TESTS = {
     "group_access_control_dao_tests": "com.enterprisepasswordsafe.database.GroupAccessControlDAOTests",
     "ip_zone_tests": "com.enterprisepasswordsafe.database.IPZoneTests",
     "login_form_test": "com.enterprisepasswordsafe.ui.LoginFormTest",
+    "navigation_exception_tests": "com.enterprisepasswordsafe.ui.web.utils.NavigationExceptionTests",
     "password_dao_tests": "com.enterprisepasswordsafe.database.PasswordDAOTests",
     "password_generator_tests": "com.enterprisepasswordsafe.ui.web.utils.PasswordGeneratorTests",
     "password_hasher_tests": "com.enterprisepasswordsafe.engine.users.PasswordHasherTests",
@@ -52,6 +54,7 @@ _UNIT_TESTS = {
     "password_search_action_tests": "com.enterprisepasswordsafe.database.PasswordSearchActionTests",
     "passwords_table_upgrade_test": "com.enterprisepasswordsafe.database.schema.PasswordsTableUpgradeTest",
     "schema_version_test": "com.enterprisepasswordsafe.database.schema.SchemaVersionTest",
+    "servlet_navigation_tests": "com.enterprisepasswordsafe.ui.web.servlets.ServletNavigationTests",
     "sitemap_tests": "com.enterprisepasswordsafe.database.SitemapTests",
     "string_utils_tests": "com.enterprisepasswordsafe.engine.utils.StringUtilsTests",
     "user_access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.UserAccessControlTests",

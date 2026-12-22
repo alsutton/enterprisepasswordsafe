@@ -22,7 +22,7 @@ import com.enterprisepasswordsafe.engine.passwords.AuditingLevel;
 import com.enterprisepasswordsafe.engine.users.UserClassifier;
 import com.enterprisepasswordsafe.engine.utils.DateFormatter;
 import com.enterprisepasswordsafe.ui.web.utils.EmailerThread;
-import com.enterprisepasswordsafe.ui.web.utils.RedirectException;
+import com.enterprisepasswordsafe.ui.web.utils.NavigationException;
 import com.enterprisepasswordsafe.ui.web.utils.SecurityUtils;
 import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
 
@@ -69,8 +69,8 @@ public final class ChangePassword extends AbstractPasswordManipulatingServlet {
 			sendChangeNotifications(pDAO, passwordContext.password);
 
 			ServletUtils.getInstance().generateMessage(request, "The password was successfully changed.");
-		} catch (RedirectException e) {
-			request.getRequestDispatcher(e.getDestination()).forward(request, response);
+		} catch (NavigationException e) {
+			ServletUtils.getInstance().handleNavigation(request, response, e);
 			return;
     	} catch (Exception ex) {
     		throw new ServletException("The password could not be updated due to an error.", ex);
@@ -96,13 +96,12 @@ public final class ChangePassword extends AbstractPasswordManipulatingServlet {
 		}
 	}
 
-	private void addNewCustomFieldIfRequested(HttpServletRequest request, Map<String, String> customFields)
-            throws RedirectException {
+	private void addNewCustomFieldIfRequested(HttpServletRequest request, Map<String, String> customFields) {
         String newCf = request.getParameter("newCF");
         if( newCf != null && newCf.length() > 0 ) {
             customFields.put("New Field "+customFields.size(), "");
             request.setAttribute("cfields", customFields);
-            throw new RedirectException("/system/EditPassword");
+            throw new NavigationException(NavigationException.Action.FORWARD, "/system/EditPassword");
         }
     }
 
@@ -156,12 +155,12 @@ public final class ChangePassword extends AbstractPasswordManipulatingServlet {
 
     private void updatePassword(final HttpServletRequest request, final User thisUser,
     		final Password thePassword )
-			throws SQLException, ParseException, ServletException, RedirectException {
+			throws SQLException, ParseException, ServletException {
         String password = extractPassword(request);
     	String restrictionId = extractRestrictionID(request);
         if(!isRestrictionCompliant(password, restrictionId)) {
         	ServletUtils.getInstance().generateErrorMessage(request, "The password does not comply with the restrictions specified");
-        	throw new RedirectException("/system/EditPassword");
+        	throw new NavigationException(NavigationException.Action.FORWARD, "/system/EditPassword");
         }
 
         if( password != null ) {

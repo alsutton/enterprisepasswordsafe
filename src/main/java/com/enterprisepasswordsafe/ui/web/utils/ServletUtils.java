@@ -18,8 +18,11 @@ package com.enterprisepasswordsafe.ui.web.utils;
 
 import com.enterprisepasswordsafe.ui.web.servlets.BaseServlet;
 
+import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
+import java.io.IOException;
 
 public final class ServletUtils {
 
@@ -200,6 +203,33 @@ public final class ServletUtils {
         messageBuffer.append(excpt.getMessage());
         messageBuffer.append(").");
         generateErrorMessage(request, messageBuffer.toString());
+    }
+
+    /**
+     * Performs the navigation described by a NavigationException: an
+     * HTTP redirect to the destination (prefixed with the request's
+     * context path), or a server-side forward to it. This is the single
+     * handler shared by every servlet that raises NavigationException,
+     * so redirect vs forward is decided by the thrower's declared
+     * action, not by whichever catch block happens to service the
+     * request.
+     *
+     * @param request The request being serviced.
+     * @param response The response being written.
+     * @param navigation The NavigationException describing where to go
+     * and how.
+     * @throws IOException If sending the redirect or writing the
+     * forwarded response fails.
+     * @throws ServletException If the forward fails.
+     */
+
+    public void handleNavigation(final HttpServletRequest request, final HttpServletResponse response,
+            final NavigationException navigation) throws IOException, ServletException {
+        if (navigation.getAction() == NavigationException.Action.REDIRECT) {
+            response.sendRedirect(request.getContextPath() + navigation.getDestination());
+        } else {
+            request.getRequestDispatcher(navigation.getDestination()).forward(request, response);
+        }
     }
 
     //---------------------

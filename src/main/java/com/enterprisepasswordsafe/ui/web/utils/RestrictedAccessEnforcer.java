@@ -33,7 +33,7 @@ public class RestrictedAccessEnforcer {
 
     public RestrictedAccessRequest ensureRestrictedAccessConditionsHaveBeenMet(HttpServletRequest request, User user,
                                                                                PasswordBase thisPassword)
-            throws SQLException, RedirectException {
+            throws SQLException {
         if (!(thisPassword instanceof Password password)) {
             return null;
         }
@@ -43,7 +43,7 @@ public class RestrictedAccessEnforcer {
 
         String raPage = getRaPage(password, user, request);
         if (raPage != null) {
-            throw new RedirectException(raPage);
+            throw new NavigationException(NavigationException.Action.FORWARD, raPage);
         }
 
         RestrictedAccessRequest raRequest = (RestrictedAccessRequest) request.getSession().getAttribute(RA_REQUEST_ATTRIBUTE);
@@ -118,7 +118,7 @@ public class RestrictedAccessEnforcer {
 
 
     public boolean ensureReasonSuppliedIfRequired(HttpServletRequest request, PasswordBase thisPassword)
-            throws SQLException, RedirectException {
+            throws SQLException {
         String reasonRequired = configurationDAO.get(ConfigurationOption.PASSWORD_REASON_FOR_VIEWING_REQUIRED);
         if( reasonRequired.charAt(0) != 'y') {
             clearReasonSessionAttributes(request);
@@ -150,8 +150,7 @@ public class RestrictedAccessEnforcer {
     }
 
 
-    private void ensureReasonHasBeenSupplied(HttpServletRequest request, PasswordBase password, String reason)
-            throws RedirectException {
+    private void ensureReasonHasBeenSupplied(HttpServletRequest request, PasswordBase password, String reason) {
         if( reason != null && !reason.isEmpty()) {
             return;
         }
@@ -163,7 +162,7 @@ public class RestrictedAccessEnforcer {
         request.setAttribute("display", displayValue);
         request.setAttribute("id", password.getId());
         servletUtils.generateErrorMessage(request, "You must enter a reason for viewing the password.");
-        throw new RedirectException(REASON_PAGE);
+        throw new NavigationException(NavigationException.Action.FORWARD, REASON_PAGE);
     }
 
     private void clearReasonSessionAttributes(HttpServletRequest request) {
