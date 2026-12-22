@@ -57,17 +57,11 @@ public abstract class PasswordStoreManipulator
 
         value = rs.getString(idx++);
         if (value != null) {
-            switch (value) {
-                case "Y":
-                    password.setAuditLevel(AuditingLevel.FULL);
-                    break;
-                case "L":
-                    password.setAuditLevel(AuditingLevel.LOG_ONLY);
-                    break;
-                default:
-                    password.setAuditLevel(AuditingLevel.NONE);
-                    break;
-            }
+            AuditingLevel auditLevel = AuditingLevel.fromRepresentation(value);
+            // An unrecognised representation falls back to FULL rather than
+            // silently downgrading the audit level to NONE; a NULL value
+            // (rows that predate the column) is defaulted at decrypt time.
+            password.setAuditLevel(auditLevel != null ? auditLevel : AuditingLevel.FULL);
         }
 
         value = rs.getString(idx++);

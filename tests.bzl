@@ -5,6 +5,16 @@ tests are executed through com.enterprisepasswordsafe.testing.JupiterClassRunner
 a small JUnit Platform launcher that writes Bazel-compatible JUnit XML to
 $XML_OUTPUT_FILE. Each concrete test class gets its own java_test target,
 created by eps_jupiter_tests().
+
+The test targets are discovered from the source tree rather than hand-listed:
+the BUILD file globs src/test/java for *Test.java / *Tests.java sources (glob()
+is not available in .bzl files, so it is passed in) and this macro derives the
+fully-qualified class name and the target name (lower-snake-case of the class
+simple name) from each path. Adding a test class therefore means adding one
+source file and nothing else - with two exceptions handled below: tests that
+read the webapp source tree must be listed in _WEBAPP_TEST_CLASSES, and helper
+files that happen to end in Test(s).java must be listed in
+_TEST_CLASS_EXCLUSIONS.
 """
 
 load("@rules_java//java:defs.bzl", "java_test")
@@ -12,6 +22,7 @@ load("@rules_java//java:defs.bzl", "java_test")
 # Dependencies shared by all unit tests.
 TEST_DEPS = [
     "//:enterprise_password_safe",
+    "@maven//:javax_servlet_javax_servlet_api",
     "@maven//:org_junit_jupiter_junit_jupiter_api",
     "@maven//:org_junit_jupiter_junit_jupiter_engine",
     "@maven//:org_mockito_mockito_core",
@@ -19,7 +30,9 @@ TEST_DEPS = [
 ]
 
 # Shared test helpers (not tests themselves): the embedded-Derby test base,
-# its JDBC configuration and password test utilities.
+# its JDBC configuration and password test utilities. These are compiled into
+# the :test_support library, and their file names do not match the
+# *Test.java/*Tests.java test glob, so they never become test targets.
 TEST_SUPPORT_SRCS = [
     "src/test/java/com/enterprisepasswordsafe/database/EmbeddedDatabaseTestBase.java",
     "src/test/java/com/enterprisepasswordsafe/engine/configuration/TestConfigurationJDBCConfigurationRepository.java",
@@ -34,14 +47,20 @@ JUPITER_RUNNER_CLASS = "com.enterprisepasswordsafe.testing.JupiterClassRunner"
 #  - PasswordTestUtils and the engine.configuration Test* classes (helpers)
 #  - InputWaiterTest (contains no tests)
 _UNIT_TESTS = {
+    "abstract_security_entity_tests": "com.enterprisepasswordsafe.database.AbstractSecurityEntityTests",
     "access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.AccessControlTests",
+    "access_role_dao_tests": "com.enterprisepasswordsafe.database.AccessRoleDAOTests",
     "all_jsp_bootstrap_test": "com.enterprisepasswordsafe.ui.AllJspBootstrapTest",
+    "approver_list_dao_tests": "com.enterprisepasswordsafe.database.ApproverListDAOTests",
     "bootstrap_ui_test": "com.enterprisepasswordsafe.ui.BootstrapUITest",
     "date_formatter_tests": "com.enterprisepasswordsafe.engine.utils.DateFormatterTests",
     "expanded_tamperproof_event_log_entry_tests": "com.enterprisepasswordsafe.database.ExpandedTamperproofEventLogEntryTests",
     "group_access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.GroupAccessControlTests",
     "group_access_control_dao_tests": "com.enterprisepasswordsafe.database.GroupAccessControlDAOTests",
+    "hierarchy_node_dao_tests": "com.enterprisepasswordsafe.database.HierarchyNodeDAOTests",
+    "hierarchy_node_access_rule_dao_no_group_rule_tests": "com.enterprisepasswordsafe.database.HierarchyNodeAccessRuleDAONoGroupRuleTests",
     "ip_zone_tests": "com.enterprisepasswordsafe.database.IPZoneTests",
+    "ldap_filter_escaping_tests": "com.enterprisepasswordsafe.engine.jaas.LDAPFilterEscapingTests",
     "login_form_test": "com.enterprisepasswordsafe.ui.LoginFormTest",
     "password_dao_tests": "com.enterprisepasswordsafe.database.PasswordDAOTests",
     "password_generator_tests": "com.enterprisepasswordsafe.ui.web.utils.PasswordGeneratorTests",
@@ -51,13 +70,17 @@ _UNIT_TESTS = {
     "password_restriction_dao_tests": "com.enterprisepasswordsafe.database.PasswordRestrictionDAOTests",
     "password_search_action_tests": "com.enterprisepasswordsafe.database.PasswordSearchActionTests",
     "password_store_manipulator_tests": "com.enterprisepasswordsafe.database.PasswordStoreManipulatorTests",
+    "password_settings_round_trip_tests": "com.enterprisepasswordsafe.database.PasswordSettingsRoundTripTests",
     "passwords_table_upgrade_test": "com.enterprisepasswordsafe.database.schema.PasswordsTableUpgradeTest",
     "schema_version_test": "com.enterprisepasswordsafe.database.schema.SchemaVersionTest",
+    "search_servlet_tests": "com.enterprisepasswordsafe.ui.web.servlets.SearchServletTests",
+    "servlet_utils_tests": "com.enterprisepasswordsafe.ui.web.utils.ServletUtilsTests",
     "sitemap_tests": "com.enterprisepasswordsafe.database.SitemapTests",
     "string_utils_tests": "com.enterprisepasswordsafe.engine.utils.StringUtilsTests",
     "user_access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.UserAccessControlTests",
     "user_access_control_dao_tests": "com.enterprisepasswordsafe.database.UserAccessControlDAOTests",
     "user_classifier_tests": "com.enterprisepasswordsafe.engine.users.UserClassifierTests",
+    "user_dao_tests": "com.enterprisepasswordsafe.database.UserDAOTests",
     "user_password_encryption_handler_tests": "com.enterprisepasswordsafe.engine.users.UserPasswordEncryptionHandlerTests",
 }
 
@@ -68,22 +91,79 @@ _WEBAPP_TESTS = [
     "login_form_test",
 ]
 
-def _test_src(test_class):
-    parts = test_class.split(".")
-    return "src/test/java/" + "/".join(parts[:-1]) + "/" + parts[-1] + ".java"
+# Source files matched by the test glob that are not test classes and must
+# not become java_test targets. Anything added here is worth a comment: a
+# helper that merely happens to end in Test(s).java (an abstract base, an
+# interactive helper) would otherwise fail as a test target.
+_TEST_CLASS_EXCLUSIONS = [
+    # Interactive input helper; contains no tests.
+    "src/test/java/com/enterprisepasswordsafe/engine/scripting/InputWaiterTest.java",
+]
 
-def eps_jupiter_tests(test_resources = []):
+# Test classes whose tests read files from the webapp source tree; they need
+# the webapp files on their runfiles (see //src/main/webapp:webapp_files).
+_WEBAPP_TEST_CLASSES = [
+    "com.enterprisepasswordsafe.ui.AllJspBootstrapTest",
+    "com.enterprisepasswordsafe.ui.BootstrapUITest",
+    "com.enterprisepasswordsafe.ui.LoginFormTest",
+]
+
+_TEST_SRC_PREFIX = "src/test/java/"
+
+_TEST_SRC_SUFFIX = ".java"
+
+def _test_class_from_src(src):
+    """Maps src/test/java/com/foo/BarTests.java to com.foo.BarTests."""
+    package_path = src[len(_TEST_SRC_PREFIX):-len(_TEST_SRC_SUFFIX)]
+    return package_path.replace("/", ".")
+
+def _test_target_name(test_class):
+    """Maps com.foo.BarTests to bar_tests (acronym-aware camelCase -> snake_case).
+
+    A word boundary is inserted at a lower/digit-to-upper transition and at
+    the end of an acronym run, so BootstrapUITest -> bootstrap_ui_test and
+    GroupAccessControlDAOTests -> group_access_control_dao_tests.
+    """
+    simple_name = test_class.split(".")[-1]
+    name = []
+    for i in range(len(simple_name)):
+        char = simple_name[i]
+        if char.isupper():
+            previous = simple_name[i - 1] if i > 0 else ""
+            following = simple_name[i + 1] if i + 1 < len(simple_name) else ""
+            if previous.islower() or previous.isdigit() or \
+                    (previous.isupper() and following.islower()):
+                name.append("_")
+        name.append(char.lower())
+    return "".join(name)
+
+def eps_jupiter_tests(test_srcs, test_resources = []):
     """Defines one java_test target per JUnit 5 test class.
 
     Args:
-      test_resources: resource files to put on the test runtime classpath
-        (glob() is not available in .bzl files, so this is passed in from the
-        BUILD file).
+      test_srcs: the test source files, globbed from the BUILD file (glob() is
+        not available in .bzl files):
+        glob(["src/test/java/**/*Test.java", "src/test/java/**/*Tests.java"]).
+      test_resources: resource files to put on the test runtime classpath.
     """
-    for name, test_class in _UNIT_TESTS.items():
+    names_seen = {}
+    for src in test_srcs:
+        if src in _TEST_CLASS_EXCLUSIONS:
+            continue
+
+        test_class = _test_class_from_src(src)
+        name = _test_target_name(test_class)
+        if name in names_seen:
+            fail(
+                "Test target name '" + name + "' was derived from both " +
+                names_seen[name] + " and " + test_class +
+                "; rename one of the test classes so their target names differ.",
+            )
+        names_seen[name] = test_class
+
         java_test(
             name = name,
-            srcs = [_test_src(test_class)],
+            srcs = [src],
             # Run via the JUnit 5 runner instead of the bundled JUnit 4 runner.
             main_class = JUPITER_RUNNER_CLASS,
             use_testrunner = False,
@@ -98,5 +178,5 @@ def eps_jupiter_tests(test_resources = []):
                 "//:test_support",
             ] + TEST_DEPS,
             # Some tests inspect the webapp source tree directly.
-            data = ["//src/main/webapp:webapp_files"] if name in _WEBAPP_TESTS else [],
+            data = ["//src/main/webapp:webapp_files"] if test_class in _WEBAPP_TEST_CLASSES else [],
         )
