@@ -99,8 +99,9 @@ means: write the class, register it in `web.xml`, and map the URL.
 
 Authentication for the UI is enforced by filters, not by the servlets:
 `AuthenticationFilter` covers `/admin/*`, `/nomenu/*`, `/subadmin/*`,
-`/subadminsupport/*`, `/system/*`, `/support/*`; `AdminFilter` and
-`SubadminFilter` further restrict `/admin/*` and `/subadmin/*`; `DenyFilter`
+`/subadminsupport/*`, `/system/*`, `/support/*`; the parameterised
+`RoleFilter` further restricts `/admin/*` (`user_is_admin`) and
+`/subadmin/*` (`user_is_subadmin`); `DenyFilter`
 blocks direct access to `/includes/*`. The raw API at `/api/*` is **not**
 behind `AuthenticationFilter` — `RawAPIServlet` authenticates each request
 itself (username/password request parameters). Treat `/api/*` endpoints as

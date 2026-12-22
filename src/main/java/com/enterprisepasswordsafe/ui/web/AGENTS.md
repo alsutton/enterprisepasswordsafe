@@ -25,15 +25,19 @@ libraries, raw API). JSP pages themselves live in `src/main/webapp/` (see the
 ## Filters (request pipeline, order in web.xml)
 
 `CharacterEncodingFilter` → (`AuthenticationFilter`, on the paths it gates) →
-(`AdminFilter` / `SubadminFilter`) → `DenyFilter` (`/includes/*`) →
+(`RoleFilter`, one instance per area) → `DenyFilter` (`/includes/*`) →
 `HeaderParameterFilter` → `WelcomeFilter` → `ErrorCatcherFilter` →
 `DatabaseCleanupFilter` → SiteMesh decorator filter. Order is declaration
 order in `web.xml`.
 
 - `AuthenticationFilter` gates `/admin/*`, `/nomenu/*`, `/subadmin/*`,
   `/subadminsupport/*`, `/system/*`, `/support/*` — it checks the login session.
-- `AdminFilter` (`/admin/*`) and `SubadminFilter` (`/subadmin/*`,
-  `/subadminsupport/*`) add the role check on top of authentication.
+- The role check on top of authentication is `RoleFilter` — one class,
+  parameterised in `web.xml` via `requiredSessionAttribute`/`areaName`
+  init-params. The `/admin/*` instance requires `user_is_admin`; the
+  `/subadmin/*` + `/subadminsupport/*` instance requires
+  `user_is_subadmin`. (It replaces the former `AdminFilter`/`SubadminFilter`
+  pair; the `filter-name`s in `web.xml` are unchanged.)
 - `/api/*` and `/Login*` are **not** behind `AuthenticationFilter`. The raw API
   authenticates itself per request (see below); the login servlets are public
   by design.
