@@ -54,6 +54,7 @@ _UNIT_TESTS = {
     "schema_version_test": "com.enterprisepasswordsafe.database.schema.SchemaVersionTest",
     "sitemap_tests": "com.enterprisepasswordsafe.database.SitemapTests",
     "string_utils_tests": "com.enterprisepasswordsafe.engine.utils.StringUtilsTests",
+    "tamperproof_event_log_dao_tests": "com.enterprisepasswordsafe.database.TamperproofEventLogDAOTests",
     "user_access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.UserAccessControlTests",
     "user_access_control_dao_tests": "com.enterprisepasswordsafe.database.UserAccessControlDAOTests",
     "user_classifier_tests": "com.enterprisepasswordsafe.engine.users.UserClassifierTests",
