@@ -26,7 +26,6 @@ import com.enterprisepasswordsafe.ui.web.utils.SecurityUtils;
 import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
 
 import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -34,14 +33,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
-public class SearchServlet extends HttpServlet {
+public class SearchServlet extends BaseServlet {
 
     private final HierarchyTools hierarchyTools = new HierarchyTools();
 
     @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return "/system/adv_search.jsp";
+    }
+
+    @Override
     protected void doGet(final HttpServletRequest request,
                          final HttpServletResponse response) throws ServletException, IOException {
-        request.getRequestDispatcher("/system/adv_search.jsp").forward(request, response);
+        forwardTo(request, response, "/system/adv_search.jsp");
     }
 
     @Override
@@ -71,11 +75,10 @@ public class SearchServlet extends HttpServlet {
             request.setAttribute("passwordmap", search.getResults());
             request.setAttribute("resultcount", Integer.toString(search.getResultCount()));
         } catch(Exception ex) {
-            request.setAttribute("error_page", "/system/adv_search.jsp");
             throw new ServletException("The passwords could not be found due to an error.", ex);
         }
 
-        request.getRequestDispatcher("/system/adv_search.jsp").forward(request, response);
+        forwardTo(request, response, "/system/adv_search.jsp");
     }
 
 

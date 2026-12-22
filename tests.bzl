@@ -23,6 +23,7 @@ load("@rules_java//java:defs.bzl", "java_test")
 TEST_DEPS = [
     "//:enterprise_password_safe",
     "@maven//:javax_servlet_javax_servlet_api",
+    "@maven//:org_apache_commons_commons_csv",
     "@maven//:org_junit_jupiter_junit_jupiter_api",
     "@maven//:org_junit_jupiter_junit_jupiter_engine",
     "@maven//:org_mockito_mockito_core",
@@ -52,6 +53,7 @@ _UNIT_TESTS = {
     "access_role_dao_tests": "com.enterprisepasswordsafe.database.AccessRoleDAOTests",
     "all_jsp_bootstrap_test": "com.enterprisepasswordsafe.ui.AllJspBootstrapTest",
     "approver_list_dao_tests": "com.enterprisepasswordsafe.database.ApproverListDAOTests",
+    "base_servlet_tests": "com.enterprisepasswordsafe.ui.web.servlets.BaseServletTests",
     "bootstrap_ui_test": "com.enterprisepasswordsafe.ui.BootstrapUITest",
     "date_formatter_tests": "com.enterprisepasswordsafe.engine.utils.DateFormatterTests",
     "expanded_tamperproof_event_log_entry_tests": "com.enterprisepasswordsafe.database.ExpandedTamperproofEventLogEntryTests",
@@ -59,6 +61,7 @@ _UNIT_TESTS = {
     "group_access_control_dao_tests": "com.enterprisepasswordsafe.database.GroupAccessControlDAOTests",
     "hierarchy_node_dao_tests": "com.enterprisepasswordsafe.database.HierarchyNodeDAOTests",
     "hierarchy_node_access_rule_dao_no_group_rule_tests": "com.enterprisepasswordsafe.database.HierarchyNodeAccessRuleDAONoGroupRuleTests",
+    "importer_servlet_tests": "com.enterprisepasswordsafe.ui.web.servlets.ImporterServletTests",
     "ip_zone_tests": "com.enterprisepasswordsafe.database.IPZoneTests",
     "ldap_filter_escaping_tests": "com.enterprisepasswordsafe.engine.jaas.LDAPFilterEscapingTests",
     "login_form_test": "com.enterprisepasswordsafe.ui.LoginFormTest",

@@ -16,7 +16,6 @@
 
 package com.enterprisepasswordsafe.ui.web.servlets;
 
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import java.util.HashMap;
 import java.util.Map;
@@ -25,7 +24,7 @@ import java.util.Map;
  * Base class for servlets modifing the parameters of an authentication source.
  */
 
-public abstract class AuthSourceModificationServlet extends HttpServlet {
+public abstract class AuthSourceModificationServlet extends BaseServlet {
 
     /**
 	 *
