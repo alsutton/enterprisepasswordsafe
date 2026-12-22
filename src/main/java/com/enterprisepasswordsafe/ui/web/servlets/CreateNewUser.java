@@ -35,7 +35,12 @@ import java.sql.SQLException;
  * Servlet to create a new user.
  */
 
-public final class CreateNewUser extends HttpServlet {
+public final class CreateNewUser extends BaseServlet {
+
+    @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return "/admin/CreateUser";
+    }
 
 	/**
      * @see HttpServlet#doPost(javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
@@ -43,7 +48,6 @@ public final class CreateNewUser extends HttpServlet {
     @Override
     protected void doPost(final HttpServletRequest request, final HttpServletResponse response)
             throws IOException, ServletException {
-		request.setAttribute("error_page", "/admin/CreateUser");
 
 		try {
 	    	UserDAO uDAO = UserDAO.getInstance();
@@ -73,7 +77,7 @@ public final class CreateNewUser extends HttpServlet {
 
 	        if (errorMessage != null) {
 	            ServletUtils.getInstance().generateErrorMessage(request, errorMessage);
-	            request.getRequestDispatcher("/admin/CreateUser").forward(request, response);
+	            forwardTo(request, response, "/admin/CreateUser");
 	            return;
 	        }
 
@@ -86,7 +90,7 @@ public final class CreateNewUser extends HttpServlet {
 							email);
 
 	        ServletUtils.getInstance().generateMessage(request, "The user was successfully created.");
-			response.sendRedirect(request.getContextPath()+"/admin/User?userId="+newUser.getId());
+			redirectTo(request, response, "/admin/User?userId="+newUser.getId());
     	} catch(SQLException | GeneralSecurityException sqle) {
     		throw new ServletException("The user could not be added due to an error.", sqle);
     	}
