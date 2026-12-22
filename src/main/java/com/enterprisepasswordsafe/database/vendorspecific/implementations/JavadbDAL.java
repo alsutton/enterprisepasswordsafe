@@ -20,6 +20,7 @@ import com.enterprisepasswordsafe.database.schema.ColumnSpecification;
 import com.enterprisepasswordsafe.database.vendorspecific.AbstractDAL;
 
 import java.sql.SQLException;
+import java.util.Map;
 
 /**
  * Database Abstraction Layer for JavaDB databases
@@ -29,24 +30,28 @@ public class JavadbDAL
 	extends AbstractDAL
 {
 	/**
-	 * Constructor to set up translation Map.
+	 * Constructor to set the JavaDB-specific flags.
 	 */
 	public JavadbDAL()
 	{
 		super();
 
+		setUsesColumnOnAdd(false);
+	}
+
+	/**
+	 * JavaDB uses the SQL standard CHARACTER / CHARACTER VARYING spellings
+	 * and cannot store TYPE_LONG values in more than 32 bits.
+	 */
+
+	@Override
+	protected void customiseTranslationMap( final Map<Integer,String> translationMap ) {
 		translationMap.put( ColumnSpecification.TYPE_LONG, "INTEGER" );
-		translationMap.put( ColumnSpecification.TYPE_INT, "INTEGER" );
 		translationMap.put( ColumnSpecification.TYPE_CHAR, "CHARACTER" );
 		translationMap.put( ColumnSpecification.TYPE_ID, "CHARACTER VARYING(20)" );
 		translationMap.put( ColumnSpecification.TYPE_SHORT_STRING, "CHARACTER VARYING(255)" );
 		translationMap.put( ColumnSpecification.TYPE_LONG_STRING, "CHARACTER VARYING(3072)" );
-		translationMap.put( ColumnSpecification.TYPE_BLOB, "BLOB" );
-		translationMap.put( ColumnSpecification.TYPE_MULTI_BLOB, "BLOB" );
-		translationMap.put( ColumnSpecification.TYPE_KEY, "BLOB" );
 		translationMap.put( ColumnSpecification.TYPE_IP_ADDRESS, "CHARACTER VARYING(50)" );
-
-		setUsesColumnOnAdd(false);
 	}
 
 	/**
