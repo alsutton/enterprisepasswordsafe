@@ -53,6 +53,8 @@ _UNIT_TESTS = {
     "access_role_dao_tests": "com.enterprisepasswordsafe.database.AccessRoleDAOTests",
     "all_jsp_bootstrap_test": "com.enterprisepasswordsafe.ui.AllJspBootstrapTest",
     "approver_list_dao_tests": "com.enterprisepasswordsafe.database.ApproverListDAOTests",
+    "authentication_source_configuration_tests": "com.enterprisepasswordsafe.engine.jaas.AuthenticationSourceConfigurationTests",
+    "base_active_directory_login_module_tests": "com.enterprisepasswordsafe.engine.jaas.BaseActiveDirectoryLoginModuleTests",
     "base_servlet_tests": "com.enterprisepasswordsafe.ui.web.servlets.BaseServletTests",
     "bootstrap_ui_test": "com.enterprisepasswordsafe.ui.BootstrapUITest",
     "database_cleanup_filter_tests": "com.enterprisepasswordsafe.ui.web.servletfilter.DatabaseCleanupFilterTests",
