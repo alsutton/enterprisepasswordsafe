@@ -81,6 +81,7 @@ _UNIT_TESTS = {
     "user_classifier_tests": "com.enterprisepasswordsafe.engine.users.UserClassifierTests",
     "user_dao_tests": "com.enterprisepasswordsafe.database.UserDAOTests",
     "user_password_encryption_handler_tests": "com.enterprisepasswordsafe.engine.users.UserPasswordEncryptionHandlerTests",
+    "users_table_upgrade_test": "com.enterprisepasswordsafe.database.schema.UsersTableUpgradeTest",
 }
 
 # Test classes whose tests read files from the webapp source tree.

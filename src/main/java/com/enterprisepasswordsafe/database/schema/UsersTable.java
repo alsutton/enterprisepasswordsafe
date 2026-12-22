@@ -195,8 +195,8 @@ public final class UsersTable
             converted = new byte[2+saltBytes.length+hashBytes.length];
             converted[0] = 2;
             converted[1] = (byte) saltBytes.length;
-            System.arraycopy(converted, 2, saltBytes, 0, saltBytes.length);
-            System.arraycopy(converted, 2+saltBytes.length, hashBytes, 0, hashBytes.length);
+            System.arraycopy(saltBytes, 0, converted, 2, saltBytes.length);
+            System.arraycopy(hashBytes, 0, converted, 2+saltBytes.length, hashBytes.length);
         }
         return converted;
     }
