@@ -48,10 +48,10 @@ pkg_files(
         # Application classes.
         "//:enterprise_password_safe",
         # Runtime dependencies (as pinned in @maven//).
+        # All-in-one JavaMail jar (API + SMTP transport + provider registry)
+        # and its javax.activation dependency; the standalone com.sun.mail
+        # smtp/mailapi and jakarta.activation jars are not needed.
         "@maven//:com_sun_mail_javax_mail",
-        "@maven//:com_sun_mail_mailapi",
-        "@maven//:com_sun_mail_smtp",
-        "@maven//:com_sun_activation_jakarta_activation",
         "@maven//:javax_activation_activation",
         "@maven//:commons_codec_commons_codec",
         "@maven//:commons_fileupload_commons_fileupload",
@@ -61,8 +61,6 @@ pkg_files(
         "@maven//:org_apache_commons_commons_csv",
         "@maven//:org_apache_commons_commons_dbcp2",
         "@maven//:org_apache_commons_commons_pool2",
-        "@maven//:org_bouncycastle_bcprov_jdk15on",
-        "@maven//:org_bouncycastle_bctls_jdk15on",
         "@maven//:com_google_guava_guava",
         "@maven//:com_google_guava_failureaccess",
         "@maven//:opensymphony_sitemesh",
