@@ -16,41 +16,37 @@
 
 package com.enterprisepasswordsafe.database;
 
-import java.security.GeneralSecurityException;
-import java.sql.SQLException;
-
-public class HierarchyNodeAccessRuleDAOUserPrecedent
+/**
+ * Hierarchy node accessibility resolution with user precedence: the
+ * user's own rule is consulted first, and the rules inherited from the
+ * user's groups are the fallback when the user has no explicit rule.
+ *
+ * <p>
+ * The resolution algorithm lives in {@link HierarchyNodeAccessRuleDAO};
+ * this class only selects the order.
+ * </p>
+ */
+public final class HierarchyNodeAccessRuleDAOUserPrecedent
 	extends HierarchyNodeAccessRuleDAO {
 
     @Override
-	public byte getAccessibilityForUser( final String nodeId, final User user, boolean recurse)
-        throws SQLException, GeneralSecurityException {
-    	if(nodeId == null || nodeId.equals(HierarchyNode.ROOT_NODE_ID)) {
-    		return ACCESIBILITY_ALLOWED;
-    	}
+	protected Precedence getPrecedence() {
+        return Precedence.USER;
+    }
 
-    	Byte userRule = getUserRule(user, nodeId);
-    	if( userRule != null ) {
-    		return userRule;
-		}
+    //------------------------
 
-	    Boolean allowedViaGroup = isAllowedViaGroup(user, nodeId);
-    	if (allowedViaGroup.equals(Boolean.FALSE)) {
-			return ACCESIBILITY_DENIED;
-    	}
+    private static final class InstanceHolder {
+        static final HierarchyNodeAccessRuleDAOUserPrecedent INSTANCE = new HierarchyNodeAccessRuleDAOUserPrecedent();
+    }
 
-		if( allowedViaGroup ) {
-	    	if( recurse ) {
-	    		return getAccessibilityForUser(HierarchyNodeDAO.getInstance().getParentIdById(nodeId), user);
-	    	}
-	    	return ACCESIBILITY_ALLOWED;
-		}
-
-        String defaultRule = ConfigurationDAO.getValue(ConfigurationOption.DEFAULT_HIERARCHY_ACCESS_RULE);
-	    if( defaultRule != null && defaultRule.equals("D") ) {
-	        return ACCESIBILITY_DENIED;
-	    }
-
-    	return ACCESIBILITY_ALLOWED;
+    /**
+     * The user-precedence instance. Note that calling
+     * {@code HierarchyNodeAccessRuleDAOUserPrecedent.getInstance()} on a
+     * subclass without this method would silently resolve to the base
+     * class's configuration-driven {@code getInstance()}.
+     */
+    public static HierarchyNodeAccessRuleDAOUserPrecedent getInstance() {
+        return InstanceHolder.INSTANCE;
     }
 }

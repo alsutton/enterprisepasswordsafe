@@ -130,8 +130,74 @@ public abstract class HierarchyNodeAccessRuleDAO {
         	return getAccessibilityForUser( nodeId, user, true);
 	}
 
-    public abstract byte getAccessibilityForUser( final String nodeId, final User user, boolean recurse)
-        throws SQLException, GeneralSecurityException;
+    /**
+     * The precedence order this DAO applies: the store that takes
+     * precedence is consulted first, and the other store is consulted when
+     * the first has no explicit rule for the user.
+     */
+    protected abstract Precedence getPrecedence();
+
+    /**
+     * Resolves the user's accessibility for a node, applying this DAO's
+     * precedence order:
+     *
+     * <ul>
+     * <li>the root node is always accessible;</li>
+     * <li>the preferred store's explicit rule wins when there is one (the
+     * user rule is returned as-is; a group deny wins immediately, and a
+     * group allow recurses to the parent node or allows outright);</li>
+     * <li>when the preferred store has no answer, the other store's rule is
+     * consulted;</li>
+     * <li>with no explicit rule anywhere, the
+     * {@link ConfigurationOption#DEFAULT_HIERARCHY_ACCESS_RULE} decides.</li>
+     * </ul>
+     *
+     * <p>
+     * The algorithm lives here, once; subclasses only select the order via
+     * {@link #getPrecedence()}.
+     * </p>
+     */
+    public byte getAccessibilityForUser( final String nodeId, final User user, boolean recurse)
+        throws SQLException, GeneralSecurityException {
+    	if(nodeId == null || nodeId.equals(HierarchyNode.ROOT_NODE_ID)) {
+    		return ACCESIBILITY_ALLOWED;
+    	}
+
+    	Precedence precedence = getPrecedence();
+
+    	if( precedence == Precedence.USER ) {
+    		Byte userRule = getUserRule(user, nodeId);
+    		if( userRule != null ) {
+    			return userRule;
+			}
+		}
+
+	    Boolean allowedViaGroup = isAllowedViaGroup(user, nodeId);
+    	if (allowedViaGroup.equals(Boolean.FALSE)) {
+			return ACCESIBILITY_DENIED;
+    	}
+
+		if( allowedViaGroup ) {
+	    	if( recurse ) {
+	    		return getAccessibilityForUser(HierarchyNodeDAO.getInstance().getParentIdById(nodeId), user);
+	    	}
+	    	return ACCESIBILITY_ALLOWED;
+		}
+
+		if( precedence == Precedence.GROUP ) {
+			Byte userRule = getUserRule(user, nodeId);
+			if( userRule != null ) {
+				return userRule;
+			}
+		}
+
+        String defaultRule = ConfigurationDAO.getValue(ConfigurationOption.DEFAULT_HIERARCHY_ACCESS_RULE);
+	    if( defaultRule != null && defaultRule.equals("D") ) {
+	        return ACCESIBILITY_DENIED;
+	    }
+
+    	return ACCESIBILITY_ALLOWED;
+    }
 
     protected byte[] getUserAccessibilityRule( final String nodeId, final User user)
         throws SQLException {
