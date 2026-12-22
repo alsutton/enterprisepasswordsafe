@@ -165,10 +165,10 @@ public final class ApproverListDAO {
 				while( rs.next() ) {
 					approvers.add(rs.getString(1));
 				}
-
-				return approvers;
 			}
 		}
+
+		return approvers;
 	}
 
 	/**
@@ -220,7 +220,8 @@ public final class ApproverListDAO {
 	 * @param sql The SQL to run.
 	 * @param listId The ID of the list to use for the SQL.
 	 *
-	 * @return -1 if no count was returned, or the count applicable to the query.
+	 * @return The count applicable to the query, or 0 if the query
+	 * returned no row.
 	 *
 	 * @throws SQLException Thrown if there is a problem.
 	 */
@@ -234,7 +235,7 @@ public final class ApproverListDAO {
 					return rs.getInt(1);
 				}
 
-				return -1;
+				return 0;
 			}
 		}
 	}

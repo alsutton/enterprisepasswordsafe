@@ -20,7 +20,6 @@ import com.enterprisepasswordsafe.database.AuthenticationSource;
 import com.enterprisepasswordsafe.database.AuthenticationSourceDAO;
 
 import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -30,7 +29,13 @@ import java.sql.SQLException;
  * Servlet to send the user to the correct authentication source editing page.
  */
 
-public final class EditAuthSource extends HttpServlet {
+public final class EditAuthSource extends BaseServlet {
+
+    @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return "/admin/AuthSources";
+    }
+
     @Override
     protected void doGet(final HttpServletRequest request, final HttpServletResponse response)
     		throws ServletException, IOException {
@@ -44,10 +49,9 @@ public final class EditAuthSource extends HttpServlet {
 	    	request.setAttribute("parameters", source.getSourceOptions());
 	    	request.setAttribute("notes", source.getSourceNotes());
         } catch(SQLException sqle) {
-    		request.setAttribute("error_page", "/admin/AuthSources");
         	throw new ServletException("There was a problem obtaining the authentication source information.", sqle);
         }
-        request.getRequestDispatcher("/admin/edit_authsource_configure.jsp").forward(request, response);
+        forwardTo(request, response, "/admin/edit_authsource_configure.jsp");
     }
 
     @Override

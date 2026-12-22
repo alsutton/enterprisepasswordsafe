@@ -15,6 +15,60 @@ abstract class BaseLDAPLoginModule extends BaseLoginModule{
 
     transient Map<String, ?> options;
 
+    transient CallbackHandler callbackHandler;
+
+    private static final char[] HEX_DIGITS = "0123456789ABCDEF".toCharArray();
+
+    /**
+     * Escapes a value so that it can safely be embedded in an LDAP search
+     * filter (RFC 4515).
+     *
+     * <p>Without escaping, a value containing {@code *}, {@code (},
+     * {@code )}, {@code \} or NUL can alter the logic of the filter it is
+     * concatenated into (LDAP filter injection) - e.g. a username of
+     * {@code *} would match every user in the directory, and
+     * {@code })(sAMAccountName=} can change the query entirely.</p>
+     *
+     * @param value The value to escape.
+     *
+     * @return The escaped value, safe to embed in a search filter.
+     */
+    static String escapeLdapFilterValue(final String value) {
+        StringBuilder escaped = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char currentChar = value.charAt(i);
+            switch (currentChar) {
+                case '\\':
+                    escaped.append("\\5C");
+                    break;
+                case '*':
+                    escaped.append("\\2A");
+                    break;
+                case '(':
+                    escaped.append("\\28");
+                    break;
+                case ')':
+                    escaped.append("\\29");
+                    break;
+                case '\0':
+                    escaped.append("\\00");
+                    break;
+                default:
+                    if (currentChar < 0x20 || currentChar == 0x7f) {
+                        // Other non-printable characters are escaped as
+                        // their two-digit hex representation.
+                        escaped.append('\\');
+                        escaped.append(HEX_DIGITS[(currentChar >> 4) & 0x0f]);
+                        escaped.append(HEX_DIGITS[currentChar & 0x0f]);
+                    } else {
+                        escaped.append(currentChar);
+                    }
+                    break;
+            }
+        }
+        return escaped.toString();
+    }
+
     @Override
     public void initialize(final Subject newSubject,
                            final CallbackHandler newCallbackHandler,
