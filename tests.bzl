@@ -39,6 +39,7 @@ _UNIT_TESTS = {
     "bootstrap_ui_test": "com.enterprisepasswordsafe.ui.BootstrapUITest",
     "date_formatter_tests": "com.enterprisepasswordsafe.engine.utils.DateFormatterTests",
     "expanded_tamperproof_event_log_entry_tests": "com.enterprisepasswordsafe.database.ExpandedTamperproofEventLogEntryTests",
+    "generic_jdbc_connection_information_tests": "com.enterprisepasswordsafe.engine.configuration.GenericJDBCConnectionInformationTests",
     "group_access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.GroupAccessControlTests",
     "group_access_control_dao_tests": "com.enterprisepasswordsafe.database.GroupAccessControlDAOTests",
     "ip_zone_tests": "com.enterprisepasswordsafe.database.IPZoneTests",
