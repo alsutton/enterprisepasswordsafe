@@ -60,6 +60,7 @@ _UNIT_TESTS = {
     "hierarchy_node_dao_tests": "com.enterprisepasswordsafe.database.HierarchyNodeDAOTests",
     "hierarchy_node_access_rule_dao_no_group_rule_tests": "com.enterprisepasswordsafe.database.HierarchyNodeAccessRuleDAONoGroupRuleTests",
     "ip_zone_tests": "com.enterprisepasswordsafe.database.IPZoneTests",
+    "ldap_filter_escaping_tests": "com.enterprisepasswordsafe.engine.jaas.LDAPFilterEscapingTests",
     "login_form_test": "com.enterprisepasswordsafe.ui.LoginFormTest",
     "password_dao_tests": "com.enterprisepasswordsafe.database.PasswordDAOTests",
     "password_generator_tests": "com.enterprisepasswordsafe.ui.web.utils.PasswordGeneratorTests",
