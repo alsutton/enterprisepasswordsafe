@@ -23,6 +23,7 @@ import com.enterprisepasswordsafe.database.User;
 import com.enterprisepasswordsafe.database.actions.PasswordSearchAction;
 import com.enterprisepasswordsafe.engine.hierarchy.HierarchyTools;
 import com.enterprisepasswordsafe.ui.web.utils.SecurityUtils;
+import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
 
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
@@ -59,7 +60,7 @@ public class SearchServlet extends BaseServlet {
 
             HierarchyNodeDAO hnDAO = HierarchyNodeDAO.getInstance();
             if( searchAll == null || searchAll.length() == 0 ) {
-                String nodeId = (String) request.getSession(false).getAttribute("nodeId");
+                String nodeId = ServletUtils.getInstance().getNodeId(request);
                 if( nodeId != null ) {
                     node = hnDAO.getById(nodeId);
                 }

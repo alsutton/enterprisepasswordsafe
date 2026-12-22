@@ -16,15 +16,11 @@
 
 package com.enterprisepasswordsafe.database;
 
-import com.enterprisepasswordsafe.engine.AccessControlDecryptor;
 import com.enterprisepasswordsafe.engine.users.PasswordHasher;
-import com.enterprisepasswordsafe.engine.users.UserAccessKeyEncryptionHandler;
-import com.enterprisepasswordsafe.engine.users.UserClassifier;
 import com.enterprisepasswordsafe.engine.users.UserPasswordEncryptionHandler;
+import com.enterprisepasswordsafe.engine.users.UserClassifier;
 import com.enterprisepasswordsafe.engine.utils.IDGenerator;
 
-import javax.crypto.KeyGenerator;
-import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.security.GeneralSecurityException;
 import java.security.NoSuchAlgorithmException;
@@ -33,15 +29,26 @@ import java.sql.SQLException;
 
 /**
  * Object representing a user in the system.
+ *
+ * <p>The ID-keyed identity semantics, the enablement flag and the access
+ * key (including its {@link AccessKeyEncryptionHandler}-based
+ * encrypter/decrypter) live in {@link AbstractSecurityEntity}; this class
+ * carries the user-specific deltas: the login name, the password hash and
+ * its checking, the encoded access keys and the authentication source.</p>
  */
 public final class User
-    implements Comparable<User>, EntityWithAccessRights, AccessControlDecryptor {
+    extends AbstractSecurityEntity
+    implements Comparable<User> {
 
     /**
-     * The size of the group access key in bits.
+     * The size of the user access key in bits.
+     *
+     * @deprecated Use {@link AbstractSecurityEntity#ACCESS_KEY_SIZE}; kept
+     *  for compatibility with existing callers.
      */
 
-    public static final int USER_KEY_SIZE = 128;
+    @Deprecated
+    public static final int USER_KEY_SIZE = ACCESS_KEY_SIZE;
 
     /**
      * The password last changed value designed to force a password change.
@@ -62,16 +69,14 @@ public final class User
     static final String DELETED_VALUE = "D";
 
     /**
-     * The algorithm used for the group key.
+     * The algorithm used for the user access key.
+     *
+     * @deprecated Use {@link AbstractSecurityEntity#ACCESS_KEY_ALGORITHM}; kept
+     *  for compatibility with existing callers.
      */
 
-    static public final String USER_KEY_ALGORITHM = "AES";
-
-    /**
-     * The ID of this user.
-     */
-
-    private final String userId;
+    @Deprecated
+    static public final String USER_KEY_ALGORITHM = ACCESS_KEY_ALGORITHM;
 
     /**
      * The users login name.
@@ -96,12 +101,6 @@ public final class User
      */
 
     private byte[] password;
-
-    /**
-     * The users access key.
-     */
-
-    private SecretKey accessKey = null;
 
     /**
      * The encoded access key.
@@ -155,7 +154,7 @@ public final class User
     public User(final String newUserName, final String newPassword,
             final String newFullName, final String newEmail)
         throws NoSuchAlgorithmException {
-        userId = IDGenerator.getID();
+        super(IDGenerator.getID());
         userName = newUserName;
         fullName = newFullName;
         email = newEmail;
@@ -165,9 +164,7 @@ public final class User
 
         setLoginPassword(newPassword);
 
-        KeyGenerator keyGenerator = KeyGenerator.getInstance(USER_KEY_ALGORITHM);
-        keyGenerator.init(USER_KEY_SIZE);
-        accessKey = keyGenerator.generateKey();
+        generateAccessKey();
     }
 
     /**
@@ -182,8 +179,8 @@ public final class User
      */
     public User(final ResultSet rs, final int startIdx)
         throws SQLException {
-        int idx = startIdx;
-        userId = rs.getString(idx++);
+        super(rs.getString(startIdx));
+        int idx = startIdx + 1;
         userName = rs.getString(idx++);
         password = rs.getBytes(idx++);
         email = rs.getString(idx++);
@@ -198,14 +195,13 @@ public final class User
 
         passwordLastChanged = rs.getLong(idx);
         if( rs.wasNull() ) {
-        	passwordLastChanged = PASSWORD_LAST_CHANGED_DUMMY;
+            passwordLastChanged = PASSWORD_LAST_CHANGED_DUMMY;
         }
     }
 
     /**
-     * Compares this object to another object. If the other object is a user it
-     * compares the user_name with the other objects user_name, if it's not then
-     * it compares hash codes.
+     * Compares this object to another object by comparing the user names,
+     * ignoring case.
      *
      * @param otherUser The other user to compare this one to.
      *
@@ -214,45 +210,17 @@ public final class User
      */
 
     @Override
-	public int compareTo(final User otherUser) {
-    	return userName.compareToIgnoreCase(otherUser.userName);
+    public int compareTo(final User otherUser) {
+        return userName.compareToIgnoreCase(otherUser.userName);
     }
 
     /**
-     * Generate the hash code for this user. Due to the ID being unique the
-     * hash code of the id is used.
-     *
-     * @return The hash code for this object.
-     */
-
-    @Override
-	public int hashCode() {
-        return userId.hashCode();
-    }
-
-    /**
-     * Check to see if another object is equal to this one.
-     *
-     * @param o
-     *            The other object.
-     * @return true if the objects are equal, false if not.
-     */
-
-    @Override
-	public boolean equals(final Object o) {
-        if (!(o instanceof User otherUser)) {
-            return false;
-        }
-
-        return otherUser.userId.equals(userId);
-    }
-
-    /**
-     * Returns whether or not this user is a enabled.
+     * Returns whether or not this user is enabled.
      *
      * @return true if the user is enabled, false if not.
      */
 
+    @Override
     public boolean isEnabled() {
         return !disabled;
     }
@@ -287,8 +255,8 @@ public final class User
      */
 
     public void forcePasswordChangeAtNextLogin( ) {
-    	passwordLastChanged =  PASSWORD_LAST_CHANGED_FORCE;
-	}
+        passwordLastChanged =  PASSWORD_LAST_CHANGED_FORCE;
+    }
 
     /**
      * Whether or not the password given is the users password.
@@ -315,40 +283,22 @@ public final class User
     }
 
     /**
-     * Get the AccessKey.
-     *
-     * @return Returns the accessKey.
-     */
-    public SecretKey getAccessKey() {
-        return accessKey;
-    }
-
-    /**
-     * Set the AccessKey.
-     *
-     * @param newKey The access key to use.
-     */
-    public void setAccessKey(SecretKey newKey) {
-        accessKey = newKey;
-    }
-
-    /**
      * Decrypts the access key using the specified password.
      *
      * @param decryptionPassword The to decrypt the access key with.
      */
     public void decryptAccessKey(final String decryptionPassword)
         throws GeneralSecurityException {
-    	if( accessKey != null ) {
-    		return;
-    	}
+        if( getAccessKey() != null ) {
+            return;
+        }
 
-		if( encodedAccessKey == null ) {
-			throw new RuntimeException("Encoded access key unavailable, access key not present.");
-		}
+        if( encodedAccessKey == null ) {
+            throw new RuntimeException("Encoded access key unavailable, access key not present.");
+        }
 
-		byte[] keyBytes = new UserPasswordEncryptionHandler(decryptionPassword).decrypt(encodedAccessKey);
-		accessKey = new SecretKeySpec(keyBytes, USER_KEY_ALGORITHM);
+        byte[] keyBytes = new UserPasswordEncryptionHandler(decryptionPassword).decrypt(encodedAccessKey);
+        setAccessKey(new SecretKeySpec(keyBytes, ACCESS_KEY_ALGORITHM));
     }
 
     /**
@@ -358,16 +308,16 @@ public final class User
      */
     public void decryptAdminAccessKey(final Group adminGroup)
         throws GeneralSecurityException {
-    	if( accessKey != null ) {
-    		return;
-    	}
+        if( getAccessKey() != null ) {
+            return;
+        }
 
-		if( encodedAdminAccessKey == null ) {
-			throw new RuntimeException("Encoded admin access key unavailable, access key not present.");
-		}
+        if( encodedAdminAccessKey == null ) {
+            throw new RuntimeException("Encoded admin access key unavailable, access key not present.");
+        }
 
-		byte[] keyBytes = adminGroup.getKeyDecrypter().decrypt( encodedAdminAccessKey );
-		accessKey = new SecretKeySpec(keyBytes, USER_KEY_ALGORITHM);
+        byte[] keyBytes = adminGroup.getKeyDecrypter().decrypt( encodedAdminAccessKey );
+        setAccessKey(new SecretKeySpec(keyBytes, ACCESS_KEY_ALGORITHM));
     }
 
     /**
@@ -402,11 +352,6 @@ public final class User
         return password;
     }
 
-    @Override
-    public String getId() {
-        return userId;
-    }
-
     /**
      * @return Returns the userName.
      */
@@ -421,7 +366,7 @@ public final class User
      */
 
     public long getPasswordLastChanged() {
-    	return passwordLastChanged;
+        return passwordLastChanged;
     }
 
     /**
@@ -431,7 +376,7 @@ public final class User
      */
 
     @Override
-	public String toString() {
+    public String toString() {
         String theUsername = userName;
         if (theUsername == null) {
             theUsername = "<<UNKNOWN USER>>";
@@ -460,27 +405,4 @@ public final class User
     public void setFullName(final String newFullName) {
         fullName = newFullName;
     }
-
-    /**
-     * Gets the decrypter for this user which uses the admin key.
-     *
-     * @return The decrypter.
-     */
-
-    @Override
-	public Decrypter getKeyDecrypter() {
-    	return new UserAccessKeyEncryptionHandler(getAccessKey());
-    }
-
-    /**
-     * Gets the decrypter for this user which uses the admin key.
-     *
-     * @return The decrypter.
-     */
-
-    @Override
-	public Encrypter getKeyEncrypter() {
-    	return new UserAccessKeyEncryptionHandler(getAccessKey());
-    }
-
 }
