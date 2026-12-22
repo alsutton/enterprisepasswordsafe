@@ -55,6 +55,7 @@ _UNIT_TESTS = {
     "approver_list_dao_tests": "com.enterprisepasswordsafe.database.ApproverListDAOTests",
     "base_servlet_tests": "com.enterprisepasswordsafe.ui.web.servlets.BaseServletTests",
     "bootstrap_ui_test": "com.enterprisepasswordsafe.ui.BootstrapUITest",
+    "database_cleanup_filter_tests": "com.enterprisepasswordsafe.ui.web.servletfilter.DatabaseCleanupFilterTests",
     "date_formatter_tests": "com.enterprisepasswordsafe.engine.utils.DateFormatterTests",
     "expanded_tamperproof_event_log_entry_tests": "com.enterprisepasswordsafe.database.ExpandedTamperproofEventLogEntryTests",
     "group_access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.GroupAccessControlTests",
