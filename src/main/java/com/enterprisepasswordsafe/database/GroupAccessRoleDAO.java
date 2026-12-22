@@ -32,10 +32,10 @@ public final class GroupAccessRoleDAO
 			"INSERT INTO group_access_roles(item_id, actor_id, role) VALUES (?, ?, ?)";
 
 	private static final String UPDATE_SQL =
-			"UPDATE group_access_roles SET actor_id = ?, role = ? WHERE item_id = ?";
+			"UPDATE group_access_roles SET role = ? WHERE item_id = ? AND actor_id = ?";
 
 	private static final String DELETE_SQL =
-			"DELETE FROM group_access_roles WHERE item_id  = ? AND actor_id = ? AND role = ?";
+			"DELETE FROM group_access_roles WHERE item_id = ? AND actor_id = ? AND role = ?";
 
 	private GroupAccessRoleDAO(  ) {
 		super(GET_ALL_SQL, GET_SQL, DELETE_SQL);
@@ -60,9 +60,9 @@ public final class GroupAccessRoleDAO
 	public void update( final GroupAccessRole role )
 		throws SQLException {
 		try(PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(UPDATE_SQL)) {
-			ps.setString(1, role.getActorId());
-			ps.setString(2, role.getRole());
-			ps.setString(3, role.getItemId());
+			ps.setString(1, role.getRole());
+			ps.setString(2, role.getItemId());
+			ps.setString(3, role.getActorId());
 			ps.executeUpdate();
 		}
 	}
