@@ -22,21 +22,24 @@ import com.enterprisepasswordsafe.ui.web.utils.SecurityUtils;
 import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
 
 import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.sql.SQLException;
 
-public final class DeleteGroup extends HttpServlet {
+public final class DeleteGroup extends BaseServlet {
 
     private final UserClassifier userClassifier = new UserClassifier();
 
     @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return "/admin/ViewGroups";
+    }
+
+    @Override
     protected void doGet(final HttpServletRequest request, final HttpServletResponse response)
             throws IOException, ServletException {
-        request.setAttribute("error_page", "/admin/ViewGroups");
 
         try {
             User thisUser = SecurityUtils.getRemoteUser(request);
@@ -69,7 +72,7 @@ public final class DeleteGroup extends HttpServlet {
         	throw new ServletException("The user details are unavailable due to an error.", e);
         }
 
-        response.sendRedirect(request.getContextPath() + "/admin/ViewGroups");
+        redirectTo(request, response, "/admin/ViewGroups");
     }
 
     @Override

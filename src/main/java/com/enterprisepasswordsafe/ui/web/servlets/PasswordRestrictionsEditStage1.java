@@ -19,7 +19,6 @@ package com.enterprisepasswordsafe.ui.web.servlets;
 import com.enterprisepasswordsafe.database.PasswordRestrictionDAO;
 
 import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -29,7 +28,13 @@ import java.sql.SQLException;
  * Servlet to send the user to the page to edit a password restriction
  */
 
-public final class PasswordRestrictionsEditStage1 extends HttpServlet {
+public final class PasswordRestrictionsEditStage1 extends BaseServlet {
+
+    @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return "/admin/PasswordRestrictions";
+    }
+
     @Override
 	protected void doGet(final HttpServletRequest request, final HttpServletResponse response)
             throws ServletException, IOException {
@@ -37,10 +42,9 @@ public final class PasswordRestrictionsEditStage1 extends HttpServlet {
 	    	final String id = request.getParameter("id");
 	    	request.setAttribute( "restriction", PasswordRestrictionDAO.getInstance().getById(id) );
     	} catch(SQLException sqle) {
-    		request.setAttribute("error_page", "/admin/PasswordRestrictions");
     		throw new ServletException("A new restriction can not be altered at the current time.", sqle);
     	}
-    	request.getRequestDispatcher("/admin/pr_edit.jsp").forward(request, response);
+    	forwardTo(request, response, "/admin/pr_edit.jsp");
     }
 
     @Override
