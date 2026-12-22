@@ -60,6 +60,7 @@ _UNIT_TESTS = {
     "database_cleanup_filter_tests": "com.enterprisepasswordsafe.ui.web.servletfilter.DatabaseCleanupFilterTests",
     "date_formatter_tests": "com.enterprisepasswordsafe.engine.utils.DateFormatterTests",
     "expanded_tamperproof_event_log_entry_tests": "com.enterprisepasswordsafe.database.ExpandedTamperproofEventLogEntryTests",
+    "forward_to_page_servlet_tests": "com.enterprisepasswordsafe.ui.web.servlets.ForwardToPageServletTests",
     "group_access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.GroupAccessControlTests",
     "group_access_control_dao_tests": "com.enterprisepasswordsafe.database.GroupAccessControlDAOTests",
     "hierarchy_node_dao_tests": "com.enterprisepasswordsafe.database.HierarchyNodeDAOTests",
@@ -96,6 +97,7 @@ _UNIT_TESTS = {
 _WEBAPP_TESTS = [
     "all_jsp_bootstrap_test",
     "bootstrap_ui_test",
+    "forward_to_page_servlet_tests",
     "login_form_test",
 ]
 
