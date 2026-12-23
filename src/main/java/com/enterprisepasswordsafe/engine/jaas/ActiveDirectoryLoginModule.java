@@ -27,7 +27,6 @@ import javax.security.auth.login.LoginException;
 import javax.security.auth.spi.LoginModule;
 import java.util.Hashtable;
 import java.util.Set;
-import java.util.StringTokenizer;
 import java.util.TreeSet;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -36,13 +35,9 @@ public final class ActiveDirectoryLoginModule
     extends BaseActiveDirectoryLoginModule
 	implements LoginModule, AuthenticationSourceModule {
 
-    public static final String DOMAIN_CONTROLLER_PARAMETERNAME = "ad.domaincontroller";
-
     public static final String USERS_OU_LOCATION = "ad.oulocation";
 
     public static final String DEFAULT_USER_OU = "CN=Users";
-
-    public static final String DOMAIN_PARAMETERNAME = "ad.domain";
 
     @Override
 	public boolean login() throws LoginException {
@@ -73,15 +68,11 @@ public final class ActiveDirectoryLoginModule
         }
 
         StringBuilder searchBaseBuffer = new StringBuilder(userRelativePath);
-        searchBaseBuffer.append(", ");
-        StringTokenizer tokenizer = new StringTokenizer((String) options.get(DOMAIN_PARAMETERNAME), ".");
-        while (tokenizer.hasMoreTokens()) {
-            searchBaseBuffer.append("dc=");
-            searchBaseBuffer.append(tokenizer.nextToken());
-            searchBaseBuffer.append(", ");
+        String domainBase = buildDomainBase(DOMAIN_PARAMETERNAME);
+        if (!domainBase.isEmpty()) {
+            searchBaseBuffer.append(',');
+            searchBaseBuffer.append(domainBase);
         }
-        // Remove the last comma.
-        searchBaseBuffer.delete(searchBaseBuffer.length() - 2, searchBaseBuffer.length());
         return searchBaseBuffer.toString();
     }
 
@@ -119,18 +110,13 @@ public final class ActiveDirectoryLoginModule
 	public Set<AuthenticationSourceConfigurationOption> getConfigurationOptions() {
     	Set<AuthenticationSourceConfigurationOption> newConfigurationOptions = new TreeSet<>();
 
-    	newConfigurationOptions.add(new AuthenticationSourceConfigurationOption(1,
-    					"Domain Controller Server Name","ad.domaincontroller",
-    					AuthenticationSourceConfigurationOption.TEXT_INPUT_BOX, null,"pdc01"));
+    	addDomainControllerOption(newConfigurationOptions);
 
     	newConfigurationOptions.add(new AuthenticationSourceConfigurationOption(2,
-    					"Location of users branch relative to the domain", "ad.oulocation",
+    					"Location of users branch relative to the domain", USERS_OU_LOCATION,
     					AuthenticationSourceConfigurationOption.TEXT_INPUT_BOX, null, "cn=Users"));
 
-    	newConfigurationOptions.add(new AuthenticationSourceConfigurationOption(3,
-    					"Domain to authenticate", "ad.domain",
-    					AuthenticationSourceConfigurationOption.TEXT_INPUT_BOX, null,
-    					"mydomain.mycompany.com"));
+    	addDomainOption(newConfigurationOptions);
 
     	addSSLOption(newConfigurationOptions);
     	return newConfigurationOptions;
@@ -138,9 +124,7 @@ public final class ActiveDirectoryLoginModule
 
 	@Override
 	public String getConfigurationNotes() {
-		return """
-				Warning: Connecting over SSL may not work if your Active Directory Server is using an SSL Certificate from a certificate authority which is not known by your Java Virtual Machine.
-
+		return LDAPS_WARNING + "\n\n" + """
 				Please Note : In order to successfully authenticate users against Active Directory you must configure your Active Directory server to allow the Everyone group to perform the following operations;
 
 				List Contents - on the user container for the domain you are authenticating against

@@ -112,7 +112,7 @@ public abstract class HierarchyManipulator {
                 throws SQLException {
             HierarchyNode newNode = performCopy(node, newParent);
             for(HierarchyNode thisNode : hierarchyNodeDAO.getAllChildren(node)) {
-                deepCopyToWork(thisNode, newParent);
+                deepCopyToWork(thisNode, newNode);
             }
         }
     }
