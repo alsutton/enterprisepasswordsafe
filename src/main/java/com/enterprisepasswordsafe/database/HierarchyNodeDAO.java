@@ -19,7 +19,6 @@ package com.enterprisepasswordsafe.database;
 import com.enterprisepasswordsafe.database.derived.HierarchyNodeSummary;
 import com.enterprisepasswordsafe.engine.accesscontrol.AccessControl;
 import com.enterprisepasswordsafe.engine.users.UserClassifier;
-import com.enterprisepasswordsafe.engine.utils.Cache;
 
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;

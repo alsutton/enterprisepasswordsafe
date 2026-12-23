@@ -3,7 +3,6 @@ package com.enterprisepasswordsafe.database;
 import com.enterprisepasswordsafe.database.derived.AbstractUserSummary;
 import com.enterprisepasswordsafe.database.derived.ImmutableUserSummary;
 import com.enterprisepasswordsafe.engine.users.UserClassifier;
-import com.enterprisepasswordsafe.engine.utils.Cache;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;

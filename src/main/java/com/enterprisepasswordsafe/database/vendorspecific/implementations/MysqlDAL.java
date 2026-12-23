@@ -20,6 +20,7 @@ import com.enterprisepasswordsafe.database.schema.ColumnSpecification;
 import com.enterprisepasswordsafe.database.vendorspecific.AbstractDAL;
 
 import java.sql.SQLException;
+import java.util.Map;
 
 /**
  * Database Abstraction Layer for MySQL databases
@@ -28,22 +29,17 @@ public class MysqlDAL
 	extends AbstractDAL
 {
 	/**
-	 * Constructor to set up translation Map.
+	 * MySQL uses its own integer, text and blob types.
 	 */
-	public MysqlDAL()
-	{
-		super();
 
-		translationMap.put( ColumnSpecification.TYPE_LONG, "BIGINT" );
+	@Override
+	protected void customiseTranslationMap( final Map<Integer,String> translationMap ) {
 		translationMap.put( ColumnSpecification.TYPE_INT, "INT" );
-		translationMap.put( ColumnSpecification.TYPE_CHAR, "CHAR" );
-		translationMap.put( ColumnSpecification.TYPE_ID, "VARCHAR(20)" );
 		translationMap.put( ColumnSpecification.TYPE_SHORT_STRING, "VARCHAR(200)" );
 		translationMap.put( ColumnSpecification.TYPE_LONG_STRING, "TEXT" );
 		translationMap.put( ColumnSpecification.TYPE_BLOB, "LONGBLOB" );
 		translationMap.put( ColumnSpecification.TYPE_MULTI_BLOB, "LONGBLOB" );
 		translationMap.put( ColumnSpecification.TYPE_KEY, "VARBINARY(1024)" );
-		translationMap.put( ColumnSpecification.TYPE_IP_ADDRESS, "VARCHAR(50)" );
 	}
 	
 	/**

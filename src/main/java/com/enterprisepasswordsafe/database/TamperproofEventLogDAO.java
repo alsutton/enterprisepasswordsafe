@@ -19,6 +19,7 @@ package com.enterprisepasswordsafe.database;
 import com.enterprisepasswordsafe.engine.hierarchy.HierarchyTools;
 import com.enterprisepasswordsafe.engine.logging.LogEventHasher;
 import com.enterprisepasswordsafe.engine.logging.LogEventMailer;
+import com.enterprisepasswordsafe.engine.logging.LogEventParser;
 import com.enterprisepasswordsafe.engine.utils.DateFormatter;
 
 import java.io.UnsupportedEncodingException;
@@ -194,6 +195,9 @@ public class TamperproofEventLogDAO {
         List<EventsForDay> events = new ArrayList<>();
 
         List<ExpandedTamperproofEventLogEntry> daysEvents = new ArrayList<>();
+        // One parser for the whole result set, so token (user/group/node)
+        // resolutions are cached across the batch of entries.
+        LogEventParser logEventParser = new LogEventParser();
         long currentDate = Long.MIN_VALUE;
         while (rs.next()) {
             long newDate = DateFormatter.stripTime(rs.getLong(1));
@@ -203,7 +207,7 @@ public class TamperproofEventLogDAO {
                 daysEvents = new ArrayList<>();
             }
 
-            processResult(rs, daysEvents, fetchingUser, adminGroup, includePersonal, validateTamperstamp);
+            processResult(rs, daysEvents, fetchingUser, adminGroup, includePersonal, validateTamperstamp, logEventParser);
 
             currentDate = newDate;
         }
@@ -217,14 +221,15 @@ public class TamperproofEventLogDAO {
     }
 
     private void processResult(ResultSet rs, List<ExpandedTamperproofEventLogEntry> daysEvents, User fetchingUser,
-                               Group adminGroup, final boolean includePersonal, final boolean validateTamperstamp)
+                               Group adminGroup, final boolean includePersonal, final boolean validateTamperstamp,
+                               final LogEventParser logEventParser)
             throws SQLException, UnsupportedEncodingException, GeneralSecurityException {
         String itemId = rs.getString(3);
         if (!includePersonal && (rs.wasNull() || itemId == null) && hierarchyTools.isPersonalByName(itemId)) {
             return;
         }
 
-        daysEvents.add( ExpandedTamperproofEventLogEntry.from( rs, fetchingUser, adminGroup, validateTamperstamp));
+        daysEvents.add( ExpandedTamperproofEventLogEntry.from( rs, fetchingUser, adminGroup, validateTamperstamp, logEventParser));
     }
 
     public static class EventsForDay {
