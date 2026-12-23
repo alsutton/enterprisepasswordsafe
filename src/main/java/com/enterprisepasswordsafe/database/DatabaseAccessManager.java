@@ -49,13 +49,27 @@ public class DatabaseAccessManager {
 	}
 
 	public void close() {
+		closeInternal(true);
+	}
+
+	/**
+	 * Closes the connection, rolling back any open transaction instead of
+	 * committing it. Use this when the unit of work being cleaned up ended
+	 * in an error: any uncommitted changes are partial and must not be
+	 * persisted.
+	 */
+	public void closeAndRollback() {
+		closeInternal(false);
+	}
+
+	private void closeInternal(final boolean commit) {
 		if(connection == null) {
 			return;
 		}
 
 		try {
 			if (!connection.isClosed()) {
-				commitAndCloseConnection();
+				commitOrRollbackAndClose(commit);
 			}
 		} catch(SQLException e) {
 			Logger.getAnonymousLogger().log(Level.WARNING, "Problem closing connection", e);
@@ -64,17 +78,22 @@ public class DatabaseAccessManager {
 		connection = null;
 	}
 
-	private void commitAndCloseConnection() {
+	private void commitOrRollbackAndClose(final boolean commit) {
 		try {
 			try {
 				if(!connection.getAutoCommit()) {
-					connection.commit();
+					if(commit) {
+						connection.commit();
+					} else {
+						connection.rollback();
+					}
 				}
 			} finally {
 				connection.close();
 			}
 		} catch(Exception ex) {
-			Logger.getAnonymousLogger().log(Level.WARNING, "Error commiting data on BOM close", ex);
+			Logger.getAnonymousLogger().log(Level.WARNING,
+					"Error " + (commit ? "commiting" : "rolling back") + " data on BOM close", ex);
 		}
 	}
 

@@ -14,334 +14,257 @@
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
-/*
- * DatabaseDateFormatter.java
- *
- * Created on 18 May 2003, 09:13
- */
-
 package com.enterprisepasswordsafe.engine.utils;
 
 import java.text.ParseException;
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.Month;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.TextStyle;
 import java.util.Date;
+import java.util.Locale;
 
+/**
+ * Date and time utilities for the epoch-millisecond values used
+ * throughout EPS, implemented on java.time. "Day" values are floored to
+ * midnight in the system's default time zone, matching the convention
+ * used by {@link #getToday()}.
+ */
 public final class DateFormatter {
 
-	/**
-	 * The shared empty string returned of a null date is passed.
-	 */
-
-	private static final String EMPTY_STRING = "";
-
-	/**
-	 * The number of milliseconds in a day.
-	 */
-
-	private static final long MILLIS_IN_A_DAY = 24 * 60 * 60 * 1000;
+    /**
+     * The value returned when a null date is passed.
+     */
+    private static final String EMPTY_STRING = "";
 
     /**
-     * The months of the year.
+     * The number of milliseconds in a day.
      */
-
-    public static final String[] MONTHS = {"Jan", "Feb", "Mar", "Apr", "May",
-            "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+    private static final long MILLIS_IN_A_DAY = 24 * 60 * 60 * 1000;
 
     /**
-     * The length of a date in a datetime section.
+     * The yyyymmdd format handled by {@link #convertToDate(String)}.
      */
-
-    public static final int DATE_LENGTH = 8;
+    private static final DateTimeFormatter COMPACT_DATE_FORMAT = DateTimeFormatter.BASIC_ISO_DATE;
 
     /**
-     * The start location of the year information in a string.
+     * The user-readable date format, e.g. "15-Jan-2023".
      */
-
-    public static final int YEAR_START_POSITION = 0;
+    private static final DateTimeFormatter READABLE_DATE_FORMAT = DateTimeFormatter.ofPattern("dd-MMM-yyyy");
 
     /**
-     * The end position of the year information in a string.
+     * The user-readable time format, e.g. "13:14:07".
      */
-
-    public static final int YEAR_END_POSITION = 4;
-
-    /**
-     * The start location of the month information in a string.
-     */
-
-    public static final int MONTH_START_POSITION = 4;
-
-    /**
-     * The end position of the month information in a string.
-     */
-
-    public static final int MONTH_END_POSITION = 6;
-
-    /**
-     * The start location of the day information in a string.
-     */
-
-    public static final int DAY_START_POSITION = 6;
-
-    /**
-     * The end position of the day information in a string.
-     */
-
-    public static final int DAY_END_POSITION = 8;
-
-    /**
-     * The start location of the hour information in a string.
-     */
-
-    public static final int HOUR_START_POSITION = 8;
-
-    /**
-     * The end position of the hour information in a string.
-     */
-
-    public static final int HOUR_END_POSITION = 10;
-
-    /**
-     * The start location of the minute information in a string.
-     */
-
-    public static final int MINUTE_START_POSITION = 10;
-
-    /**
-     * The end position of the month information in a string.
-     */
-
-    public static final int MINUTE_END_POSITION = 12;
-
-    /**
-     * The start location of the second information in a string.
-     */
-
-    public static final int SECOND_START_POSITION = 12;
-
-    /**
-     * The end position of the second information in a string.
-     */
-
-    public static final int SECOND_END_POSITION = 14;
+    private static final DateTimeFormatter READABLE_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     /**
      * The number of milliseconds in a minute.
      */
-
     public static final int MILLIS_IN_MINUTE = 60000;
-
-    /**
-     * The number of milliseconds in a second.
-     */
-
-    public static final int MILLIS_IN_SECOND = 1000;
 
     /**
      * The number of seconds in a minute.
      */
-
     public static final int SECONDS_IN_MINUTE = 60;
 
     /**
-     * Private constructor to prevent instanciation by other objects.
+     * Private constructor to prevent instantiation by other objects.
      */
-
     private DateFormatter() {
     }
 
     /**
-     * Get midnight today
-     */
-
-    private static Calendar getMidnight() {
-    	Calendar now = Calendar.getInstance();
-    	now.set(Calendar.HOUR_OF_DAY, 0);
-    	now.set(Calendar.MINUTE, 0);
-    	now.set(Calendar.SECOND, 0);
-    	now.set(Calendar.MILLISECOND, 0);
-    	return now;
-    }
-
-    /**
-     * Get the date string representation of today.
+     * Get the date string representation of today, at midnight in the
+     * system's default time zone.
      *
      * @return The date string representation of today.
      */
-
     public static long getToday() {
-        return getMidnight().getTimeInMillis();
+        return midnightOf(LocalDate.now());
     }
 
     /**
-     * Get the date for a specific number of days in the future
+     * Get the date for a specific number of days in the future.
      *
-     * @param daysToAdd
-     *            The number of days in the future to get the date for.
+     * @param daysToAdd The number of days in the future to get the date for.
      *
-     * @return The string representation of that date.
+     * @return The date representation of that day, at midnight.
      */
-
     public static long getDateInFuture(final int daysToAdd) {
-    	Calendar nowCal = getMidnight();
-    	nowCal.add(Calendar.DAY_OF_MONTH, daysToAdd);
-    	return nowCal.getTimeInMillis();
+        return midnightOf(LocalDate.now().plusDays(daysToAdd));
     }
 
     /**
-     * Get the date for a specific number of days in the past
+     * Get the date for a specific number of days in the past.
      *
-     * @param daysToSubtract
-     *            The number of days in the past to get the date for.
+     * @param daysToSubtract The number of days in the past to get the date for.
      *
-     * @return The string representation of that date.
+     * @return The date representation of that day, at midnight.
      */
-
     public static long getDateInPast(final int daysToSubtract) {
-    	return getDateInFuture(0 - daysToSubtract);
+        return getDateInFuture(0 - daysToSubtract);
     }
 
     /**
      * Get the time and date string representation of now.
      *
-     * @return The time and date string representation of now.
+     * @return The time and date representation of now, in epoch milliseconds.
      */
-
     public static long getNow() {
-    	Calendar cal = Calendar.getInstance();
-    	return cal.getTimeInMillis();
+        return System.currentTimeMillis();
     }
 
     /**
-     * Convert a string to a date.
+     * Convert a yyyymmdd string to a date.
      *
-     * @param date
-     *            The String date to convert.
+     * @param date The String date to convert.
      *
-     * @return The Date representation.
+     * @return The Date representation, at midnight in the system's default
+     * time zone.
      *
-     * @throws ParseException
-     *             Thrown if there is a problem parsing the date.
+     * @throws ParseException Thrown if the string is not a valid yyyymmdd date.
      */
-
-    public static Date convertToDate(final String date)
-            throws ParseException {
-        SimpleDateFormat dayFormatter = new SimpleDateFormat("yyyyMMdd");
-        return dayFormatter.parse(date);
+    public static Date convertToDate(final String date) throws ParseException {
+        try {
+            return Date.from(LocalDate.parse(date, COMPACT_DATE_FORMAT)
+                    .atStartOfDay(ZoneId.systemDefault())
+                    .toInstant());
+        } catch (DateTimeParseException e) {
+            throw new ParseException(e.getMessage(), e.getErrorIndex());
+        }
     }
 
     /**
      * Get a specified number of seconds ago.
      *
-     * @param secondsToSubtract
-     *            The number of seconds in the past to get the time for.
+     * @param secondsToSubtract The number of seconds in the past to get the time for.
      *
-     * @return The string representation of that time.
+     * @return The time representation of that moment, in epoch milliseconds.
      */
-
     public static long getTimeInPast(final int secondsToSubtract) {
-    	Calendar cal = Calendar.getInstance();
-    	cal.add(Calendar.SECOND, 0 - secondsToSubtract);
-    	return cal.getTimeInMillis();
+        return System.currentTimeMillis() - secondsToSubtract * 1000L;
     }
 
     /**
-     * Gets the text for a specific yyyymmdd text.
+     * Gets the text for a specific date, e.g. "15-Jan-2023".
      *
-     * @param date
-     *            The date text to return the text for.
+     * @param date The date (epoch milliseconds) to return the text for.
      *
-     * @return The text for the specified date.
+     * @return The text for the specified date, or an empty string for the
+     * sentinel values {@link Long#MAX_VALUE} and {@link Long#MIN_VALUE}.
      */
-
     public static String convertToString(final long date) {
-    	if( date == Long.MAX_VALUE || date == Long.MIN_VALUE ) {
-    		return EMPTY_STRING;
-    	}
+        if (date == Long.MAX_VALUE || date == Long.MIN_VALUE) {
+            return EMPTY_STRING;
+        }
 
-    	Calendar cal = Calendar.getInstance();
-    	cal.setTimeInMillis(date);
-        SimpleDateFormat sdf = new SimpleDateFormat("dd-MMM-yyyy");
-        return sdf.format(cal.getTime());
+        return LocalDate.ofInstant(Instant.ofEpochMilli(date), ZoneId.systemDefault())
+                .format(READABLE_DATE_FORMAT);
     }
 
     /**
-     * Extracts the time from a datetime string and converts it to human
-     * readable form.
+     * Extracts the time from a datetime value and converts it to human
+     * readable form, e.g. "13:14:07".
      *
-     * @param datetime
-     *            The date text to extract the time from.
+     * @param datetime The datetime (epoch milliseconds) to extract the time from.
      *
-     * @return The text for the time from the datetime string.
+     * @return The text for the time, or an empty string for the sentinel
+     * values {@link Long#MAX_VALUE} and {@link Long#MIN_VALUE}.
      */
-
     public static String convertTimeFromDateTimeToString(final long datetime) {
-    	if( datetime == Long.MAX_VALUE || datetime == Long.MIN_VALUE ) {
-    		return EMPTY_STRING;
-    	}
+        if (datetime == Long.MAX_VALUE || datetime == Long.MIN_VALUE) {
+            return EMPTY_STRING;
+        }
 
-    	Calendar cal = Calendar.getInstance();
-    	cal.setTimeInMillis(datetime);
-        SimpleDateFormat sdf = new SimpleDateFormat("HH:mm:ss");
-        return sdf.format(cal.getTime());
+        return LocalDateTime.ofInstant(Instant.ofEpochMilli(datetime), ZoneId.systemDefault())
+                .format(READABLE_TIME_FORMAT);
     }
 
     /**
-     * Get the text for a specified date and time time.
+     * Get the text for a specified date and time, e.g.
+     * "13:14:07 on 15-Jan-2023".
      *
-     * @param datetime
-     *            The date in the form yyyymmddHHMMSS.
+     * @param datetime The datetime (epoch milliseconds) to convert.
      *
      * @return A user readable text equivalent.
      */
-
     public static String convertToDateTimeString(final long datetime) {
         return convertTimeFromDateTimeToString(datetime) + " on " + convertToString(datetime);
     }
 
     /**
-     * Combines a day, month, and year into a yyyymmdd string.
+     * Combines a day, month and year into a midnight epoch-millisecond
+     * value. The month is zero-based (0 = January), matching
+     * {@link java.util.Calendar#MONTH}.
      *
-     * @param day
-     *            The day for the combined string.
-     * @param month
-     *            The month for the combined string.
-     * @param year
-     *            The year for the combined string.
+     * @param day The day of the month for the combined value.
+     * @param month The zero-based month for the combined value.
+     * @param year The year for the combined value.
      *
-     * @return The combined string.
+     * @return The combined value at midnight, or {@link Long#MIN_VALUE} if
+     * any component is empty.
+     *
+     * @throws NumberFormatException if a component is not a number.
+     * @throws java.time.DateTimeException if the components are not a valid
+     * date.
      */
-
     public static long combineDate(final String day, final String month, final String year) {
         if (StringUtils.isAnyEmpty(day, month, year)) {
             return Long.MIN_VALUE;
         }
 
-        Calendar cal = getMidnight();
-        cal.set(Calendar.DAY_OF_MONTH, Integer.parseInt(day));
-        cal.set(Calendar.MONTH, Integer.parseInt(month));
-        cal.set(Calendar.YEAR, Integer.parseInt(year));
-        return cal.getTimeInMillis();
+        return midnightOf(LocalDate.of(
+                Integer.parseInt(year),
+                Integer.parseInt(month) + 1,
+                Integer.parseInt(day)));
     }
 
     /**
-     * Strips out the time from any long representation of a date
+     * Strips out the time from any long representation of a date, flooring
+     * it to midnight in the system's default time zone — the same
+     * convention as {@link #getToday()}.
+     *
+     * @param datetime The datetime (epoch milliseconds) to strip.
+     *
+     * @return Midnight on the same local day as the input.
      */
-
     public static long stripTime(final long datetime) {
-    	long strippedDate = datetime / MILLIS_IN_A_DAY;
-    	return strippedDate * MILLIS_IN_A_DAY;
+        return midnightOf(LocalDate.ofInstant(Instant.ofEpochMilli(datetime), ZoneId.systemDefault()));
     }
 
     /**
-     * Return the number of days in the past a specific time is
-	 *
+     * Return the number of days in the past a specific time is.
+     *
      * @param date The time to get the value for.
-	 *
+     *
      * @return The number of days in the past the time is.
      */
-	public static long daysInPast(long date) {
-		return (date - getNow()) / MILLIS_IN_A_DAY;
-	}
+    public static long daysInPast(long date) {
+        return (date - getNow()) / MILLIS_IN_A_DAY;
+    }
+
+    /**
+     * Gets the short English name of a month, e.g. "Jan" for January.
+     *
+     * @param oneBasedMonth The month, 1 (January) to 12 (December).
+     *
+     * @return The three-letter name of the month.
+     *
+     * @throws java.time.DateTimeException if the month is out of range.
+     */
+    public static String getMonthName(final int oneBasedMonth) {
+        return Month.of(oneBasedMonth).getDisplayName(TextStyle.SHORT, Locale.ENGLISH);
+    }
+
+    /**
+     * The epoch milliseconds of midnight on the given local day, in the
+     * system's default time zone.
+     */
+    private static long midnightOf(final LocalDate date) {
+        return date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
+    }
 }
