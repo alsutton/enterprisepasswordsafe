@@ -68,6 +68,7 @@ _UNIT_TESTS = {
     "forward_to_page_servlet_tests": "com.enterprisepasswordsafe.ui.web.servlets.ForwardToPageServletTests",
     "group_access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.GroupAccessControlTests",
     "group_access_control_dao_tests": "com.enterprisepasswordsafe.database.GroupAccessControlDAOTests",
+    "group_access_role_dao_tests": "com.enterprisepasswordsafe.database.GroupAccessRoleDAOTests",
     "hierarchy_manipulator_tests": "com.enterprisepasswordsafe.engine.nodes.HierarchyManipulatorTests",
     "hierarchy_node_dao_tests": "com.enterprisepasswordsafe.database.HierarchyNodeDAOTests",
     "hierarchy_node_access_rule_dao_no_group_rule_tests": "com.enterprisepasswordsafe.database.HierarchyNodeAccessRuleDAONoGroupRuleTests",
