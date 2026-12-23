@@ -96,8 +96,8 @@ to `SupportedDatabase` too — the enum is the registry.
 
 - DAO/schema tests call `TestJDBCConfiguration.forceTestingConfiguration()`
   (usually via `EmbeddedDatabaseTestBase`) to boot an embedded Derby with a
-  fresh schema. They are JUnit 5 but registered individually in `tests.bzl`
-  (`_UNIT_TESTS`) — see the root `AGENTS.md`.
+  fresh schema. They are JUnit 5 and auto-registered from the source tree by
+  `tests.bzl` — see the root `AGENTS.md`.
 - `PasswordDAOTests` is the canonical example of an embedded-database test;
   `SchemaVersionTest` / `PasswordsTableUpgradeTest` cover upgrade behaviour.
 
