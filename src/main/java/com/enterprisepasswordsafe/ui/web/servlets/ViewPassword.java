@@ -80,8 +80,8 @@ public final class ViewPassword extends HttpServlet {
 			logIfRequired(request, user, thisPassword, restrictedAccessRequest);
 			populateRequestAttributesWithData(request, user, thisPassword);
 			request.getRequestDispatcher("/system/view_password.jsp").forward(request, response);
-		} catch (RedirectException e) {
-			request.getRequestDispatcher(e.getDestination()).forward(request, response);
+		} catch (NavigationException e) {
+			ServletUtils.getInstance().handleNavigation(request, response, e);
 	    } catch (SQLException | GeneralSecurityException e) {
             Logger.getAnonymousLogger().log(Level.WARNING, "Problem obtaining password details.", e);
             throw new ServletException("There was a problem obtaining the password details.",e);
@@ -142,7 +142,7 @@ public final class ViewPassword extends HttpServlet {
 
 	private void logIfRequired(HttpServletRequest request, User user, PasswordBase password,
                                RestrictedAccessRequest restrictedAccessRequest)
-            throws SQLException, GeneralSecurityException, IOException, RedirectException {
+            throws SQLException, GeneralSecurityException, IOException {
         boolean logRequired = restrictedAccessEnforcer.ensureReasonSuppliedIfRequired(request, password);
         if (password instanceof Password typedPassword) {
             logRequired = typedPassword.getAuditLevel().shouldTriggerLogging();

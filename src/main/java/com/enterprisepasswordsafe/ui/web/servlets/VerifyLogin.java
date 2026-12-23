@@ -20,8 +20,7 @@ import com.enterprisepasswordsafe.database.*;
 import com.enterprisepasswordsafe.database.exceptions.DatabaseUnavailableException;
 import com.enterprisepasswordsafe.engine.users.UserClassifier;
 import com.enterprisepasswordsafe.ui.web.servletfilter.AuthenticationFilter;
-import com.enterprisepasswordsafe.ui.web.utils.ForwardException;
-import com.enterprisepasswordsafe.ui.web.utils.RedirectException;
+import com.enterprisepasswordsafe.ui.web.utils.NavigationException;
 import com.enterprisepasswordsafe.ui.web.utils.SecurityUtils;
 import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
 
@@ -63,10 +62,8 @@ public final class VerifyLogin extends LoginAuthenticationServlet {
 			storeTimeoutInformation(session);
 			String redirect = response.encodeRedirectURL(request.getContextPath() + NEXT_PAGE_REDIRECT);
 			response.sendRedirect(redirect);
-        } catch (RedirectException e) {
-            response.sendRedirect(request.getContextPath() + e.getDestination());
-        } catch (ForwardException e) {
-            request.getRequestDispatcher(e.getDestination()).forward(request, response);
+        } catch (NavigationException e) {
+            ServletUtils.getInstance().handleNavigation(request, response, e);
 		} catch (DatabaseUnavailableException e) {
 			response.sendRedirect(request.getContextPath()+"/VerifyJDBCConfiguration");
         } catch (SQLException | GeneralSecurityException e) {
@@ -87,14 +84,14 @@ public final class VerifyLogin extends LoginAuthenticationServlet {
 	}
 
 	private User getUser(HttpServletRequest request, final String username)
-            throws RedirectException, SQLException, UnsupportedEncodingException, GeneralSecurityException {
+            throws SQLException, UnsupportedEncodingException, GeneralSecurityException {
         User theUser = UserDAO.getInstance().getByName(username);
         if (theUser == null) {
             TamperproofEventLogDAO.getInstance().create(TamperproofEventLog.LOG_LEVEL_AUTHENTICATION,
                     null, "An attempt was made to log in as a non-existent user ("
                             + username + ") from " + request.getRemoteHost() + ". ",false);
             ServletUtils.getInstance().generateErrorMessage(request, "There was a problem authorising your details");
-            throw new RedirectException("/Login");
+            throw new NavigationException(NavigationException.Action.REDIRECT, "/Login");
         }
 
         if (!theUser.isEnabled()) {
@@ -103,14 +100,14 @@ public final class VerifyLogin extends LoginAuthenticationServlet {
                     theUser, "An attempt was made to log in as a disabled user ("
                             + username + ") from " + request.getRemoteHost() + ". ", false);
             ServletUtils.getInstance().generateErrorMessage(request, "There was a problem authorising your details");
-            throw new RedirectException("/Login");
+            throw new NavigationException(NavigationException.Action.REDIRECT, "/Login");
         }
         return theUser;
     }
 
     private void authenticateUser(HttpServletRequest request, User user, String password)
             throws GeneralSecurityException, UnsupportedEncodingException, SQLException,
-            RedirectException, ForwardException, ServletException, UnknownHostException {
+            ServletException, UnknownHostException {
         try {
             UserDAO.getInstance().authenticateUser(user, password);
         } catch (LoginException e) {
@@ -127,13 +124,12 @@ public final class VerifyLogin extends LoginAuthenticationServlet {
 
     private void handleAuthenticationFailure(HttpServletRequest request, User user, String password,
                                              String failureMessage)
-            throws ForwardException, RedirectException, UnsupportedEncodingException,
-            GeneralSecurityException, SQLException {
+            throws UnsupportedEncodingException, GeneralSecurityException, SQLException {
         if (user.getAuthSource() != null
                 && !user.getAuthSource().equals(AuthenticationSource.DEFAULT_SOURCE.getSourceId())) {
             if (user.checkPassword(password)) {
                 request.setAttribute(SecurityUtils.USER_ID_PARAMETER, user.getId());
-                throw new ForwardException(PASSWORD_SYNC_PAGE);
+                throw new NavigationException(NavigationException.Action.FORWARD, PASSWORD_SYNC_PAGE);
             }
         }
 
@@ -141,11 +137,11 @@ public final class VerifyLogin extends LoginAuthenticationServlet {
                 user, "An attempt to log in as the user " + user.getUserName() + " from " +
                         request.getRemoteHost() + " failed (" + failureMessage + "). ", false);
         ServletUtils.getInstance().generateErrorMessage(request, "There was a problem authorising your details");
-        throw new RedirectException("/Login");
+        throw new NavigationException(NavigationException.Action.REDIRECT, "/Login");
     }
 
     private void checkRemoteAndLocalPasswordsMatch(HttpServletRequest request, User user, String password)
-            throws ForwardException, NoSuchAlgorithmException {
+            throws NoSuchAlgorithmException {
         if (user.getAuthSource() == null
         ||  user.getAuthSource().equals(AuthenticationSource.DEFAULT_SOURCE.getSourceId())) {
             return;
@@ -156,20 +152,20 @@ public final class VerifyLogin extends LoginAuthenticationServlet {
         }
 
         request.setAttribute(SecurityUtils.USER_ID_PARAMETER, user.getId());
-        throw new ForwardException(PASSWORD_SYNC_PAGE);
+        throw new NavigationException(NavigationException.Action.FORWARD, PASSWORD_SYNC_PAGE);
     }
 
     private void handleFailedLogin(HttpServletRequest request, User user)
-            throws GeneralSecurityException, UnsupportedEncodingException, SQLException, RedirectException {
+            throws GeneralSecurityException, UnsupportedEncodingException, SQLException {
         if (!userClassifier.isMasterAdmin(user)) {
             UserDAO.getInstance().increaseFailedLogins(user);
         }
         ServletUtils.getInstance().generateErrorMessage(request, "Your login details are incorrect.");
-        throw new RedirectException("/Login");
+        throw new NavigationException(NavigationException.Action.REDIRECT, "/Login");
     }
 
     private void checkLoginRestrictions(HttpServletRequest request, User user)
-            throws GeneralSecurityException, SQLException, UnknownHostException, ServletException, RedirectException {
+            throws GeneralSecurityException, SQLException, UnknownHostException, ServletException {
         String address = request.getRemoteAddr();
         String userId = user.getId();
         List<UserIPZoneRestriction> restrictions = UserIPZoneRestrictionDAO.getInstance().getApplicable(userId, address);
@@ -183,7 +179,7 @@ public final class VerifyLogin extends LoginAuthenticationServlet {
             String defaultLoginAccess = ConfigurationDAO.getValue(ConfigurationOption.DEFAULT_LOGIN_ACCESS);
             if (defaultLoginAccess.equals(UserIPZoneRestriction.DENY_STRING)) {
                 ServletUtils.getInstance().generateErrorMessage(request, "You can not log in from the system you are using.");
-                throw new RedirectException("/Login");
+                throw new NavigationException(NavigationException.Action.REDIRECT, "/Login");
             }
         }
     }
