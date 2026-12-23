@@ -25,6 +25,8 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.sql.SQLException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 
 public abstract class RawAPIServlet extends HttpServlet {
@@ -39,6 +41,52 @@ public abstract class RawAPIServlet extends HttpServlet {
 		throws IOException {
 		response.sendError(HttpServletResponse.SC_BAD_REQUEST);
 	}
+
+	/**
+	 * The template method shared by every raw API endpoint: authenticate
+	 * the caller from the request parameters, set up the plain text
+	 * response, then hand the request to {@link #handlePost}. Anything
+	 * that goes wrong — unknown user, wrong password, database or crypto
+	 * failure — is logged under this endpoint's own class name (the
+	 * per-endpoint copies used to misattribute failures to other
+	 * endpoints) and answered with a 400.
+	 */
+
+	@Override
+	protected final void doPost(final HttpServletRequest request, HttpServletResponse response)
+		throws IOException {
+		try {
+			User user = getAndAuthenticateUser(request);
+
+			response.setContentType("text/plain");
+			response.setCharacterEncoding("UTF-8");
+
+			handlePost(request, response, user);
+		} catch (Exception ex) {
+			Logger.getLogger(getClass().getName()).log(Level.WARNING,
+					"Error during " + getClass().getSimpleName(), ex);
+			response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+		}
+	}
+
+	/**
+	 * Do the endpoint's actual work, for an already authenticated user.
+	 * The response has already been set up for plain text output; write
+	 * the body through {@code response.getWriter()}.
+	 *
+	 * @param request The servlet request being serviced.
+	 * @param response The servlet response being written.
+	 * @param user The authenticated user making the request.
+	 * @throws IOException If reading the request or writing the response fails.
+	 * @throws SQLException If the database operation fails.
+	 * @throws GeneralSecurityException If authentication, encryption or decryption fails.
+	 */
+
+	protected abstract void handlePost(
+			final HttpServletRequest request,
+			final HttpServletResponse response,
+			final User user)
+			throws IOException, SQLException, GeneralSecurityException;
 
 	/**
 	 * Get the username of the user attempting to use the service.
