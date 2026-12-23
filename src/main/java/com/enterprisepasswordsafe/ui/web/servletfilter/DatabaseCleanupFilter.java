@@ -50,15 +50,30 @@ public final class DatabaseCleanupFilter implements Filter {
     @Override
 	public void doFilter(ServletRequest request, ServletResponse response,
             FilterChain next) throws ServletException, IOException {
+    	// Tracks whether the filtered chain completed normally. If it
+    	// threw, any open transaction holds partial work that must not
+    	// be committed by the cleanup path.
+    	boolean chainCompleted = false;
     	try {
     		next.doFilter(request, response);
+    		chainCompleted = true;
     	} finally {
             if(isPoolInitialised()) {
                 try {
                     Connection currentConnection = BOMFactory.getCurrentConntection();
                     if (currentConnection != null && !currentConnection.isClosed()) {
-                        Logger.getGlobal().log(Level.WARNING, "Reached cleanup filter with open connection.");
-                        BOMFactory.closeCurrent();
+                        if(chainCompleted) {
+                            Logger.getGlobal().log(Level.WARNING, "Reached cleanup filter with open connection.");
+                            BOMFactory.closeCurrent();
+                        } else {
+                            // The request failed part-way through, so the
+                            // open transaction holds partial work: roll it
+                            // back rather than committing it. The failure
+                            // itself keeps propagating to the rest of the
+                            // filter chain (e.g. ErrorCatcherFilter).
+                            Logger.getGlobal().log(Level.WARNING, "Reached cleanup filter with open connection after a failed request; rolling back uncommitted work.");
+                            BOMFactory.rollbackAndCloseCurrent();
+                        }
                     }
                 } catch (SQLException e) {
                     Logger.getGlobal().log(Level.SEVERE, "Problem attempting to check connection", e);

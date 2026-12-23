@@ -16,7 +16,6 @@
 
 package com.enterprisepasswordsafe.engine.utils;
 
-import com.enterprisepasswordsafe.database.Password;
 import com.enterprisepasswordsafe.database.PasswordBase;
 import com.enterprisepasswordsafe.engine.accesscontrol.AccessControl;
 
@@ -24,7 +23,6 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.io.StringWriter;
 import java.security.GeneralSecurityException;
-import java.util.IllegalFormatException;
 import java.util.Map;
 import java.util.Properties;
 
@@ -34,7 +32,13 @@ import java.util.Properties;
  * @author alsutton
  *
  */
-public final class PasswordUtils<T extends PasswordBase> {
+public final class PasswordUtils {
+	/**
+	 * Private constructor to avoid instantiation of this utility class.
+	 */
+
+	private PasswordUtils() { }
+
 	/**
 	 * The property name used to store the username
 	 */
@@ -117,37 +121,6 @@ public final class PasswordUtils<T extends PasswordBase> {
 	 * @throws IOException
 	 * @throws GeneralSecurityException
 	 */
-	public void decrypt(final T password, final AccessControl ac, final byte[] data)
-		throws IOException, GeneralSecurityException {
-		decrypt(password, ac, data, new Properties());
-    }
-
-	/**
-	 * Decrypt the data in a password
-	 *
-	 * @param ac The access control to use.
-	 * @param data The password data
-	 *
-	 * @throws IOException
-	 * @throws GeneralSecurityException
-	 */
-	public Password decrypt(final AccessControl ac, final byte[] data)
-		throws IOException, GeneralSecurityException {
-        Password password = new Password();
-		decrypt(password, ac, data, new Properties());
-		return password;
-	}
-
-	/**
-	 * Decrypt the data in a password
-	 *
-	 * @param password The password to set the values in
-	 * @param ac The access control to use.
-	 * @param data The password data
-	 *
-	 * @throws IOException
-	 * @throws GeneralSecurityException
-	 */
 	public static void decrypt(final PasswordBase password, final AccessControl ac,
                                      final byte[] data, final Properties passwordProperties)
 		throws IOException, GeneralSecurityException {
@@ -165,7 +138,7 @@ public final class PasswordUtils<T extends PasswordBase> {
 			if(expiryProperty != null) {
 				password.setExpiry(Long.parseLong(expiryProperty));
 			}
-		} catch(IllegalFormatException ife) {
+		} catch(NumberFormatException nfe) {
 			// Do nothing, constructor sets the value to the non-expiring default.
 		}
 

@@ -36,7 +36,7 @@ import java.util.Map;
  * Servlet to direct the user to the correct page upon login.
  */
 
-public final class Welcome extends PasswordSafeBaseServlet {
+public final class Welcome extends BaseServlet {
 
     /**
      * The expiring passwords page.
