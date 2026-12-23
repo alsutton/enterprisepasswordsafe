@@ -23,7 +23,7 @@
 package com.enterprisepasswordsafe.ui.web.servletfilter;
 
 import com.enterprisepasswordsafe.ui.web.servlets.BaseServlet;
-import com.enterprisepasswordsafe.ui.web.utils.IDGenerator;
+import com.enterprisepasswordsafe.engine.utils.IDGenerator;
 import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
 
 import javax.servlet.*;

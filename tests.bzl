@@ -76,7 +76,7 @@ _UNIT_TESTS = {
     "ldap_filter_escaping_tests": "com.enterprisepasswordsafe.engine.jaas.LDAPFilterEscapingTests",
     "login_form_test": "com.enterprisepasswordsafe.ui.LoginFormTest",
     "password_dao_tests": "com.enterprisepasswordsafe.database.PasswordDAOTests",
-    "password_generator_tests": "com.enterprisepasswordsafe.ui.web.utils.PasswordGeneratorTests",
+    "password_generator_tests": "com.enterprisepasswordsafe.engine.utils.PasswordGeneratorTests",
     "password_hasher_tests": "com.enterprisepasswordsafe.engine.users.PasswordHasherTests",
     "password_importer_tests": "com.enterprisepasswordsafe.engine.passwords.PasswordImporterTests",
     "password_permission_tests": "com.enterprisepasswordsafe.engine.accesscontrol.PasswordPermissionTests",
