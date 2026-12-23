@@ -14,26 +14,31 @@
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
-package com.enterprisepasswordsafe.ui.web.utils;
+package com.enterprisepasswordsafe.database;
 
-public final class StringUtils {
-    private StringUtils() {
-        super();
-    }
+/**
+ * The order in which a user's own access controls and the groups' access
+ * controls are consulted when resolving the user's access to an item (or a
+ * node).
+ *
+ * <p>
+ * The {@code PERMISSION_PRECEDENCE} configuration option selects between
+ * the two orders. Whichever store takes precedence is consulted first and
+ * wins when it holds an explicit access control; the other store is the
+ * fallback when it does not.
+ * </p>
+ */
+public enum Precedence {
 
+    /**
+     * The user's own access controls are consulted first, then the
+     * groups'.
+     */
+    USER,
 
-    public static boolean isNumber(final String value) {
-        if(value == null) {
-            return false;
-        }
-
-        for(char c : value.toCharArray()) {
-            if(!Character.isDigit(c)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
+    /**
+     * The groups' access controls are consulted first, then the user's
+     * own.
+     */
+    GROUP
 }

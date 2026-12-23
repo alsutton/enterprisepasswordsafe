@@ -16,135 +16,25 @@
 
 package com.enterprisepasswordsafe.database;
 
-import com.enterprisepasswordsafe.engine.accesscontrol.AccessControl;
-
-import java.io.UnsupportedEncodingException;
-import java.security.GeneralSecurityException;
-import java.sql.SQLException;
-
 /**
- * Data access object for the user access control.
+ * Access control resolution with user precedence: the user's own access
+ * controls are consulted first, and the groups' access controls are the
+ * fallback when the user has no explicit access control for the item.
  *
- * @author Compaq_Owner
+ * <p>
+ * The resolution algorithm lives in {@link AccessControlDAO}; this class
+ * only selects the order.
+ * </p>
  */
-
 public final class AccessControlDAOUserPrecedent
 	extends AccessControlDAO {
 
-    /**
-     * Checks to see if a user has explicit access rights, if they don't
-     * check if they have access via a group.
-     *
-     * @param theUser The user to get the access rights for.
-     * @param item The item ID to get the rights for.
-     *
-     * @return The access control for the user to access the item.
-     *
-     * @throws GeneralSecurityException Thrown if there is a problem decrypting
-     *  the access control data.
-     * @throws SQLException Thrown if there is a problem getting the access control
-     *  data from the database.
-     */
-
     @Override
-	public AccessControl getAccessControl(final User theUser, final AccessControledObject item)
-        throws GeneralSecurityException, SQLException {
-        return getAccessControl(theUser, item.getId());
+	protected Precedence getPrecedence() {
+        return Precedence.USER;
     }
 
-    /**
-     * Checks to see if a user has explicit access rights, if they don't
-     * check if they have access via a group.
-     *
-     * @param theUser The user to get the access rights for.
-     * @param itemId The item ID to get the rights for.
-     *
-     * @return The access control for the user to access the item.
-     *
-     * @throws GeneralSecurityException Thrown if there is a problem decrypting
-     *  the access control data.
-     * @throws SQLException Thrown if there is a problem getting the access control
-     *  data from the database.
-     */
-
-    @Override
-	public AccessControl getAccessControl(final User theUser, final String itemId)
-        throws GeneralSecurityException, SQLException {
-        AccessControl ac = UserAccessControlDAO.getInstance().get(theUser, itemId);
-        if  (ac == null) {
-            ac = GroupAccessControlDAO.getInstance().get(theUser, itemId);
-        }
-
-        return ac;
-    }
-
-    /**
-     * Checks to see if a user has explicit access rights, if they don't
-     * check if they have access via a group.
-     *
-     * @param theUser The user to get the access rights for.
-     * @param itemId The item ID to get the rights for.
-     *
-     * @return The access control for the user to access the item.
-     *
-     * @throws GeneralSecurityException Thrown if there is a problem decrypting
-     *  the access control data.
-     * @throws SQLException Thrown if there is a problem getting the access control
-     *  data from the database.
-     */
-
-    @Override
-	public AccessControl getReadAccessControl(final User theUser, final String itemId)
-        throws GeneralSecurityException, SQLException {
-        AccessControl ac = UserAccessControlDAO.getInstance().get(theUser, itemId);
-        if  (ac == null) {
-            ac = GroupAccessControlDAO.getInstance().getReadGac(theUser, itemId);
-        }
-
-        return ac;
-    }
-
-    /**
-     * Checks to see if a user has explicit access rights, if they don't
-     * check if they have access via a group.
-     *
-     * @param theUser The user to get the access rights for.
-     * @param itemId The item ID to get the rights for.
-     *
-     * @return The access control for the user to access the item.
-     *
-     * @throws GeneralSecurityException Thrown if there is a problem decrypting
-     *  the access control data.
-     * @throws SQLException Thrown if there is a problem getting the access control
-     *  data from the database.
-     */
-
-    @Override
-	public AccessControl getAccessControlEvenIfDisabled(final User theUser, final String itemId)
-        throws GeneralSecurityException, SQLException {
-        AccessControl ac = UserAccessControlDAO.getInstance().get(theUser, itemId);
-        if (ac == null) {
-            ac = GroupAccessControlDAO.getInstance().getGacEvenIfDisabled(theUser, itemId);
-        }
-
-        return ac;
-    }
-
-    /**
-     * Delete all the access controls for an item except for the admin group access control.
-     *
-     * @param item The item to delete the GACs and UACs for.
-     *
-     * @throws SQLException Thrown if there is a problem deleting the controls.
-     */
-
-    @Override
-	public void deleteAllForItem(final AccessControledObject item)
-    	throws SQLException {
-    	UserAccessControlDAO.getInstance().deleteAllForItem(item);
-    	GroupAccessControlDAO.getInstance().deleteAllForItem(item);
-    }
-
+    //------------------------
 
     private static final class InstanceHolder {
         static final AccessControlDAOUserPrecedent INSTANCE = new AccessControlDAOUserPrecedent();

@@ -87,11 +87,8 @@ public final class GroupAccessControlTable
 	 */
 
 	@Override
-	public void updateSchema(final long schemaID)
+	protected void applyUpgrades(final long schemaID)
 		throws SQLException {
-		if(schemaID >= SchemaVersion.CURRENT_SCHEMA)
-			return;
-
 		if(schemaID < SchemaVersion.SCHEMA_201112) {
 			createTableIfNotPresent(GROUP_ID_COLUMN);
 			createIfNotPresent(MKEY_COLUMN);
@@ -100,11 +97,19 @@ public final class GroupAccessControlTable
 		}
 	}
 
+	private GroupAccessControlTable() {
+		super();
+	}
+
+	private static final class InstanceHolder {
+		static final GroupAccessControlTable INSTANCE = new GroupAccessControlTable();
+	}
+
 	/**
 	 * Gets an instance of this table schema
 	 */
 
 	protected static GroupAccessControlTable getInstance() {
-		return new GroupAccessControlTable();
+		return InstanceHolder.INSTANCE;
 	}
 }

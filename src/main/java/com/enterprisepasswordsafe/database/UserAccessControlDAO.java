@@ -30,9 +30,11 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -49,6 +51,16 @@ public final class UserAccessControlDAO
             "SELECT " + UAC_FIELDS + "  FROM user_access_control uac WHERE uac.user_id = ? AND uac.item_id = ? "
             + "   AND uac.rkey is not null";
 
+    /**
+     * SQL to get all the access controls a user holds for a set of items in
+     * one go. The IN clause (appended by {@link #getForItems}) keeps this to
+     * one statement per chunk of item IDs rather than one per item.
+     */
+
+    private static final String GET_UACS_FOR_ITEMS_SQL =
+            "SELECT " + UAC_FIELDS + " FROM user_access_control uac WHERE uac.user_id = ? "
+            + "   AND uac.rkey is not null AND uac.item_id IN ";
+
     private static final String GET_ALL_UAC_FOR_USER_SQL =
             "SELECT " + UAC_FIELDS + "  FROM user_access_control uac WHERE uac.user_id = ? ";
 
@@ -60,13 +72,6 @@ public final class UserAccessControlDAO
 
     private static final String DELETE_ALL_FOR_ITEM_SQL =
             "DELETE FROM user_access_control WHERE item_id = ?";
-
-    private static final String GET_UAC_SUMMARIES_UAC_SQL =
-              "SELECT uac.rkey, uac.mkey FROM user_access_control uac "
-            + " WHERE uac.item_id = ? AND uac.user_id = ? AND uac.rkey is not null ";
-
-    private static final String GET_UAC_SUMMARIES_UAR_SQL =
-              "SELECT uar.role  FROM user_access_roles uar WHERE uar.item_id = ? AND uar.actor_id = ?";
 
 	private UserAccessControlDAO( ) {
 		super();
@@ -146,6 +151,50 @@ public final class UserAccessControlDAO
         }
     }
 
+    /**
+     * Get the access controls a user holds for a set of items, in as few
+     * statements as possible: one query per chunk of
+     * {@link AbstractAccessControlDAO#IN_CLAUSE_CHUNK_SIZE} item IDs,
+     * instead of one per item.
+     *
+     * <p>This is the batched equivalent of calling {@link #get(User, String)}
+     * for each item in turn; items the user holds no access control for are
+     * simply absent from the returned map.
+     *
+     * @param user The user to get the access controls for.
+     * @param itemIds The IDs of the items to get the access controls for.
+     *
+     * @return A map of item ID to access control, containing an entry for
+     *  each item the user has read access to.
+     */
+
+    public Map<String, UserAccessControl> getForItems(final User user, final Collection<String> itemIds)
+            throws SQLException, GeneralSecurityException {
+        Map<String, UserAccessControl> accessControls = new HashMap<>();
+        if (user == null || itemIds == null || itemIds.isEmpty()) {
+            return accessControls;
+        }
+
+        for (List<String> chunk : chunkItemIds(itemIds)) {
+            try(PreparedStatement ps = BOMFactory.getCurrentConntection()
+                    .prepareStatement(GET_UACS_FOR_ITEMS_SQL + inClausePlaceholders(chunk.size()))) {
+                ps.setString(1, user.getId());
+                for (int i = 0; i < chunk.size(); i++) {
+                    ps.setString(2 + i, chunk.get(i));
+                }
+
+                try(ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        UserAccessControl uac = buildFromResultSet(rs, user);
+                        accessControls.put(uac.getItemId(), uac);
+                    }
+                }
+            }
+        }
+
+        return accessControls;
+    }
+
     public void delete(UserAccessControl uac)
         throws SQLException {
         try(PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(DELETE_SQL)) {
@@ -193,37 +242,13 @@ public final class UserAccessControlDAO
 
     public Set<AccessSummary> getSummaries(final AccessControledObject item)
             throws SQLException {
-        Set<AccessSummary> summaries = new TreeSet<>();
+        List<SummaryActor> actors = new ArrayList<>();
+        for(User thisUser : UserDAO.getInstance().getAll()) {
+            actors.add(new SummaryActor(thisUser.getId(), thisUser.getUserName()));
+        }
 
-    	try(PreparedStatement uacPS = BOMFactory.getCurrentConntection().prepareStatement(GET_UAC_SUMMARIES_UAC_SQL)) {
-        	try(PreparedStatement uarPS = BOMFactory.getCurrentConntection().prepareStatement(GET_UAC_SUMMARIES_UAR_SQL)) {
-	    		uacPS.setString(1, item.getId());
-	    		uarPS.setString(1, item.getId());
-
-	    		for(User thisUser : UserDAO.getInstance().getAll()) {
-		    		boolean canRead = false;
-		    		boolean canModify = false;
-		    		uacPS.setString(2, thisUser.getId());
-		    		uacPS.setMaxRows(1);
-		    		try(ResultSet rs = uacPS.executeQuery()) {
-		    			if( rs.next() ) {
-		    				rs.getBytes(1);	// Read the read key
-		    				canRead = !rs.wasNull();
-		    				rs.getBytes(2);	// Read the modify key
-		    				canModify = !rs.wasNull();
-		    			}
-		    		}
-
-		    		uarPS.setString(2, thisUser.getId());
-					AbstractAccessControlDAO.Permissions permissions = getPermissions(uarPS);
-	            	AccessSummary gas = new AccessSummary(thisUser.getId(), thisUser.getUserName(),
-	            				canRead, canModify, permissions.canApproveRARequest, permissions.canViewHistory);
-	            	summaries.add(gas);
-		    	}
-
-	    		return summaries;
-        	}
-    	}
+        return getSummaries(item, actors,
+                "user_access_control", "user_id", "user_access_roles");
     }
 
     public void update(final User user, final UserAccessControl uac)

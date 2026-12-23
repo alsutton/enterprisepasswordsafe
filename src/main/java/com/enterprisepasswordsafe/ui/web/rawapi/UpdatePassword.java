@@ -26,40 +26,32 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import java.security.GeneralSecurityException;
+import java.sql.SQLException;
 
 public final class UpdatePassword extends RawAPIServlet {
 
 	@Override
-    protected void doPost(final HttpServletRequest request, HttpServletResponse response)
-    	throws IOException {
-    	try {
-    		User user = super.getAndAuthenticateUser(request);
-    		String passwordId = request.getParameter("id");
-    		AccessControl ac = AccessControlDAO.getInstance().getAccessControl(user, passwordId);
-    		Password password = PasswordDAO.getInstance().getById(passwordId, ac);
+    protected void handlePost(final HttpServletRequest request,
+			HttpServletResponse response, final User user)
+    	throws IOException, SQLException, GeneralSecurityException {
+    	String passwordId = request.getParameter("id");
+    	AccessControl ac = AccessControlDAO.getInstance().getAccessControl(user, passwordId);
+    	Password password = PasswordDAO.getInstance().getById(passwordId, ac);
 
-    		String newPassword = request.getParameter("newPassword");
-    		if( newPassword == null ) {
-    			throw new RuntimeException("The new password was not supplied");
-    		}
-    		password.setPassword(newPassword);
-    		PasswordDAO.getInstance().update(password, user, ac);
-
-    		response.setContentType("text/plain");
-    		response.setCharacterEncoding("UTF-8");
-    		PrintWriter writer = response.getWriter();
-    		writer.println(password.getPassword());
-
-    	} catch( Exception ex ) {
-    		Logger.getAnonymousLogger().log(Level.WARNING, "Error during GetPassword", ex);
-    		response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+    	String newPassword = request.getParameter("newPassword");
+    	if( newPassword == null ) {
+    		throw new RuntimeException("The new password was not supplied");
     	}
+    	password.setPassword(newPassword);
+    	PasswordDAO.getInstance().update(password, user, ac);
+
+    	PrintWriter writer = response.getWriter();
+    	writer.println(password.getPassword());
     }
 
     @Override
 	public String getServletInfo() {
-        return "Raw API Servlet to find a password id from a x@y format";
+        return "Raw API Servlet to update a password by its id.";
     }
 }

@@ -28,32 +28,26 @@ import org.apache.commons.csv.CSVRecord;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import java.security.GeneralSecurityException;
+import java.sql.SQLException;
 
 public final class CreatePassword extends RawAPIServlet {
 
     @Override
-	protected void doPost(final HttpServletRequest request, HttpServletResponse response)
-    	throws IOException {
-    	try {
-    		User user = super.getAndAuthenticateUser(request);
-
-    		String data = request.getParameter("passwordData");
-    		if( data == null ) {
-    			throw new RuntimeException("Data not specified");
-    		}
-
-    		final Group adminGroup = GroupDAO.getInstance().getAdminGroup(user);
-
-			CSVParser parser = CSVParser.parse(data, CSVFormat.RFC4180);
-			for(CSVRecord record : parser) {
-				new PasswordImporter(adminGroup).importPassword(user, HierarchyNode.ROOT_NODE_ID, record);
-			}
-    	} catch( Exception ex ) {
-    		Logger.getAnonymousLogger().log(Level.WARNING, "Error during GetPassword", ex);
-    		response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+	protected void handlePost(final HttpServletRequest request,
+			HttpServletResponse response, final User user)
+    	throws IOException, SQLException, GeneralSecurityException {
+    	String data = request.getParameter("passwordData");
+    	if( data == null ) {
+    		throw new RuntimeException("Data not specified");
     	}
+
+    	final Group adminGroup = GroupDAO.getInstance().getAdminGroup(user);
+
+		CSVParser parser = CSVParser.parse(data, CSVFormat.RFC4180);
+		for(CSVRecord record : parser) {
+			new PasswordImporter(adminGroup).importPassword(user, HierarchyNode.ROOT_NODE_ID, record);
+		}
     }
 
     @Override

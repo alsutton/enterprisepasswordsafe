@@ -118,11 +118,8 @@ public final class ConfigurationTable
 	 */
 
 	@Override
-	public void updateSchema(final long schemaID)
+	protected void applyUpgrades(final long schemaID)
 		throws SQLException {
-		if(schemaID >= SchemaVersion.CURRENT_SCHEMA)
-			return;
-
 		if(schemaID < SchemaVersion.SCHEMA_201112) {
 	    	ConfigurationDAO cDAO = ConfigurationDAO.getInstance();
 	    	for(int i = 0 ; i < OLD_PROPERTY_NAMES.length ; i++) {
@@ -143,11 +140,19 @@ public final class ConfigurationTable
 		}
 	}
 
+	private ConfigurationTable() {
+		super();
+	}
+
+	private static final class InstanceHolder {
+		static final ConfigurationTable INSTANCE = new ConfigurationTable();
+	}
+
 	/**
 	 * Gets an instance of this table schema
 	 */
 
 	protected static ConfigurationTable getInstance() {
-		return new ConfigurationTable();
+		return InstanceHolder.INSTANCE;
 	}
 }

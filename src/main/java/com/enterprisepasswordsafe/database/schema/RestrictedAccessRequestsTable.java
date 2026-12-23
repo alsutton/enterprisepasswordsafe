@@ -89,15 +89,20 @@ public final class RestrictedAccessRequestsTable
 	 */
 
 	@Override
-	public void updateSchema(final long schemaID)
+	protected void applyUpgrades(final long schemaID)
 		throws SQLException {
-		if(schemaID >= SchemaVersion.CURRENT_SCHEMA)
-			return;
-
 		if(schemaID < SchemaVersion.SCHEMA_201112) {
 			createTableIfNotPresent(REQUEST_ID_COLUMN);
 			renameColumn(ITEM_ID_COLUMN);
 		}
+	}
+
+	private RestrictedAccessRequestsTable() {
+		super();
+	}
+
+	private static final class InstanceHolder {
+		static final RestrictedAccessRequestsTable INSTANCE = new RestrictedAccessRequestsTable();
 	}
 
 	/**
@@ -105,6 +110,6 @@ public final class RestrictedAccessRequestsTable
 	 */
 
 	static RestrictedAccessRequestsTable getInstance() {
-		return new RestrictedAccessRequestsTable();
+		return InstanceHolder.INSTANCE;
 	}
 }

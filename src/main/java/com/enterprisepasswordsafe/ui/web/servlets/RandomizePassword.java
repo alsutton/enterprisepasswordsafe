@@ -32,7 +32,7 @@ import com.enterprisepasswordsafe.database.User;
 import com.enterprisepasswordsafe.engine.accesscontrol.AccessControl;
 import com.enterprisepasswordsafe.engine.integration.PasswordChanger;
 import com.enterprisepasswordsafe.ui.web.servlets.utils.AccessControlFetcher;
-import com.enterprisepasswordsafe.ui.web.utils.PasswordGenerator;
+import com.enterprisepasswordsafe.engine.utils.PasswordGenerator;
 import com.enterprisepasswordsafe.ui.web.utils.SecurityUtils;
 import com.enterprisepasswordsafe.ui.web.utils.ServletPaths;
 import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;

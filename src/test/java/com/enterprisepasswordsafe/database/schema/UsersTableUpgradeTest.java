@@ -19,7 +19,6 @@ package com.enterprisepasswordsafe.database.schema;
 import com.enterprisepasswordsafe.database.BOMFactory;
 import com.enterprisepasswordsafe.engine.configuration.TestJDBCConfiguration;
 import com.enterprisepasswordsafe.engine.users.PasswordHasher;
-import com.enterprisepasswordsafe.engine.utils.HexConverter;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -30,6 +29,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.Arrays;
+import java.util.HexFormat;
 
 /**
  * Test cases for upgrading the application_users password storage from the
@@ -63,15 +63,15 @@ public class UsersTableUpgradeTest {
         }
 
         insertLegacyUser(UNSALTED_USER_ID, "Legacy Unsalted User",
-                HexConverter.fromBytes(md5(UNSALTED_PASSWORD.getBytes(StandardCharsets.UTF_8))));
+                HexFormat.of().formatHex(md5(UNSALTED_PASSWORD.getBytes(StandardCharsets.UTF_8))));
         insertLegacyUser(SALTED_USER_ID, "Legacy Salted User",
-                HexConverter.fromBytes(TEST_SALT) + "*"
-                        + HexConverter.fromBytes(md5WithSalt(SALTED_PASSWORD, TEST_SALT)));
+                HexFormat.of().formatHex(TEST_SALT) + "*"
+                        + HexFormat.of().formatHex(md5WithSalt(SALTED_PASSWORD, TEST_SALT)));
 
         // A schema ID of 201112 skips the 201112 steps (already applied in
         // this simulation) and runs the 201212 ones, where the password
         // storage conversion lives.
-        new UsersTable().updateSchema(SchemaVersion.SCHEMA_201112);
+        UsersTable.getInstance().updateSchema(SchemaVersion.SCHEMA_201112);
 
         byte[] unsaltedConverted = queryUserPassBlob(UNSALTED_USER_ID);
         Assertions.assertEquals(1, unsaltedConverted[0]);
