@@ -83,6 +83,7 @@ _UNIT_TESTS = {
     "password_settings_round_trip_tests": "com.enterprisepasswordsafe.database.PasswordSettingsRoundTripTests",
     "passwords_table_upgrade_test": "com.enterprisepasswordsafe.database.schema.PasswordsTableUpgradeTest",
     "schema_version_test": "com.enterprisepasswordsafe.database.schema.SchemaVersionTest",
+    "schema_version_upgrade_test": "com.enterprisepasswordsafe.database.schema.SchemaVersionUpgradeTest",
     "search_servlet_tests": "com.enterprisepasswordsafe.ui.web.servlets.SearchServletTests",
     "servlet_utils_tests": "com.enterprisepasswordsafe.ui.web.utils.ServletUtilsTests",
     "sitemap_tests": "com.enterprisepasswordsafe.database.SitemapTests",
