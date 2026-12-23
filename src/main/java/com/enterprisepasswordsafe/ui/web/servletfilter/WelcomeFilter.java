@@ -32,12 +32,6 @@ import javax.servlet.http.HttpServletRequest;
 
 public final class WelcomeFilter implements Filter {
 	/**
-	 * The complete URL for the welcome page.
-	 */
-
-	private String welcomeUrl = null;
-
-	/**
 	 * The page for the welcome
 	 */
 
@@ -67,10 +61,11 @@ public final class WelcomeFilter implements Filter {
 			FilterChain chain) throws IOException, ServletException {
 		String path = ((HttpServletRequest) request).getServletPath();
 		if (path.endsWith("/")) {
-			if (welcomeUrl == null) {
-				welcomeUrl = path + WELCOME_PAGE;
-			}
-			request.getRequestDispatcher(welcomeUrl).forward(request, response);
+			// The destination is local to this request: a filter is a
+			// singleton, so caching the first trailing-slash path would
+			// send every later trailing-slash request — from any area —
+			// to that same stale page.
+			request.getRequestDispatcher(path + WELCOME_PAGE).forward(request, response);
 		} else {
 			chain.doFilter(request, response);
 		}

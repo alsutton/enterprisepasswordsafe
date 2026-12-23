@@ -23,11 +23,6 @@
 	<display-name>Enterprise Password Safe</display-name>
     <description>The Enterprise Password Safe from Funky Android Ltd.</description>
 
-	<context-param>
-		<param-name>refresh.period</param-name>
-		<param-value>3600</param-value>
-	</context-param>
-
 	<filter>
 		<filter-name>AdminFilter</filter-name>
 		<filter-class>com.enterprisepasswordsafe.ui.web.servletfilter.RoleFilter</filter-class>
