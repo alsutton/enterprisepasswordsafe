@@ -21,6 +21,7 @@ import com.enterprisepasswordsafe.database.schema.IndexSpecification;
 import com.enterprisepasswordsafe.database.vendorspecific.AbstractDAL;
 
 import java.sql.SQLException;
+import java.util.Map;
 
 /**
  * Database Abstraction Layer for Oracle databases
@@ -29,15 +30,24 @@ public class OracleDAL
 	extends AbstractDAL
 {
 	/**
-	 * Constructor to set up translation Map.
+	 * Constructor to set the Oracle-specific flags.
 	 */
 	public OracleDAL()
 	{
 		super();
 
+		setUsesColumnOnAdd(false);
+	}
+
+	/**
+	 * Oracle uses NUMBER for integers and VARCHAR2/RAW types rather than
+	 * the defaults.
+	 */
+
+	@Override
+	protected void customiseTranslationMap( final Map<Integer,String> translationMap ) {
 		translationMap.put( ColumnSpecification.TYPE_LONG, "NUMBER" );
 		translationMap.put( ColumnSpecification.TYPE_INT, "NUMBER" );
-		translationMap.put( ColumnSpecification.TYPE_CHAR, "CHAR" );
 		translationMap.put( ColumnSpecification.TYPE_ID, "VARCHAR2(20)" );
 		translationMap.put( ColumnSpecification.TYPE_SHORT_STRING, "VARCHAR2(255)" );
 		translationMap.put( ColumnSpecification.TYPE_LONG_STRING, "VARCHAR2(3072)" );
@@ -45,8 +55,6 @@ public class OracleDAL
 		translationMap.put( ColumnSpecification.TYPE_MULTI_BLOB, "RAW(2000)" );
 		translationMap.put( ColumnSpecification.TYPE_KEY, "RAW(1024)" );
 		translationMap.put( ColumnSpecification.TYPE_IP_ADDRESS, "VARCHAR2(50)" );
-		
-		setUsesColumnOnAdd(false);
 	}
 	
 	/**

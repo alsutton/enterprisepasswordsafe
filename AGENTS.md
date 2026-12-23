@@ -103,8 +103,9 @@ means: write the class, register it in `web.xml`, and map the URL.
 
 Authentication for the UI is enforced by filters, not by the servlets:
 `AuthenticationFilter` covers `/admin/*`, `/nomenu/*`, `/subadmin/*`,
-`/subadminsupport/*`, `/system/*`, `/support/*`; `AdminFilter` and
-`SubadminFilter` further restrict `/admin/*` and `/subadmin/*`; `DenyFilter`
+`/subadminsupport/*`, `/system/*`, `/support/*`; the parameterised
+`RoleFilter` further restricts `/admin/*` (`user_is_admin`) and
+`/subadmin/*` (`user_is_subadmin`); `DenyFilter`
 blocks direct access to `/includes/*`. The raw API at `/api/*` is **not**
 behind `AuthenticationFilter` — `RawAPIServlet` authenticates each request
 itself (username/password request parameters). Treat `/api/*` endpoints as
@@ -156,7 +157,7 @@ sections of `MODULE.bazel` before blaming the code.
 | `src/main/java/com/enterprisepasswordsafe/database/vendorspecific/` | DAL strategy: `DALInterface`, `DALFactory`, `SupportedDatabase`, per-vendor implementations |
 | `src/main/java/com/enterprisepasswordsafe/engine/` | Domain logic: `accesscontrol/`, `passwords/`, `users/`, `permissions/`, `hierarchy/`, `reports/`, `scripting/`, `jaas/` (login modules), `configuration/`, `logging/`, `integration/`, `nodes/`, `utils/` |
 | `src/main/java/com/enterprisepasswordsafe/engine/Repositories.java` | Singleton suppliers for JDBC configuration and the connection pool; swapped out in tests |
-| `src/main/java/com/enterprisepasswordsafe/ui/web/` | Servlet UI, filters, raw API (legacy `jsptags/` unused); see its own `AGENTS.md` |
+| `src/main/java/com/enterprisepasswordsafe/ui/web/` | Servlet UI, filters, raw API; see its own `AGENTS.md` |
 | `src/main/webapp/` | JSP pages, static resources, `WEB-INF/` (web.xml, SiteMesh, includes); see its own `AGENTS.md` |
 | `src/test/java/` | JUnit 5 tests (`*Tests.java`), auto-registered via `tests.bzl` |
 | `src/test/htmlunit/` | HtmlUnit integration tests, **not** wired into Bazel |

@@ -38,11 +38,32 @@ public abstract class AbstractDAL
 	implements DALInterface
 {
 	/**
-	 * Type translation map, maps the specified type to a database specific
-	 * type.
+	 * The default type translation map, shared by all vendors. Each entry
+	 * is the most widely applicable SQL type for the EPS abstract column
+	 * types; vendors override the entries that genuinely differ for them
+	 * via {@link #customiseTranslationMap(Map)}.
 	 */
 
-	protected final Map<Integer,String> translationMap = new HashMap<>();
+	protected static final Map<Integer,String> DEFAULT_TRANSLATION_MAP = Map.ofEntries(
+		Map.entry( ColumnSpecification.TYPE_LONG, "BIGINT" ),
+		Map.entry( ColumnSpecification.TYPE_INT, "INTEGER" ),
+		Map.entry( ColumnSpecification.TYPE_CHAR, "CHAR" ),
+		Map.entry( ColumnSpecification.TYPE_ID, "VARCHAR(20)" ),
+		Map.entry( ColumnSpecification.TYPE_SHORT_STRING, "VARCHAR(255)" ),
+		Map.entry( ColumnSpecification.TYPE_LONG_STRING, "VARCHAR(3072)" ),
+		Map.entry( ColumnSpecification.TYPE_BLOB, "BLOB" ),
+		Map.entry( ColumnSpecification.TYPE_MULTI_BLOB, "BLOB" ),
+		Map.entry( ColumnSpecification.TYPE_KEY, "BLOB" ),
+		Map.entry( ColumnSpecification.TYPE_IP_ADDRESS, "VARCHAR(50)" )
+	);
+
+	/**
+	 * Type translation map, maps the specified type to a database specific
+	 * type. Initialised from {@link #DEFAULT_TRANSLATION_MAP} and then
+	 * customised by {@link #customiseTranslationMap(Map)}.
+	 */
+
+	protected final Map<Integer,String> translationMap;
 
 	/**
 	 * Whether or not the database expects the word column in the add clause.
@@ -56,10 +77,24 @@ public abstract class AbstractDAL
 
 	protected boolean supportsUnique = true;
 
+	protected AbstractDAL() {
+		translationMap = new HashMap<>( DEFAULT_TRANSLATION_MAP );
+		customiseTranslationMap( translationMap );
+	}
+
 	/**
-	 * The connection to the database
+	 * Hook for vendors to override entries in the type translation map
+	 * for the database types that genuinely differ from the defaults.
+	 * The default implementation does nothing; the map passed in is a
+	 * mutable copy of {@link #DEFAULT_TRANSLATION_MAP} owned by this
+	 * instance, so overriding implementations may freely modify it.
+	 *
+	 * @param translationMap The map to customise.
 	 */
-	protected Connection connection;
+
+	protected void customiseTranslationMap( final Map<Integer,String> translationMap ) {
+		// No customisation by default.
+	}
 
 	@Override
 	public String addCreationURLParameters(final String url) {
@@ -67,18 +102,12 @@ public abstract class AbstractDAL
 	}
 
 	/**
-	 * Set the database connection.
-	 *
-	 * @param theConnection The connection to the database.
-	 */
-
-	@Override
-	public void setConnection( final Connection theConnection ) {
-		connection = theConnection;
-	}
-
-	/**
 	 * Gets the current database connection.
+	 *
+	 * <p>The connection is always resolved from the current
+	 * {@link BOMFactory} instance rather than cached on this DAL, so the
+	 * DAL can never hold on to a connection that has since been closed
+	 * or replaced (e.g. after a pool reconnection).
 	 *
 	 * @return A java.sql.Connection object.
 	 */
@@ -86,11 +115,7 @@ public abstract class AbstractDAL
 	@Override
 	public Connection getConnection()
 		throws SQLException {
-		if(connection == null) {
-			connection = BOMFactory.getCurrentConntection();
-		}
-
-		return connection;
+		return BOMFactory.getCurrentConntection();
 	}
 
 	/**

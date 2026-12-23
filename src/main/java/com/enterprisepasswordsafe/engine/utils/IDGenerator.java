@@ -50,7 +50,7 @@ public final class IDGenerator {
                 idCounter = 0;
         }
 
-        return id.toString();
+        return id;
     }
 
 }

@@ -36,8 +36,7 @@ don't hand-edit both.
 
 ## JSP conventions
 
-- JSTL (`jstl core/fmt`) + SiteMesh decorator tags only; the legacy custom
-  `jsptags` package is unused (no TLDs) — don't wire new ones up casually.
+- JSTL (`jstl core/fmt`) + SiteMesh decorator tags only.
 - Shared fragments live in `WEB-INF/includes/` (`yes_no_select.jsp`,
   `password_with_links.jsp`, …). They are pulled in with
   `<jsp:include page="/WEB-INF/includes/...">` and are **not** rendered standalone —

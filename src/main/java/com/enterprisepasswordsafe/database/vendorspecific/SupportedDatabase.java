@@ -19,26 +19,23 @@ package com.enterprisepasswordsafe.database.vendorspecific;
 import com.enterprisepasswordsafe.database.vendorspecific.implementations.*;
 
 public enum SupportedDatabase {
-    APACHE_DERBY ("Apache Derby", ApacheDerbyDAL.class, false),
-    DB2("DB2", Db2DAL.class, false),
-    HSQLDB("HSQLDB", HsqldbDAL.class, true),
-    MYSQL("MySQL", MysqlDAL.class, false),
-    ORACLE("Oracle", OracleDAL.class, false),
-    POSTGRESQL("PostgreSQL", PostgresqlDAL.class, false),
-    SQLSERVER("SQL Server", SqlserverDAL.class, false),
-    SQLSERVER_2000("SQL Server 2000", SqlserverDAL.class, true),
-    SQLSERVER_2005("SQL Server 2005", SqlserverDAL.class, true),
-    OTHER("Other", GenericDAL.class, false);
+    APACHE_DERBY ("Apache Derby", ApacheDerbyDAL.class),
+    DB2("DB2", Db2DAL.class),
+    HSQLDB("HSQLDB", HsqldbDAL.class),
+    MYSQL("MySQL", MysqlDAL.class),
+    ORACLE("Oracle", OracleDAL.class),
+    POSTGRESQL("PostgreSQL", PostgresqlDAL.class),
+    SQLSERVER("SQL Server", SqlserverDAL.class),
+    SQLSERVER_2000("SQL Server 2000", SqlserverDAL.class),
+    SQLSERVER_2005("SQL Server 2005", SqlserverDAL.class),
+    OTHER("Other", GenericDAL.class);
 
     private final String mType;
     private final Class<? extends DALInterface> mDalClass;
-    private final boolean mIsDeprecated;
 
-    SupportedDatabase(final String type, final Class<? extends DALInterface> dalClass,
-                      final boolean isDeprecated) {
+    SupportedDatabase(final String type, final Class<? extends DALInterface> dalClass) {
         mType = type;
         mDalClass = dalClass;
-        mIsDeprecated = isDeprecated;
     }
 
     public String getType() {
@@ -47,10 +44,6 @@ public enum SupportedDatabase {
 
     public Class<? extends DALInterface> getDALClass() {
         return mDalClass;
-    }
-
-    public boolean isSupportDeprecated() {
-        return mIsDeprecated;
     }
 
 }
