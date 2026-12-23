@@ -37,14 +37,6 @@ public interface DALInterface
 	String addCreationURLParameters(final String url);
 
 	/**
-	 * Set the connection to use.
-	 *
-	 * @param conn The connection to the database.
-	 */
-
-	void setConnection(Connection conn);
-
-	/**
 	 * Get the direct connection to the database.
 	 */
 
