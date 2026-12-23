@@ -25,7 +25,6 @@ import com.enterprisepasswordsafe.engine.utils.KeyUtils;
 import java.io.UnsupportedEncodingException;
 import java.security.GeneralSecurityException;
 import java.security.PrivateKey;
-import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -35,7 +34,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
 
 /**
  * Data access object for GroupAccessControl objects.
@@ -144,23 +142,6 @@ public class GroupAccessControlDAO
     private static final String GET_GAC_FOR_GROUP_SQL =
     		"SELECT "+ GAC_FIELDS + " FROM group_access_control gac "
             + " WHERE gac.group_id = ? AND gac.item_id = ? AND gac.rkey IS NOT NULL ";
-
-    /**
-     * The SQL to get all group access controls for all groups with access to
-     * this password.
-     */
-
-    private static final String GET_GAC_SUMMARIES_GAR_SQL =
-              "SELECT gar.role" + "  FROM group_access_roles gar WHERE gar.item_id = ? AND gar.actor_id = ?";
-
-    /**
-     * The SQL to get all group access controls for all groups with access to
-     * this password.
-     */
-
-    private static final String GET_GAC_SUMMARIES_GAC_SQL =
-              "SELECT gac.rkey, gac.mkey FROM group_access_control gac "
-            +  "WHERE gac.item_id = ? AND gac.group_id = ? AND gac.rkey IS NOT NULL ";
 
 
     /**
@@ -482,37 +463,13 @@ public class GroupAccessControlDAO
 
     public Set<AccessSummary> getSummaries(final AccessControledObject item)
             throws SQLException {
-        Set<AccessSummary> summaries = new TreeSet<>();
+        List<SummaryActor> actors = new ArrayList<>();
+        for(Group thisGroup : GroupDAO.getInstance().getAll()) {
+            actors.add(new SummaryActor(thisGroup.getId(), thisGroup.getGroupName()));
+        }
 
-        Connection conn = BOMFactory.getCurrentConntection();
-    	try(PreparedStatement gacPS = conn.prepareStatement(GET_GAC_SUMMARIES_GAC_SQL)) {
-        	try(PreparedStatement garPS = conn.prepareStatement(GET_GAC_SUMMARIES_GAR_SQL)) {
-	    		gacPS.setString(1, item.getId());
-	    		garPS.setString(1, item.getId());
-
-	    		for(Group thisGroup :  GroupDAO.getInstance().getAll()) {
-		    		boolean canRead = false;
-		    		boolean canModify = false;
-		    		gacPS.setString(2, thisGroup.getId());
-		    		try(ResultSet rs = gacPS.executeQuery()) {
-		    			if( rs.next() ) {
-		    				rs.getString(1);	// Read the read key
-		    				canRead = !rs.wasNull();
-		    				rs.getString(2);	// Read the modify key
-		    				canModify = !rs.wasNull();
-		    			}
-		    		}
-
-		    		garPS.setString(2, thisGroup.getId());
-		    		Permissions permissions = getPermissions(garPS);
-	            	AccessSummary gas = new AccessSummary( thisGroup.getId(), thisGroup.getGroupName(),
-                            canRead, canModify, permissions.canApproveRARequest, permissions.canViewHistory);
-	            	summaries.add(gas);
-		    	}
-
-	    		return summaries;
-        	}
-    	}
+        return getSummaries(item, actors,
+                "group_access_control", "group_id", "group_access_roles");
     }
 
     static GroupAccessControl buildFromResultSet(final ResultSet rs,

@@ -5,7 +5,11 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 public class AbstractAccessControlDAO {
 
@@ -62,24 +66,134 @@ public class AbstractAccessControlDAO {
         return clause.append(')').toString();
     }
 
-    Permissions getPermissions(PreparedStatement preparedStatement)
-            throws SQLException {
-        Permissions permissions = new Permissions();
-        try(ResultSet rs = preparedStatement.executeQuery()) {
-            while( rs.next() ) {
-                String role = rs.getString(1);
-                if( rs.wasNull() ) {
-                    continue;
-                }
+    /**
+     * Build the access summaries for an item across a set of actors, using
+     * one statement per table instead of two statements per actor.
+     *
+     * <p>This is the batched equivalent of a loop over the actors that runs
+     * the access-control and access-roles queries per actor: every actor
+     * with a read access control for the item is fetched in one pass, as is
+     * every actor's roles, and the per-actor results (can read, can modify,
+     * permissions) are mapped back onto the actors here. Actors with no
+     * access control row for the item are reported as neither readable nor
+     * modifiable, exactly as the per-actor queries would.
+     *
+     * @param item The item to get the access summaries for.
+     * @param actors The actors to build summaries for.
+     * @param accessControlTable The access-control table to read from, e.g.
+     *  "user_access_control". A compile-time constant supplied by the
+     *  calling DAO, never user input.
+     * @param accessControlActorColumn The column of the access-control
+     *  table holding the actor id, e.g. "user_id". A compile-time constant
+     *  supplied by the calling DAO, never user input.
+     * @param accessRolesTable The access-roles table to read from, e.g.
+     *  "user_access_roles". A compile-time constant supplied by the calling
+     *  DAO, never user input.
+     *
+     * @return A set of access summaries, one per actor.
+     */
 
-                if( role.equals(AccessRole.APPROVER_ROLE) ) {
-                    permissions.canApproveRARequest = true;
-                } else if (role.equals(AccessRole.HISTORYVIEWER_ROLE)) {
-                    permissions.canViewHistory = true;
+    Set<AccessSummary> getSummaries(final AccessControledObject item,
+            final List<SummaryActor> actors,
+            final String accessControlTable,
+            final String accessControlActorColumn,
+            final String accessRolesTable)
+            throws SQLException {
+        Map<String, Boolean> canModifyByActor =
+                getCanModifyByActor(item.getId(), accessControlTable, accessControlActorColumn);
+        Map<String, Permissions> permissionsByActor =
+                getPermissionsByActor(item.getId(), accessRolesTable);
+
+        Set<AccessSummary> summaries = new TreeSet<>();
+        for (SummaryActor actor : actors) {
+            boolean canRead = canModifyByActor.containsKey(actor.id);
+            boolean canModify = canRead && Boolean.TRUE.equals(canModifyByActor.get(actor.id));
+            Permissions permissions = permissionsByActor.get(actor.id);
+
+            summaries.add(new AccessSummary(actor.id, actor.name,
+                    canRead, canModify,
+                    permissions != null && permissions.canApproveRARequest,
+                    permissions != null && permissions.canViewHistory));
+        }
+
+        return summaries;
+    }
+
+    /**
+     * One statement for the whole access-control table: every actor holding
+     * a read access control for the item, mapped to whether they also hold
+     * a modify key. The rkey-not-null filter matches the per-actor queries
+     * this replaces, so an actor absent from the map has no read access (and
+     * no modify access, however its mkey happens to be set).
+     */
+
+    private Map<String, Boolean> getCanModifyByActor(final String itemId,
+            final String accessControlTable, final String accessControlActorColumn)
+            throws SQLException {
+        Map<String, Boolean> canModifyByActor = new HashMap<>();
+
+        String sql = "SELECT " + accessControlActorColumn + ", rkey, mkey FROM "
+                + accessControlTable + " WHERE item_id = ? AND rkey IS NOT NULL";
+        try(PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(sql)) {
+            ps.setString(1, itemId);
+            try(ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    byte[] modifyKey = rs.getBytes(3);
+                    canModifyByActor.put(rs.getString(1), modifyKey != null);
                 }
             }
         }
-        return permissions;
+
+        return canModifyByActor;
+    }
+
+    /**
+     * One statement for the whole access-roles table: every actor's roles
+     * for the item, accumulated into permissions. Actors with no role rows
+     * are absent from the map (i.e. hold no special permissions).
+     */
+
+    private Map<String, Permissions> getPermissionsByActor(final String itemId,
+            final String accessRolesTable)
+            throws SQLException {
+        Map<String, Permissions> permissionsByActor = new HashMap<>();
+
+        String sql = "SELECT actor_id, role FROM " + accessRolesTable + " WHERE item_id = ?";
+        try(PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(sql)) {
+            ps.setString(1, itemId);
+            try(ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String role = rs.getString(2);
+                    if (rs.wasNull()) {
+                        continue;
+                    }
+
+                    Permissions permissions = permissionsByActor.computeIfAbsent(
+                            rs.getString(1), key -> new Permissions());
+                    if (role.equals(AccessRole.APPROVER_ROLE)) {
+                        permissions.canApproveRARequest = true;
+                    } else if (role.equals(AccessRole.HISTORYVIEWER_ROLE)) {
+                        permissions.canViewHistory = true;
+                    }
+                }
+            }
+        }
+
+        return permissionsByActor;
+    }
+
+    /**
+     * An actor (a user or a group) to build an access summary for.
+     */
+
+    static final class SummaryActor {
+        final String id;
+        final String name;
+
+        SummaryActor(final String id, final String name) {
+            this.id = id;
+            this.name = name;
+        }
     }
 
     static class Permissions {

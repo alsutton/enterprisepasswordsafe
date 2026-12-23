@@ -50,6 +50,7 @@ JUPITER_RUNNER_CLASS = "com.enterprisepasswordsafe.testing.JupiterClassRunner"
 #  - InputWaiterTest (contains no tests)
 _UNIT_TESTS = {
     "abstract_dal_connection_tests": "com.enterprisepasswordsafe.database.vendorspecific.AbstractDALConnectionTests",
+    "access_summaries_tests": "com.enterprisepasswordsafe.database.AccessSummariesTests",
     "abstract_security_entity_tests": "com.enterprisepasswordsafe.database.AbstractSecurityEntityTests",
     "access_control_dao_precedence_tests": "com.enterprisepasswordsafe.database.AccessControlDAOPrecedenceTests",
     "access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.AccessControlTests",
