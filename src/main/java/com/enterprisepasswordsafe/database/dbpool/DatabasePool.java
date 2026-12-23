@@ -17,8 +17,6 @@
 package com.enterprisepasswordsafe.database.dbpool;
 
 import com.enterprisepasswordsafe.database.schema.SchemaVersion;
-import com.enterprisepasswordsafe.database.vendorspecific.DALFactory;
-import com.enterprisepasswordsafe.database.vendorspecific.DALInterface;
 import com.enterprisepasswordsafe.engine.configuration.JDBCConnectionInformation;
 import org.apache.commons.dbcp2.*;
 import org.apache.commons.pool2.ObjectPool;
@@ -103,10 +101,7 @@ public final class DatabasePool implements AutoCloseable {
 
     public void initialiseDatabase() throws SQLException,
             InstantiationException, IllegalAccessException, UnsupportedEncodingException, GeneralSecurityException, NoSuchMethodException, InvocationTargetException {
-        DALInterface databaseAbstractionLayer = DALFactory.getDAL(connectionInformation.getDbType());
-
-        try (Connection conn = getConnection()) {
-            databaseAbstractionLayer.setConnection(conn);
+        try {
             new SchemaVersion().update();
         } catch (SQLException | GeneralSecurityException | UnsupportedEncodingException e) {
             Logger.getAnonymousLogger().log(Level.SEVERE, "Problem during database creation.", e);

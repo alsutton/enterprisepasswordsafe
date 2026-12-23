@@ -113,6 +113,7 @@ public class SchemaVersion {
 			UserIPZones.getInstance(),
 			UsersTable.getInstance());
 
+
 	private final ConfigurationDAO configurationDAO;
 
 	public SchemaVersion() {

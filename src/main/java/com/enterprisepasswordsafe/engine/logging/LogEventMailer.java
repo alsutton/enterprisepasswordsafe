@@ -49,7 +49,7 @@ public class LogEventMailer {
         String smtpEnabled = ConfigurationDAO.getValue(emailProperty.toString(), null);
         if (smtpEnabled == null) {
             smtpEnabled = ConfigurationDAO.getValue(ConfigurationOption.SMTP_ENABLED);
-            if( smtpEnabled.charAt(0) == 'N') {
+            if( smtpEnabled == null || smtpEnabled.charAt(0) == 'N') {
                 return;
             }
         }
@@ -57,8 +57,9 @@ public class LogEventMailer {
         Transport.send(constructMessage(eventLogEntry, item));
     }
 
-    private MimeMessage constructMessage(final TamperproofEventLog eventLogEntry,
-                                         final AccessControledObject item)
+    // Visible for testing.
+    MimeMessage constructMessage(final TamperproofEventLog eventLogEntry,
+                                 final AccessControledObject item)
             throws SQLException, MessagingException {
         Properties props = new Properties();
         props.put("mail.smtp.host", ConfigurationDAO.getValue(ConfigurationOption.SMTP_HOST));
@@ -76,8 +77,11 @@ public class LogEventMailer {
             message.addRecipient(Message.RecipientType.TO, to);
         }
 
-        message.setSubject(logEventParser.getParsedMessage(eventLogEntry.getEvent()));
-        message.setText(logEventParser.getFullMessage(eventLogEntry, item));
+        // Parse the event once: the parsed form is the subject, and the
+        // same expansion is reused inside the body.
+        String parsedEvent = logEventParser.getParsedMessage(eventLogEntry.getEvent());
+        message.setSubject(parsedEvent);
+        message.setText(logEventParser.getFullMessage(eventLogEntry, item, parsedEvent));
 
         return message;
     }
