@@ -38,7 +38,7 @@ public class ActiveDirectoryDomainLoginModuleTests {
         // Port 1 has nothing listening on it, so the LDAP bind fails
         // immediately with a connection refused error.
         Map<String, String> options = Map.of(
-                ActiveDirectoryDomainLoginModule.AD_DOMAIN, "example.com",
+                ActiveDirectoryDomainLoginModule.DOMAIN_PARAMETERNAME, "example.com",
                 ActiveDirectoryDomainLoginModule.DOMAIN_CONTROLLER_PARAMETERNAME, "localhost:1");
 
         ActiveDirectoryDomainLoginModule module = new ActiveDirectoryDomainLoginModule();
