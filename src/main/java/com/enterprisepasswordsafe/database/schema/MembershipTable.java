@@ -17,10 +17,10 @@
 package com.enterprisepasswordsafe.database.schema;
 
 import com.enterprisepasswordsafe.database.BOMFactory;
-import com.enterprisepasswordsafe.engine.utils.HexConverter;
 
 import java.sql.*;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 
 public final class MembershipTable
@@ -124,7 +124,7 @@ public final class MembershipTable
                     if (key.startsWith("refid")) {
                         converted = getKeyById(conn, key.substring(6));
                     } else {
-                        converted = HexConverter.toBytes(key);
+                        converted = HexFormat.of().parseHex(key);
                     }
 
                     updates.add(new UpdatedMembership(userId, groupId, converted));

@@ -124,7 +124,6 @@ public class DatabaseAccessManager {
 			return databaseAbstractionLayer;
 
         databaseAbstractionLayer = DALFactory.getDAL(dbType);
-        databaseAbstractionLayer.setConnection(connection);
         return databaseAbstractionLayer;
 	}
 

@@ -16,37 +16,17 @@
 
 package com.enterprisepasswordsafe.database.vendorspecific.implementations;
 
-import com.enterprisepasswordsafe.database.schema.ColumnSpecification;
 import com.enterprisepasswordsafe.database.vendorspecific.AbstractDAL;
 
 import java.sql.SQLException;
 
 /**
- * Database Abstraction Layer for HSQLDB databases
+ * Database Abstraction Layer for Apache Derby databases
  */
 
 public class ApacheDerbyDAL
 	extends AbstractDAL
 {
-	/**
-	 * Constructor to set up translation Map.
-	 */
-	public ApacheDerbyDAL()
-	{
-		super();
-
-		translationMap.put( ColumnSpecification.TYPE_LONG, "BIGINT" );
-		translationMap.put( ColumnSpecification.TYPE_INT, "INTEGER" );
-		translationMap.put( ColumnSpecification.TYPE_CHAR, "CHAR" );
-		translationMap.put( ColumnSpecification.TYPE_ID, "VARCHAR(20)" );
-		translationMap.put( ColumnSpecification.TYPE_SHORT_STRING, "VARCHAR(255)" );
-		translationMap.put( ColumnSpecification.TYPE_LONG_STRING, "VARCHAR(3072)" );
-		translationMap.put( ColumnSpecification.TYPE_BLOB, "BLOB" );
-		translationMap.put( ColumnSpecification.TYPE_MULTI_BLOB, "BLOB" );
-		translationMap.put( ColumnSpecification.TYPE_KEY, "BLOB" );
-		translationMap.put( ColumnSpecification.TYPE_IP_ADDRESS, "VARCHAR(50)" );
-	}
-
 	@Override
 	public String addCreationURLParameters(final String url) {
 		if(url.contains("create=true")) {
