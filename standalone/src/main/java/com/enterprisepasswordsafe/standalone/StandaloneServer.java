@@ -130,12 +130,12 @@ public final class StandaloneServer {
             Files.createDirectories(derbyHome);
 
             final GenericJDBCConnectionInformation derby =
-                    new GenericJDBCConnectionInformation();
-            derby.dbType = SupportedDatabase.APACHE_DERBY.getType();
-            derby.driver = "org.apache.derby.jdbc.EmbeddedDriver";
-            derby.url = "jdbc:derby:" + derbyHome.toAbsolutePath() + "/pwsafe;create=true";
-            derby.username = "";
-            derby.password = "";
+                    new GenericJDBCConnectionInformation(
+                            SupportedDatabase.APACHE_DERBY.getType(),
+                            "org.apache.derby.jdbc.EmbeddedDriver",
+                            "jdbc:derby:" + derbyHome.toAbsolutePath() + "/pwsafe;create=true",
+                            "",
+                            "");
 
             // Replace the repository so that all application code (filters,
             // servlets and DAOs) sees the same configuration the connection

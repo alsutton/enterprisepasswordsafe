@@ -73,15 +73,6 @@ UI: `ViewRARequests`, `AnalyseRARequest`, `SubmitRAVote`. Restricted-access
 rules are enforced in the engine layer (`engine/permissions/`) — the servlets
 only render and forward votes.
 
-## JSP tag libraries (`jsptags/`)
-
-Legacy custom tags (`TextInputTag`, `IteratedSelectListTag`, `ResultRowTag`,
-…). There are **no TLD files** in the tree and no JSP references the tags —
-JSPs use JSTL core/fmt and SiteMesh only (`grep -r taglib src/main/webapp`).
-Treat `jsptags/` as unmaintained/dead code: don't extend it, and if you need a
-new view-side helper, prefer JSTL or a `<c:...>` construct over resurrecting
-these tags.
-
 ## Misc
 
 - Root-level standalone pages (`login.jsp`, `passwordsync.jsp`) render

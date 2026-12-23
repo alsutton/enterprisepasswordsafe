@@ -14,20 +14,31 @@
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
-package com.enterprisepasswordsafe.database.vendorspecific.implementations;
+package com.enterprisepasswordsafe.database;
 
 /**
- * The SQL Server 2000 DAL
+ * The order in which a user's own access controls and the groups' access
+ * controls are consulted when resolving the user's access to an item (or a
+ * node).
+ *
+ * <p>
+ * The {@code PERMISSION_PRECEDENCE} configuration option selects between
+ * the two orders. Whichever store takes precedence is consulted first and
+ * wins when it holds an explicit access control; the other store is the
+ * fallback when it does not.
+ * </p>
  */
+public enum Precedence {
 
-public class Sqlserver2000DAL extends SqlserverDAL {
+    /**
+     * The user's own access controls are consulted first, then the
+     * groups'.
+     */
+    USER,
 
-	/**
-	 * Pass through constructor.
-	 */
-	
-	public Sqlserver2000DAL() {
-		super();
-	}
-
+    /**
+     * The groups' access controls are consulted first, then the user's
+     * own.
+     */
+    GROUP
 }
