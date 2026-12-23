@@ -21,7 +21,7 @@ import com.enterprisepasswordsafe.database.vendorspecific.implementations.Apache
 import com.enterprisepasswordsafe.database.vendorspecific.implementations.Db2DAL;
 import com.enterprisepasswordsafe.database.vendorspecific.implementations.GenericDAL;
 import com.enterprisepasswordsafe.database.vendorspecific.implementations.HsqldbDAL;
-import com.enterprisepasswordsafe.database.vendorspecific.implementations.JavadbDAL;
+
 import com.enterprisepasswordsafe.database.vendorspecific.implementations.MysqlDAL;
 import com.enterprisepasswordsafe.database.vendorspecific.implementations.OracleDAL;
 import com.enterprisepasswordsafe.database.vendorspecific.implementations.PostgresqlDAL;
@@ -150,18 +150,6 @@ public class TranslationMapTests {
                 ColumnSpecification.TYPE_MULTI_BLOB, "IMAGE",
                 ColumnSpecification.TYPE_KEY, "VARBINARY(1024)"),
                 new SqlserverDAL().translationMap);
-    }
-
-    @Test
-    public void testJavadbMap() {
-        Assertions.assertEquals(defaultMapWith(
-                ColumnSpecification.TYPE_LONG, "INTEGER",
-                ColumnSpecification.TYPE_CHAR, "CHARACTER",
-                ColumnSpecification.TYPE_ID, "CHARACTER VARYING(20)",
-                ColumnSpecification.TYPE_SHORT_STRING, "CHARACTER VARYING(255)",
-                ColumnSpecification.TYPE_LONG_STRING, "CHARACTER VARYING(3072)",
-                ColumnSpecification.TYPE_IP_ADDRESS, "CHARACTER VARYING(50)"),
-                new JavadbDAL().translationMap);
     }
 
     @Test
