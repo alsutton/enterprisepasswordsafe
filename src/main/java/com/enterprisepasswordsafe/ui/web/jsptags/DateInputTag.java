@@ -183,7 +183,7 @@ public class DateInputTag extends TagSupport {
 			}
 			pageContext.getOut().print(i);
 			pageContext.getOut().print("\">");
-			pageContext.getOut().print(DateFormatter.MONTHS[i-1]);
+			pageContext.getOut().print(DateFormatter.getMonthName(i));
 			pageContext.getOut().print("</option>");
 		}
 		pageContext.getOut().print("</select>");		
@@ -214,7 +214,7 @@ public class DateInputTag extends TagSupport {
 				pageContext.getOut().print(" selected");
 			}
 			pageContext.getOut().print(">");
-			pageContext.getOut().print(DateFormatter.MONTHS[i-1]);
+			pageContext.getOut().print(DateFormatter.getMonthName(i));
 			pageContext.getOut().print("</option>");
 		}
 		pageContext.getOut().print("</select>");		

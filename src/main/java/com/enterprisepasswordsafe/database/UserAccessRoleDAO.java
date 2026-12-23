@@ -16,69 +16,25 @@
 
 package com.enterprisepasswordsafe.database;
 
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
+/**
+ * Data access object for the {@code user_access_roles} table. All of the
+ * SQL lives in {@link AbstractAccessRoleDAO}; this class only selects the
+ * table.
+ */
+public final class UserAccessRoleDAO
+		extends AbstractAccessRoleDAO {
 
-public class UserAccessRoleDAO
-		extends AbstractAccessRoleDAO<UserAccessRole> {
-
-	private static final String GET_ALL_SQL =
-			"SELECT actor_id, role FROM user_access_roles WHERE item_id = ? ";
-
-	private static final String GET_SQL =
-			"select role FROM user_access_roles WHERE item_id = ? AND actor_id = ?";
-
-	private static final String INSERT_SQL =
-			"INSERT INTO user_access_roles(item_id, actor_id, role) VALUES (?, ?, ?)";
-
-	private static final String UPDATE_SQL =
-			"UPDATE user_access_roles SET role = ? WHERE actor_id = ? AND item_id = ?";
-
-	private static final String DELETE_SQL =
-			"DELETE FROM user_access_roles WHERE item_id = ? AND actor_id = ? AND role = ?";
-
-	private UserAccessRoleDAO( ) {
-		super(GET_ALL_SQL, GET_SQL, DELETE_SQL);
+	private UserAccessRoleDAO(  ) {
+		super("user_access_roles");
 	}
 
-	public void create(final String itemId, final String actorId, final String role)
-		throws SQLException {
-		UserAccessRole uar = new UserAccessRole(itemId, actorId, role);
-		store(uar);
-    }
-
-	public void store( final UserAccessRole role )
-		throws SQLException {
-		try(PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(INSERT_SQL)) {
-			ps.setString(1, role.getItemId());
-			ps.setString(2, role.getActorId());
-			ps.setString(3, role.getRole());
-			ps.executeUpdate();
-		}
-	}
-
-	public void update( final UserAccessRole role )
-		throws SQLException {
-		try(PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(UPDATE_SQL)) {
-			ps.setString(1, role.getRole());
-			ps.setString(2, role.getActorId());
-			ps.setString(3, role.getItemId());
-			ps.executeUpdate();
-		}
-	}
-
-    @Override
-    UserAccessRole newInstanceForRole(String itemId, String actorId, String role) {
-        return new UserAccessRole(itemId, actorId, role);
-    }
-
-    //------------------------
+	//------------------------
 
     private static final class InstanceHolder {
     	static final UserAccessRoleDAO INSTANCE = new UserAccessRoleDAO();
     }
 
     public static UserAccessRoleDAO getInstance() {
-		return InstanceHolder.INSTANCE;
+    	return InstanceHolder.INSTANCE;
     }
 }

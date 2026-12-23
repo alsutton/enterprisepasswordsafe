@@ -39,7 +39,7 @@ public class GroupAccessRoleDAOTests extends EmbeddedDatabaseTestBase {
         dao.create(itemId, actorTwo, AccessRole.APPROVER_ROLE);
 
         // Update one row's role.
-        dao.update(new GroupAccessRole(itemId, actorOne, AccessRole.REQUESTER_ROLE));
+        dao.update(new AccessRoleAssignment(itemId, actorOne, AccessRole.REQUESTER_ROLE));
 
         // The updated row has the new role...
         Map<String, String> roles = dao.getAllForItem(itemId);

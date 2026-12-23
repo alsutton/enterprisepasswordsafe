@@ -31,6 +31,11 @@ import java.io.IOException;
 
 public final class EditIMScript extends EditIMScriptBase {
 
+    @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return "/admin/IntegrationModuleScripts";
+    }
+
 	@Override
     protected void doGet(final HttpServletRequest request, final HttpServletResponse response)
             throws ServletException, IOException {
@@ -43,11 +48,10 @@ public final class EditIMScript extends EditIMScriptBase {
 
 	    	handleRequest(request, scriptDetails);
     	} catch(Exception ex) {
-    		request.setAttribute("error_page", "/admin/IntegrationModuleScripts");
     		throw new ServletException("The listy of scripts are unavailable at the current time.", ex);
     	}
 
-    	request.getRequestDispatcher("/admin/im_scripts_edit.jsp").forward(request, response);
+    	forwardTo(request, response, "/admin/im_scripts_edit.jsp");
     }
 
     @Override
