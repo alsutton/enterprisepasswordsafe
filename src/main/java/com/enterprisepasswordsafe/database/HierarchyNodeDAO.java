@@ -267,7 +267,7 @@ public final class HierarchyNodeDAO
         }
 
         HierarchyNode node = fetchObjectIfExists(GET_NODE_PARENT_ID_SQL, nodeId);
-        return node == null ? null : node.getNodeId();
+        return node == null ? null : node.getParentId();
     }
 
     /**

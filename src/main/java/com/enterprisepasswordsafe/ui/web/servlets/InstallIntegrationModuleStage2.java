@@ -21,7 +21,6 @@ import com.enterprisepasswordsafe.database.IntegrationModuleDAO;
 import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
 
 import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -30,13 +29,17 @@ import java.io.IOException;
  * Servlet to send the user to the page to list the authentication sources.
  */
 
-public final class InstallIntegrationModuleStage2 extends HttpServlet {
+public final class InstallIntegrationModuleStage2 extends BaseServlet {
+
+    @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return "/admin/im_install_stage1.jsp";
+    }
 
     @Override
 	protected void doPost( final HttpServletRequest request, final HttpServletResponse response )
             throws ServletException, IOException {
 
-    	request.setAttribute("error_page", "/admin/im_install_stage1.jsp");
 
     	String className = request.getParameter("im.name");
     	if( className == null || className.length() == 0 ) {
@@ -61,7 +64,7 @@ public final class InstallIntegrationModuleStage2 extends HttpServlet {
     	}
 
     	ServletUtils.getInstance().generateMessage(request, "The module has been installed.");
-    	request.getRequestDispatcher("/admin/IntegrationModules").forward(request, response);
+    	forwardTo(request, response, "/admin/IntegrationModules");
     }
 
     @Override

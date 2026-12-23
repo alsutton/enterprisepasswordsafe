@@ -24,15 +24,17 @@ maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
 
 maven.install(
     artifacts = [
-        "com.google.errorprone:error_prone_core:2.5.1",
+        # All-in-one JavaMail jar: javax.mail API *and* the com.sun.mail
+        # SMTP/IMAP/POP3 transports, plus META-INF/javamail.default.providers
+        # (the Transport provider registry). No separate com.sun.mail:smtp
+        # artifact is needed (and the 2.x smtp line is jakarta-namespace,
+        # which this javax.mail codebase cannot use).
         "com.sun.mail:javax.mail:1.6.2",
-        "com.sun.mail:smtp:2.0.0",
         "commons-codec:commons-codec:1.15",
         "commons-fileupload:commons-fileupload:1.4",
         "javax.servlet:javax.servlet-api:4.0.1",
         "javax.servlet:jstl:1.2",
         "javax.servlet.jsp:jsp-api:2.2",
-        "net.sourceforge.htmlunit:htmlunit:2.46.0",
         "opensymphony:sitemesh:2.4.2",
         "org.apache.commons:commons-csv:1.8",
         "org.apache.commons:commons-dbcp2:2.8.0",
@@ -45,7 +47,6 @@ maven.install(
         "org.apache.tomcat.embed:tomcat-embed-core:9.0.125",
         "org.apache.tomcat.embed:tomcat-embed-el:9.0.125",
         "org.apache.tomcat.embed:tomcat-embed-jasper:9.0.125",
-        "org.bouncycastle:bctls-jdk15on:1.68",
         "org.immutables:value:2.8.2",
         "org.junit.jupiter:junit-jupiter-api:5.7.0",
         "org.junit.jupiter:junit-jupiter-engine:5.7.0",

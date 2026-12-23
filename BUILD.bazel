@@ -19,7 +19,6 @@ java_library(
         "@maven//:com_google_errorprone_error_prone_annotations",
         "@maven//:com_google_guava_guava",
         "@maven//:com_sun_mail_javax_mail",
-        "@maven//:com_sun_mail_smtp",
         "@maven//:commons_codec_commons_codec",
         "@maven//:commons_fileupload_commons_fileupload",
         "@maven//:javax_servlet_javax_servlet_api",
@@ -27,7 +26,6 @@ java_library(
         "@maven//:org_apache_commons_commons_csv",
         "@maven//:org_apache_commons_commons_dbcp2",
         "@maven//:org_apache_commons_commons_pool2",
-        "@maven//:org_bouncycastle_bctls_jdk15on",
         "@maven//:opensymphony_sitemesh",
         "@maven//:javax_servlet_jstl",
         "@maven//:org_apache_derby_derby",
@@ -72,7 +70,15 @@ java_library(
     ],
 )
 
-eps_jupiter_tests(test_resources = glob(["src/test/resources/**"]))
+# Test targets are discovered from the source tree (see tests.bzl): adding a
+# *Test.java/*Tests.java file under src/test/java registers it automatically.
+eps_jupiter_tests(
+    test_srcs = glob([
+        "src/test/java/**/*Test.java",
+        "src/test/java/**/*Tests.java",
+    ]),
+    test_resources = glob(["src/test/resources/**"]),
+)
 
 # ---------------------------------------------------------------------------
 # Standalone demo server
