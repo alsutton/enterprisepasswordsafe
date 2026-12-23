@@ -20,6 +20,7 @@ import com.enterprisepasswordsafe.database.schema.ColumnSpecification;
 import com.enterprisepasswordsafe.database.vendorspecific.AbstractDAL;
 
 import java.sql.SQLException;
+import java.util.Map;
 
 /**
  * Database Abstraction Layer for MS SQL Server databases
@@ -29,24 +30,27 @@ public class SqlserverDAL
 	extends AbstractDAL
 {
 	/**
-	 * Constructor to set up translation Map.
+	 * Constructor to set the SQL Server-specific flags.
 	 */
 	public SqlserverDAL()
 	{
 		super();
 
-		translationMap.put( ColumnSpecification.TYPE_LONG, "LONG" );
+		setUsesColumnOnAdd(false);
+	}
+
+	/**
+	 * SQL Server uses INT rather than INTEGER and IMAGE for the binary
+	 * types. TYPE_LONG deliberately keeps the default BIGINT mapping —
+	 * SQL Server has no LONG type.
+	 */
+
+	@Override
+	protected void customiseTranslationMap( final Map<Integer,String> translationMap ) {
 		translationMap.put( ColumnSpecification.TYPE_INT, "INT" );
-		translationMap.put( ColumnSpecification.TYPE_CHAR, "CHAR" );
-		translationMap.put( ColumnSpecification.TYPE_ID, "VARCHAR(20)" );
-		translationMap.put( ColumnSpecification.TYPE_SHORT_STRING, "VARCHAR(255)" );
-		translationMap.put( ColumnSpecification.TYPE_LONG_STRING, "VARCHAR(3072)" );
 		translationMap.put( ColumnSpecification.TYPE_BLOB, "IMAGE" );
 		translationMap.put( ColumnSpecification.TYPE_MULTI_BLOB, "IMAGE" );
 		translationMap.put( ColumnSpecification.TYPE_KEY, "VARBINARY(1024)" );
-		translationMap.put( ColumnSpecification.TYPE_IP_ADDRESS, "VARCHAR(50)" );
-		
-		setUsesColumnOnAdd(false);
 	}
 
 	/**
