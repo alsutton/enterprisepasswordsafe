@@ -26,38 +26,34 @@ import com.enterprisepasswordsafe.engine.utils.PasswordGenerator;
 import com.enterprisepasswordsafe.ui.web.utils.SecurityUtils;
 import org.apache.commons.csv.CSVRecord;
 
-import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
 
 public final class ImportUsers extends ImporterServlet {
 
     @Override
 	public String getServletInfo() {
-        return "Imports groups into the database.";
+        return "Imports users into the database.";
     }
 
     @Override
 	public void importEntry(HttpServletRequest request, final User theUser, final String parentNode,
 							CSVRecord record)
-    	throws ServletException {
+    	throws Exception {
     	Group adminGroup = (Group)request.getAttribute("adminGroup");
-    	try {
-    		new UserImporter(UserDAO.getInstance(), new UserPriviledgeTransitioner())
-    			.importData(theUser, adminGroup, PasswordGenerator.getInstance(), record);
-    	} catch(Exception ex) {
-    		throw new ServletException("There was a problem importing the users", ex);
-    	}
+    	new UserImporter(UserDAO.getInstance(), new UserPriviledgeTransitioner())
+    		.importData(theUser, adminGroup, PasswordGenerator.getInstance(), record);
     }
 
     @Override
 	protected void setImportAttributes(final HttpServletRequest request)
-    	throws ServletException {
+    	throws Exception {
     	User thisUser = SecurityUtils.getRemoteUser(request);
-    	try {
-    		Group adminGroup = GroupDAO.getInstance().getAdminGroup(thisUser);
-        	request.setAttribute("adminGroup", adminGroup);
-    	} catch(Exception ex) {
-    		throw new ServletException("There was a problem importing the users", ex);
-    	}
+    	Group adminGroup = GroupDAO.getInstance().getAdminGroup(thisUser);
+    	request.setAttribute("adminGroup", adminGroup);
+    }
+
+    @Override
+	protected String getImportFailureMessage() {
+        return "There was a problem importing the users";
     }
 }

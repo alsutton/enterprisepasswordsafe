@@ -34,12 +34,15 @@ public class HierarchyNodeAccessRuleDAOUserPrecedent
     		return userRule;
 		}
 
+	    // A null result means the user's groups have no rule for this node;
+	    // that must fall through to the configured default rather than
+	    // being treated as a deny (or throwing an NPE).
 	    Boolean allowedViaGroup = isAllowedViaGroup(user, nodeId);
-    	if (allowedViaGroup.equals(Boolean.FALSE)) {
+    	if (Boolean.FALSE.equals(allowedViaGroup)) {
 			return ACCESIBILITY_DENIED;
     	}
 
-		if( allowedViaGroup ) {
+		if( Boolean.TRUE.equals(allowedViaGroup) ) {
 	    	if( recurse ) {
 	    		return getAccessibilityForUser(HierarchyNodeDAO.getInstance().getParentIdById(nodeId), user);
 	    	}

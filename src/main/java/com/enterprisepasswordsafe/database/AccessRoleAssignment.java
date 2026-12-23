@@ -20,31 +20,36 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 
 /**
- * Role for a user and item.
+ * An access role assignment: an actor holds a role on an item. This
+ * replaces the former {@code GroupAccessRole} and {@code UserAccessRole}
+ * classes, which were pure-rename copies of each other; the user/group
+ * distinction is carried by the table the row lives in
+ * ({@code user_access_roles} / {@code group_access_roles}), not by the
+ * entity type.
  */
-public class UserAccessRole extends AccessRole {
+public final class AccessRoleAssignment extends AccessRole {
 
 	/**
 	 * Pass through storage constructor.
-	 * 
+	 *
 	 * @param theItemId The ID of the item involved.
-	 * @param theActorId The ID of the user involved.
+	 * @param theActorId The ID of the actor (user or group) involved.
 	 * @param theRole The role.
 	 */
-	public UserAccessRole(String theItemId, String theActorId,
+	public AccessRoleAssignment(String theItemId, String theActorId,
 			String theRole) {
 		super(theItemId, theActorId, theRole);
 	}
 
 	/**
 	 * Pass through constructor.
-	 * 
+	 *
 	 * @param rs The ResultSet to extract the data from.
 	 * @param startIdx The start index of the role details.
-	 * 
+	 *
 	 * @throws SQLException The exception thrown if there is a problem accessing the database.
 	 */
-	public UserAccessRole(ResultSet rs, int startIdx) throws SQLException {
+	public AccessRoleAssignment(ResultSet rs, int startIdx) throws SQLException {
 		super(rs, startIdx);
 	}
 

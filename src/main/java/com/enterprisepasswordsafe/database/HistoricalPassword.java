@@ -27,14 +27,13 @@ import com.enterprisepasswordsafe.engine.utils.PasswordUtils;
 
 import java.io.IOException;
 import java.security.GeneralSecurityException;
+import java.util.Properties;
 
 /**
  * Object representing a password from the past.
  */
 public final class HistoricalPassword
         extends PasswordBase {
-
-    private static final PasswordUtils<HistoricalPassword> passwordUtils = new PasswordUtils<>();
 
     /**
      * The timestamp field.
@@ -56,7 +55,7 @@ public final class HistoricalPassword
             throws IOException, GeneralSecurityException {
         super(passwordId);
         this.timestamp = timestamp;
-        passwordUtils.decrypt(this, ac, data);
+        PasswordUtils.decrypt(this, ac, data, new Properties());
     }
 
     /**

@@ -18,7 +18,7 @@ package com.enterprisepasswordsafe.engine.utils;
 
 import com.enterprisepasswordsafe.database.PasswordRestriction;
 
-import java.util.Random;
+import java.security.SecureRandom;
 
 /**
  * Utility class to assist in password generation.
@@ -37,10 +37,12 @@ public final class PasswordGenerator {
     private static final int ABSOLUTE_MINIMUM_LENGTH = 8;
 
     /**
-     * The random number generator.
+     * The random number generator. Must be a cryptographically secure
+     * source because the output is used to generate credentials;
+     * java.util.Random is predictable from its state.
      */
 
-    private static final Random RANDOM_NUMBER_GENERATOR = new Random();
+    private static final SecureRandom RANDOM_NUMBER_GENERATOR = new SecureRandom();
 
     /**
      * Private constructor, to avoid instanciation.
@@ -184,12 +186,20 @@ public final class PasswordGenerator {
 				);
         }
 
-        while (passwordCharacters.length() > 0) {
-            int nextCharPosition = RANDOM_NUMBER_GENERATOR
-                    .nextInt(passwordCharacters.length());
-            passwordBuffer.append(passwordCharacters.charAt(nextCharPosition));
-            passwordCharacters.deleteCharAt(nextCharPosition);
+        // Fisher-Yates shuffle, in place: O(n), unlike repeatedly
+        // deleting a random character from the StringBuilder above
+        // (which was O(n^2)).
+        char[] shuffledCharacters = new char[passwordCharacters.length()];
+        for (int i = 0; i < shuffledCharacters.length; i++) {
+            shuffledCharacters[i] = passwordCharacters.charAt(i);
         }
+        for (int i = shuffledCharacters.length - 1; i > 0; i--) {
+            int swapPosition = RANDOM_NUMBER_GENERATOR.nextInt(i + 1);
+            char temp = shuffledCharacters[i];
+            shuffledCharacters[i] = shuffledCharacters[swapPosition];
+            shuffledCharacters[swapPosition] = temp;
+        }
+        passwordBuffer.append(shuffledCharacters);
 
         // Return the final password.
         return passwordBuffer.toString();
@@ -230,10 +240,9 @@ public final class PasswordGenerator {
     public String getRandomPassword() {
         StringBuilder passwordBuffer = new StringBuilder(ABSOLUTE_MINIMUM_LENGTH);
 
-        for (int i = 0; i < ABSOLUTE_MINIMUM_LENGTH; i++) {
-            passwordBuffer.append(PASSWORD_CHARS[RANDOM_NUMBER_GENERATOR
-                    .nextInt(PASSWORD_CHARS.length)]);
-        }
+        // Use the same character-selection helper as the main generation
+        // path rather than a second, separate consumption of the RNG.
+        addCharsToBuffer(passwordBuffer, ABSOLUTE_MINIMUM_LENGTH, new String(PASSWORD_CHARS));
 
         return passwordBuffer.toString();
     }

@@ -19,7 +19,6 @@ package com.enterprisepasswordsafe.database;
 import com.enterprisepasswordsafe.database.derived.AbstractUserSummary;
 import com.enterprisepasswordsafe.engine.jaas.EPSJAASConfiguration;
 import com.enterprisepasswordsafe.engine.jaas.WebLoginCallbackHandler;
-import com.enterprisepasswordsafe.engine.users.UserAccessKeyEncryptionHandler;
 import com.enterprisepasswordsafe.engine.users.UserClassifier;
 import com.enterprisepasswordsafe.engine.users.UserPasswordEncryptionHandler;
 import com.enterprisepasswordsafe.engine.utils.KeyUtils;
@@ -212,17 +211,40 @@ public final class UserDAO extends StoredObjectManipulator<User>
     /**
      * Mark a user as deleted.
      *
+     * <p>The user row is soft-deleted (disabled) and the related rows
+     * (access controls, memberships) are removed as a single
+     * transaction: if any of the statements fails, the whole sequence
+     * is rolled back, so the user is never left half-deleted. This
+     * method manages the transaction boundary itself and restores the
+     * caller's auto-commit state afterwards, so callers do not need
+     * to (and should not) disable auto-commit before calling it.</p>
+     *
      * @param user The user to mark as deleted.
      */
 
     public void delete( final User user )
             throws SQLException {
         String userId = user.getId();
-        for(String statement : DELETE_SQL_STATEMENTS) {
-            try(PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(statement)) {
-                ps.setString(1, userId);
-                ps.executeUpdate();
+
+        boolean committed = false;
+
+        Connection connection = BOMFactory.getCurrentConntection();
+        boolean autoCommit = connection.getAutoCommit();
+        connection.setAutoCommit(false);
+        try {
+            for(String statement : DELETE_SQL_STATEMENTS) {
+                try(PreparedStatement ps = connection.prepareStatement(statement)) {
+                    ps.setString(1, userId);
+                    ps.executeUpdate();
+                }
             }
+            connection.commit();
+            committed = true;
+        } finally {
+            if(!committed) {
+                connection.rollback();
+            }
+            connection.setAutoCommit(autoCommit);
         }
     }
 
@@ -262,11 +284,11 @@ public final class UserDAO extends StoredObjectManipulator<User>
 	    	if( userClassifier.isMasterAdmin(theUser) ) {
 	    		Group adminGroup = GroupDAO.getInstance().getAdminGroup(theUser);
 
-	            KeyGenerator kgen = KeyGenerator.getInstance(User.USER_KEY_ALGORITHM);
-	            kgen.init(User.USER_KEY_SIZE);
+	            KeyGenerator kgen = KeyGenerator.getInstance(AbstractSecurityEntity.ACCESS_KEY_ALGORITHM);
+	            kgen.init(AbstractSecurityEntity.ACCESS_KEY_SIZE);
 	            SecretKey accessKey = kgen.generateKey();
 
-	            Encrypter newEncrypter = new UserAccessKeyEncryptionHandler(accessKey);
+	            Encrypter newEncrypter = new AccessKeyEncryptionHandler(accessKey);
 	            UserAccessControlDAO.getInstance().updateEncryptionOnKeys(theUser, newEncrypter);
 	            MembershipDAO.getInstance().updateEncryptionOnKeys(theUser, newEncrypter);
 

@@ -21,6 +21,9 @@ import org.junit.jupiter.api.Test;
 
 import com.enterprisepasswordsafe.database.PasswordRestriction;
 
+import java.lang.reflect.Field;
+import java.security.SecureRandom;
+
 /**
  * Tests for the password generation logic.
  */
@@ -112,5 +115,31 @@ public class PasswordGeneratorTests {
         Assertions.assertEquals(8, password.length());
         Assertions.assertEquals(password.length(),
                 countMatching(password, UPPER_AND_LOWER_AND_NUMERIC));
+    }
+
+    @Test
+    public void testRandomNumberGeneratorIsCryptographicallySecure() throws Exception {
+        // Regression: password generation used java.util.Random, which is
+        // predictable from its state. Generated credentials must come from
+        // a cryptographically secure source.
+        Field field = PasswordGenerator.class.getDeclaredField("RANDOM_NUMBER_GENERATOR");
+
+        Assertions.assertEquals(SecureRandom.class, field.getType(),
+                "Password generation must use a SecureRandom, not a predictable generator");
+    }
+
+    @Test
+    public void testShufflePreservesExactCharacterCounts() {
+        // With min == max and the requested class counts exactly filling the
+        // length, every character must survive the shuffle: 2 upper, 3 lower
+        // and 2 numeric, in any order.
+        for (int iteration = 0; iteration < 25; iteration++) {
+            String password = generator.generate(2, 3, 2, 0, 7, 7, "", false);
+
+            Assertions.assertEquals(7, password.length());
+            Assertions.assertEquals(2, countMatching(password, PasswordRestriction.UPPER_PASSWORD_CHARS));
+            Assertions.assertEquals(3, countMatching(password, PasswordRestriction.LOWER_PASSWORD_CHARS));
+            Assertions.assertEquals(2, countMatching(password, PasswordRestriction.NUMERIC_PASSWORD_CHARS));
+        }
     }
 }
