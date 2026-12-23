@@ -173,11 +173,11 @@ public abstract class HierarchyNodeAccessRuleDAO {
 		}
 
 	    Boolean allowedViaGroup = isAllowedViaGroup(user, nodeId);
-    	if (allowedViaGroup.equals(Boolean.FALSE)) {
+		if (Boolean.FALSE.equals(allowedViaGroup)) {
 			return ACCESIBILITY_DENIED;
     	}
 
-		if( allowedViaGroup ) {
+		if( Boolean.TRUE.equals(allowedViaGroup) ) {
 	    	if( recurse ) {
 	    		return getAccessibilityForUser(HierarchyNodeDAO.getInstance().getParentIdById(nodeId), user);
 	    	}

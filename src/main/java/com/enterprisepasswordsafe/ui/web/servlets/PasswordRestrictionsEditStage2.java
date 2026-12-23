@@ -21,7 +21,6 @@ import com.enterprisepasswordsafe.database.PasswordRestrictionDAO;
 import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
 
 import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -31,7 +30,7 @@ import java.sql.SQLException;
  * Adds a password restriction to the system
  */
 
-public final class PasswordRestrictionsEditStage2 extends HttpServlet {
+public final class PasswordRestrictionsEditStage2 extends BaseServlet {
 
 	/**
 	 * The parameter holding the id of this restriction.
@@ -64,6 +63,11 @@ public final class PasswordRestrictionsEditStage2 extends HttpServlet {
     private static final String ERROR_PAGE = "/admin/PasswordRestrictionsEditStage1";
 
     @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return ERROR_PAGE;
+    }
+
+    @Override
 	protected void doPost(final HttpServletRequest request, final HttpServletResponse response)
             throws ServletException, IOException {
     	String id = request.getParameter(ID_PARAMETER);
@@ -73,7 +77,6 @@ public final class PasswordRestrictionsEditStage2 extends HttpServlet {
     	try {
     		restriction = prDAO.getById(id);
     	} catch(SQLException ex) {
-    		request.setAttribute("error_page", ERROR_PAGE);
     		throw new ServletException(GENERIC_ERROR_MESSAGE, ex);
     	}
 
@@ -125,12 +128,11 @@ public final class PasswordRestrictionsEditStage2 extends HttpServlet {
     	try {
     		prDAO.update(restriction);
     	} catch(SQLException ex) {
-    		request.setAttribute("error_page", ERROR_PAGE);
     		throw new ServletException(GENERIC_ERROR_MESSAGE, ex);
     	}
 
         ServletUtils.getInstance().generateMessage(request, restriction.getName()+" has been updated.");
-        response.sendRedirect(request.getContextPath()+"/admin/PasswordRestrictions");
+        redirectTo(request, response, "/admin/PasswordRestrictions");
     }
 
     @Override

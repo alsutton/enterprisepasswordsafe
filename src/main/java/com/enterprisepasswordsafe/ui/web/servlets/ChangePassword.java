@@ -44,6 +44,13 @@ public final class ChangePassword extends AbstractPasswordManipulatingServlet {
 	private final UserClassifier userClassifier = new UserClassifier();
 
     @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        final String passwordId = request.getParameter("id");
+        return passwordId == null ? "/system/EditPassword"
+                : "/system/EditPassword?id=" + passwordId;
+    }
+
+    @Override
     protected void doPost(final HttpServletRequest request, final HttpServletResponse response)
             throws IOException, ServletException {
         String csrfToken = request.getParameter("token");
@@ -59,7 +66,6 @@ public final class ChangePassword extends AbstractPasswordManipulatingServlet {
 
             PasswordDAO pDAO = PasswordDAO.getInstance();
 
-			request.setAttribute("error_page", "/system/EditPassword?id=" + passwordId);
 
 			User thisUser = SecurityUtils.getRemoteUser(request);
             Context passwordContext = getPasswordContext(thisUser, passwordId);
@@ -70,14 +76,14 @@ public final class ChangePassword extends AbstractPasswordManipulatingServlet {
 
 			ServletUtils.getInstance().generateMessage(request, "The password was successfully changed.");
 		} catch (RedirectException e) {
-			request.getRequestDispatcher(e.getDestination()).forward(request, response);
+			forwardTo(request, response, e.getDestination());
 			return;
     	} catch (Exception ex) {
     		throw new ServletException("The password could not be updated due to an error.", ex);
     	}
 
         String newOtid = request.getAttribute("nextOtid").toString();
-        response.sendRedirect(request.getContextPath()+"/system/ViewPassword?id="+passwordId+"&otid="+newOtid);
+        redirectTo(request, response, "/system/ViewPassword?id="+passwordId+"&otid="+newOtid);
     }
 
     private void sendChangeNotifications(PasswordDAO pDAO, Password password)

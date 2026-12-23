@@ -22,33 +22,65 @@ import org.junit.jupiter.api.Test;
 import java.sql.SQLException;
 
 /**
- * Test cases for the HierarchyNodeDAO.
+ * Test cases for {@link HierarchyNodeDAO}, covering the parent-id lookup
+ * used by the hierarchy access-rule recursion and by the expiring-password
+ * hierarchy walk.
+ *
+ * <p>
+ * The parent lookup must return the parent's ID, not the node's own ID:
+ * returning the node's own ID sends hierarchy access rule resolution into
+ * infinite recursion and hangs the ultimate-parent walk in
+ * {@code ExpiringAccessiblePasswordsAction}.
+ * </p>
  */
 public class HierarchyNodeDAOTests extends EmbeddedDatabaseTestBase {
 
-    /**
-     * getParentIdById must return the parent's ID, not the node's own ID:
-     * returning the node's own ID sends the hierarchy access rule
-     * resolution into infinite recursion and hangs the ultimate-parent
-     * walk in ExpiringAccessiblePasswordsAction.
-     */
     @Test
     public void testGetParentIdByIdReturnsTheParentNodeId()
             throws SQLException {
-        String runId = Long.toString(System.nanoTime());
+        HierarchyNodeDAO nodeDAO = HierarchyNodeDAO.getInstance();
+        HierarchyNode parent = createNode("Parent", HierarchyNode.ROOT_NODE_ID);
+        HierarchyNode child = createNode("Child", parent.getNodeId());
+
+        Assertions.assertEquals(parent.getNodeId(),
+                nodeDAO.getParentIdById(child.getNodeId()));
+    }
+
+    @Test
+    public void testGetParentIdByIdReturnsTheRootIdForATopLevelNode()
+            throws SQLException {
+        HierarchyNodeDAO nodeDAO = HierarchyNodeDAO.getInstance();
+        HierarchyNode topLevelNode = createNode("Top Level Child",
+                HierarchyNode.ROOT_NODE_ID);
+
+        Assertions.assertEquals(HierarchyNode.ROOT_NODE_ID,
+                nodeDAO.getParentIdById(topLevelNode.getNodeId()));
+    }
+
+    @Test
+    public void testGetParentIdByIdReturnsNullForTheRootNode()
+            throws SQLException {
         HierarchyNodeDAO nodeDAO = HierarchyNodeDAO.getInstance();
 
-        HierarchyNode parent = new HierarchyNode("Parent " + runId,
-                HierarchyNode.ROOT_NODE_ID, HierarchyNode.CONTAINER_NODE);
-        nodeDAO.store(parent);
-
-        HierarchyNode child = new HierarchyNode("Child " + runId,
-                parent.getNodeId(), HierarchyNode.CONTAINER_NODE);
-        nodeDAO.store(child);
-
-        Assertions.assertEquals(parent.getNodeId(), nodeDAO.getParentIdById(child.getNodeId()));
-        Assertions.assertEquals(HierarchyNode.ROOT_NODE_ID, nodeDAO.getParentIdById(parent.getNodeId()));
         Assertions.assertNull(nodeDAO.getParentIdById(HierarchyNode.ROOT_NODE_ID));
+    }
+
+    @Test
+    public void testGetParentIdByIdReturnsNullForAnUnknownNode()
+            throws SQLException {
+        HierarchyNodeDAO nodeDAO = HierarchyNodeDAO.getInstance();
+
         Assertions.assertNull(nodeDAO.getParentIdById("does-not-exist"));
+    }
+
+    //------------------------
+
+    private HierarchyNode createNode(final String namePrefix, final String parentId)
+            throws SQLException {
+        String runId = Long.toString(System.nanoTime());
+        HierarchyNode node = new HierarchyNode(namePrefix + " " + runId,
+                parentId, HierarchyNode.CONTAINER_NODE);
+        HierarchyNodeDAO.getInstance().store(node);
+        return node;
     }
 }
