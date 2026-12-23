@@ -23,21 +23,111 @@ import java.io.UnsupportedEncodingException;
 import java.security.GeneralSecurityException;
 import java.sql.SQLException;
 
+/**
+ * Resolves a user's access to an item from the user access control and
+ * group access control stores.
+ *
+ * <p>
+ * The precedence algorithm — consult the store that takes precedence
+ * first, falling back to the other store when it holds no explicit access
+ * control — lives here, once; subclasses supply only the
+ * {@link Precedence} order they apply.
+ * </p>
+ */
 public abstract class AccessControlDAO {
 
     private final UserClassifier userClassifier = new UserClassifier();
 
-    public abstract AccessControl getAccessControl(final User user, final AccessControledObject item)
-        throws GeneralSecurityException, SQLException, UnsupportedEncodingException;
+    /**
+     * The precedence order this DAO applies: the preferred store is
+     * consulted first, and the other store is the fallback when the
+     * preferred store has no explicit access control for the user.
+     */
+    protected abstract Precedence getPrecedence();
 
-    public abstract AccessControl getAccessControl(final User user, final String itemId)
-        throws GeneralSecurityException, SQLException, UnsupportedEncodingException;
+    public AccessControl getAccessControl(final User user, final AccessControledObject item)
+        throws GeneralSecurityException, SQLException, UnsupportedEncodingException {
+        return getAccessControl(user, item.getId());
+    }
 
-    public abstract AccessControl getReadAccessControl(final User user, final String itemId)
-        throws GeneralSecurityException, SQLException, UnsupportedEncodingException;
+    public AccessControl getAccessControl(final User user, final String itemId)
+        throws GeneralSecurityException, SQLException, UnsupportedEncodingException {
+        return applyPrecedence(user, itemId,
+                (theUser, id) -> UserAccessControlDAO.getInstance().get(theUser, id),
+                (theUser, id) -> GroupAccessControlDAO.getInstance().get(theUser, id));
+    }
 
-    public abstract AccessControl getAccessControlEvenIfDisabled(final User user, final String itemId)
-        throws GeneralSecurityException, SQLException, UnsupportedEncodingException;
+    public AccessControl getReadAccessControl(final User user, final String itemId)
+        throws GeneralSecurityException, SQLException, UnsupportedEncodingException {
+        return applyPrecedence(user, itemId,
+                (theUser, id) -> UserAccessControlDAO.getInstance().get(theUser, id),
+                (theUser, id) -> GroupAccessControlDAO.getInstance().getReadGac(theUser, id));
+    }
+
+    public AccessControl getAccessControlEvenIfDisabled(final User user, final String itemId)
+        throws GeneralSecurityException, SQLException, UnsupportedEncodingException {
+        return applyPrecedence(user, itemId,
+                (theUser, id) -> UserAccessControlDAO.getInstance().get(theUser, id),
+                (theUser, id) -> GroupAccessControlDAO.getInstance().getGacEvenIfDisabled(theUser, id));
+    }
+
+    /**
+     * Delete all the access controls for an item except for the admin group
+     * access control. The preferred store is deleted first.
+     *
+     * @param item The item to delete the GACs and UACs for.
+     *
+     * @throws SQLException Thrown if there is a problem deleting the controls.
+     */
+    public void deleteAllForItem(final AccessControledObject item)
+        throws SQLException {
+        if (getPrecedence() == Precedence.USER) {
+            UserAccessControlDAO.getInstance().deleteAllForItem(item);
+            GroupAccessControlDAO.getInstance().deleteAllForItem(item);
+        } else {
+            GroupAccessControlDAO.getInstance().deleteAllForItem(item);
+            UserAccessControlDAO.getInstance().deleteAllForItem(item);
+        }
+    }
+
+    //------------------------
+
+    /**
+     * The single copy of the precedence decision: look the item up in the
+     * store that takes precedence for this DAO, and fall back to the other
+     * store when the first has no explicit access control for the user.
+     *
+     * @param theUser The user to resolve access for.
+     * @param itemId The item ID to resolve access for.
+     * @param userLookup Looks the item up in the user access control store.
+     * @param groupLookup Looks the item up in the group access control store.
+     *
+     * @return The access control found, or null if neither store holds an
+     *         explicit access control for the user.
+     */
+    private AccessControl applyPrecedence(final User theUser, final String itemId,
+            final AccessControlLookup userLookup, final AccessControlLookup groupLookup)
+            throws GeneralSecurityException, SQLException {
+        boolean userFirst = getPrecedence() == Precedence.USER;
+        AccessControlLookup firstLookup = userFirst ? userLookup : groupLookup;
+        AccessControlLookup secondLookup = userFirst ? groupLookup : userLookup;
+
+        AccessControl ac = firstLookup.lookup(theUser, itemId);
+        if (ac == null) {
+            ac = secondLookup.lookup(theUser, itemId);
+        }
+
+        return ac;
+    }
+
+    /**
+     * Looks up a user's access control to an item in one store.
+     */
+    @FunctionalInterface
+    private interface AccessControlLookup {
+        AccessControl lookup(final User user, final String itemId)
+                throws GeneralSecurityException, SQLException;
+    }
 
     public AccessControl getAccessControlUnlockedIfAdmin(final User user, final String itemId)
             throws SQLException, GeneralSecurityException, UnsupportedEncodingException {
@@ -45,11 +135,6 @@ public abstract class AccessControlDAO {
                 AccessControlDAO.getInstance().getAccessControlEvenIfDisabled(user, itemId) :
                 AccessControlDAO.getInstance().getAccessControl(user, itemId);
     }
-
-    public abstract void deleteAllForItem(final AccessControledObject item)
-    	throws SQLException;
-
-    //------------------------
 
     public static AccessControlDAO getInstance()
         throws SQLException {
