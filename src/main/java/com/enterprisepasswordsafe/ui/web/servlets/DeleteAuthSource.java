@@ -23,21 +23,24 @@ import com.enterprisepasswordsafe.database.ConfigurationOption;
 import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
 
 import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.List;
 
-public final class DeleteAuthSource extends HttpServlet {
+public final class DeleteAuthSource extends BaseServlet {
 
     private static final String NEXT_PAGE = "/admin/AuthSources";
 
     @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return NEXT_PAGE;
+    }
+
+    @Override
     protected void doGet(final HttpServletRequest request, final HttpServletResponse response)
             throws IOException, ServletException {
-    	request.setAttribute("error_page", NEXT_PAGE);
 
         String id = request.getParameter("id");
         try {
@@ -55,7 +58,7 @@ public final class DeleteAuthSource extends HttpServlet {
         } catch( SQLException e ) {
         	throw new ServletException("There was a problem deleting the authentication source.", e);
         }
-        response.sendRedirect(request.getContextPath() + NEXT_PAGE);
+        redirectTo(request, response, NEXT_PAGE);
     }
 
 	private void deleteIfUnused(HttpServletRequest request,  AuthenticationSource source)

@@ -20,7 +20,6 @@ import com.enterprisepasswordsafe.database.PasswordRestrictionDAO;
 import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
 
 import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -31,7 +30,7 @@ import java.sql.SQLException;
  * Adds a password restriction to the system
  */
 
-public final class PasswordRestrictionsAddStage2 extends HttpServlet {
+public final class PasswordRestrictionsAddStage2 extends BaseServlet {
 
 	/**
 	 * The parameter holding the name of this restriction.
@@ -86,9 +85,13 @@ public final class PasswordRestrictionsAddStage2 extends HttpServlet {
     public static final String LIFETIME_PARAMETER = "lifetime";
 
     @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return "/admin/PasswordRestrictionsAddStage1";
+    }
+
+    @Override
 	protected void doPost(final HttpServletRequest request, final HttpServletResponse response)
             throws ServletException, IOException {
-    	request.setAttribute("error_page", "/admin/PasswordRestrictionsAddStage1");
     	int specialCount;
     	try {
     		specialCount =	Integer.parseInt(request.getParameter(SPECIAL_COUNT_PARAMETER));
@@ -151,7 +154,7 @@ public final class PasswordRestrictionsAddStage2 extends HttpServlet {
 
         ServletUtils.getInstance().generateMessage(request, name+" has been created.");
 
-        response.sendRedirect(request.getContextPath()+"/admin/PasswordRestrictions");
+        redirectTo(request, response, "/admin/PasswordRestrictions");
     }
 
     @Override
