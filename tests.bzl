@@ -22,6 +22,7 @@ load("@rules_java//java:defs.bzl", "java_test")
 # Dependencies shared by all unit tests.
 TEST_DEPS = [
     "//:enterprise_password_safe",
+    "@maven//:com_sun_mail_javax_mail",
     "@maven//:javax_servlet_javax_servlet_api",
     "@maven//:org_apache_commons_commons_csv",
     "@maven//:org_junit_jupiter_junit_jupiter_api",
@@ -73,8 +74,10 @@ _UNIT_TESTS = {
     "hierarchy_node_access_rule_dao_precedence_tests": "com.enterprisepasswordsafe.database.HierarchyNodeAccessRuleDAOPrecedenceTests",
     "importer_servlet_tests": "com.enterprisepasswordsafe.ui.web.servlets.ImporterServletTests",
     "ip_zone_tests": "com.enterprisepasswordsafe.database.IPZoneTests",
-    "legacy_hex_storage_upgrade_test": "com.enterprisepasswordsafe.database.schema.LegacyHexStorageUpgradeTest",
     "ldap_filter_escaping_tests": "com.enterprisepasswordsafe.engine.jaas.LDAPFilterEscapingTests",
+    "legacy_hex_storage_upgrade_test": "com.enterprisepasswordsafe.database.schema.LegacyHexStorageUpgradeTest",
+    "log_event_mailer_tests": "com.enterprisepasswordsafe.engine.logging.LogEventMailerTests",
+    "log_event_parser_tests": "com.enterprisepasswordsafe.engine.logging.LogEventParserTests",
     "login_form_test": "com.enterprisepasswordsafe.ui.LoginFormTest",
     "password_dao_tests": "com.enterprisepasswordsafe.database.PasswordDAOTests",
     "password_generator_tests": "com.enterprisepasswordsafe.engine.utils.PasswordGeneratorTests",
