@@ -212,7 +212,11 @@
 
 	<servlet>
 		<servlet-name>CreateGroup</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.CreateGroup</servlet-class>
+		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ForwardToPageServlet</servlet-class>
+		<init-param>
+			<param-name>jsp</param-name>
+			<param-value>/admin/new_group.jsp</param-value>
+		</init-param>
 	</servlet>
 
 	<servlet>
@@ -314,7 +318,11 @@
 	</servlet>
 	<servlet>
 		<servlet-name>ImportGroupFile</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ImportGroupFile</servlet-class>
+		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ForwardToPageServlet</servlet-class>
+		<init-param>
+			<param-name>jsp</param-name>
+			<param-value>/admin/import_groups.jsp</param-value>
+		</init-param>
 	</servlet>
 	<servlet>
 		<servlet-name>ImportGroups</servlet-name>
@@ -322,7 +330,11 @@
 	</servlet>
 	<servlet>
 		<servlet-name>ImportPasswordFile</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ImportPasswordFile</servlet-class>
+		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ForwardToPageServlet</servlet-class>
+		<init-param>
+			<param-name>jsp</param-name>
+			<param-value>/subadmin/import_passwords.jsp</param-value>
+		</init-param>
 	</servlet>
 	<servlet>
 		<servlet-name>ImportPasswords</servlet-name>
@@ -330,7 +342,11 @@
 	</servlet>
 	<servlet>
 		<servlet-name>ImportUserFile</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ImportUserFile</servlet-class>
+		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ForwardToPageServlet</servlet-class>
+		<init-param>
+			<param-name>jsp</param-name>
+			<param-value>/admin/import_users.jsp</param-value>
+		</init-param>
 	</servlet>
 	<servlet>
 		<servlet-name>ImportUsers</servlet-name>
@@ -549,7 +565,11 @@
 	</servlet>
 	<servlet>
 		<servlet-name>PasswordRestrictionsAddStage1</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.PasswordRestrictionsAddStage1</servlet-class>
+		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ForwardToPageServlet</servlet-class>
+		<init-param>
+			<param-name>jsp</param-name>
+			<param-value>/admin/pr_add.jsp</param-value>
+		</init-param>
 	</servlet>
 	<servlet>
 		<servlet-name>PasswordRestrictionsEditStage2</servlet-name>

@@ -83,4 +83,19 @@ public final class BOMFactory {
 
 		currentInstance.close();
 	}
+
+	/**
+	 * Clears the current instance, rolling back any open transaction
+	 * instead of committing it. Used when the request being serviced
+	 * failed, so any uncommitted work is partial.
+	 */
+
+	public static void rollbackAndCloseCurrent() {
+		DatabaseAccessManager currentInstance = localInstance.get();
+		if(currentInstance == null) {
+			return;
+		}
+
+		currentInstance.closeAndRollback();
+	}
 }

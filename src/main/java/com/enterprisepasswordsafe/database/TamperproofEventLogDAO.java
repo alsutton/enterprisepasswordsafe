@@ -33,32 +33,11 @@ import java.util.List;
 public class TamperproofEventLogDAO {
 
     private static final String GET_BY_DATE_RANGE_SQL =
-        	"SELECT evl.dt_l, evl.user_id, evl.item_id, evl.event, evl.stamp_b, usr.user_name, pass.password_data, pass.history_stored"
+            "SELECT evl.dt_l, evl.user_id, evl.item_id, evl.event, evl.stamp_b, usr.user_name, pass.password_data, pass.history_stored"
             + "  FROM event_log evl "
             + "  LEFT OUTER JOIN application_users usr ON evl.user_id = usr.user_id"
             + "  LEFT OUTER JOIN passwords pass        ON evl.item_id = pass.password_id"
-            + " WHERE evl.dt_l >= ? AND evl.dt_l <= ? ORDER BY evl.dt_l ASC";
-
-    private static final String GET_BY_DATE_RANGE_AND_USER_SQL =
-              "SELECT evl.dt_l, evl.user_id, evl.item_id, evl.event, evl.stamp_b, usr.user_name, pass.password_data, pass.history_stored"
-            + "  FROM event_log evl "
-            + "  LEFT OUTER JOIN application_users usr ON evl.user_id = usr.user_id"
-            + "  LEFT OUTER JOIN passwords pass        ON evl.item_id = pass.password_id"
-            + " WHERE evl.dt_l >= ? AND evl.dt_l <= ? AND evl.user_id = ? ORDER BY evl.dt_l ASC";
-
-    private static final String GET_BY_DATE_RANGE_AND_ITEM_SQL =
-    		  "SELECT evl.dt_l, evl.user_id, evl.item_id, evl.event, evl.stamp_b, usr.user_name, pass.password_data, pass.history_stored"
-            + "  FROM event_log evl"
-            + "  LEFT OUTER JOIN application_users usr ON evl.user_id = usr.user_id"
-            + "  LEFT OUTER JOIN passwords pass        ON evl.item_id = pass.password_id"
-            + " WHERE evl.dt_l >= ? AND evl.dt_l <= ? AND evl.item_id = ? ORDER BY evl.datetime ASC";
-
-    private static final String GET_BY_DATE_RANGE_AND_USER_AND_ITEM_SQL =
-		    "SELECT evl.dt_l, evl.user_id, evl.item_id, evl.event, evl.stamp_b, usr.user_name, pass.password_data, pass.history_stored"
-            + "  FROM event_log evl "
-            + "  LEFT OUTER JOIN application_users usr ON evl.user_id = usr.user_id"
-            + "  LEFT OUTER JOIN passwords pass        ON evl.item_id = pass.password_id"
-            + " WHERE evl.dt_l >= ? AND evl.dt_l <= ? AND evl.user_id = ? AND evl.item_id = ? ORDER BY evl.datetime ASC";
+            + " WHERE evl.dt_l >= ? AND evl.dt_l <= ?";
 
     private static final String WRITE_SQL =
               "INSERT INTO event_log(dt_l, item_id, event, user_id, stamp_b) VALUES (?, ?, ?, ?, ?)";
@@ -186,18 +165,27 @@ public class TamperproofEventLogDAO {
         }
     }
 
+    /**
+     * Builds the date-range query, appending the optional user and item
+     * filters in the same order as the bind parameters set in
+     * {@link #getEventsForDateRange(long, long, String, String, User, boolean, boolean)}.
+     *
+     * <p>This used to be four hand-copied constants and they had drifted:
+     * the two variants filtered by item ordered by a non-existent column
+     * ({@code evl.datetime} instead of {@code evl.dt_l}), so every
+     * item-filtered query failed with an SQLException. Building the
+     * statement from a single base query removes that class of bug.
+     */
     private String getSQLStatement(final String userIdLimit, final String itemIdLimit) {
-        String sql;
-        if (userIdLimit != null && itemIdLimit != null) {
-            sql = GET_BY_DATE_RANGE_AND_USER_AND_ITEM_SQL;
-        } else if (userIdLimit != null) {
-            sql = GET_BY_DATE_RANGE_AND_USER_SQL;
-        } else if (itemIdLimit != null) {
-            sql = GET_BY_DATE_RANGE_AND_ITEM_SQL;
-        } else {
-            sql = GET_BY_DATE_RANGE_SQL;
+        StringBuilder sql = new StringBuilder(GET_BY_DATE_RANGE_SQL);
+        if (userIdLimit != null) {
+            sql.append(" AND evl.user_id = ?");
         }
-        return sql;
+        if (itemIdLimit != null) {
+            sql.append(" AND evl.item_id = ?");
+        }
+        sql.append(" ORDER BY evl.dt_l ASC");
+        return sql.toString();
     }
 
     private List<EventsForDay> processResults(final ResultSet rs, User fetchingUser, Group adminGroup,

@@ -67,18 +67,6 @@ public final class ActiveDirectoryNonAnonymousLoginModule
 
     public static final String DOMAIN_USER_PASS_PARAMETERNAME = "ad.userpass";
 
-    /**
-     * The parameter name in the options for the LDAP provider base.
-     */
-
-    public static final String DOMAIN_CONTROLLER_PARAMETERNAME = "ad.domaincontroller";
-
-    /**
-     * The parameter name in the options for the search base.
-     */
-
-    public static final String DOMAIN_PARAMETERNAME = "ad.domain";
-
     @Override
 	public boolean login() throws LoginException {
         loginOK = false;
@@ -158,20 +146,11 @@ public final class ActiveDirectoryNonAnonymousLoginModule
         }
 
         userLDAPBase.append(userRelativePath);
-        userLDAPBase.append(',');
-        constructLDAPBase(userLDAPBase);
-    }
-
-    private void constructLDAPBase(StringBuilder ldapBase) {
-        StringTokenizer tokenizer =
-            new StringTokenizer((String) options.get(DOMAIN_PARAMETERNAME), ".");
-        while (tokenizer.hasMoreTokens()) {
-        	ldapBase.append("DC=");
-        	ldapBase.append(tokenizer.nextToken());
-        	ldapBase.append(",");
+        String domainBase = buildDomainBase(DOMAIN_PARAMETERNAME);
+        if (!domainBase.isEmpty()) {
+            userLDAPBase.append(',');
+            userLDAPBase.append(domainBase);
         }
-        // Remove the last comma.
-        ldapBase.delete(ldapBase.length() - 1, ldapBase.length());
     }
 
     private List<String> getCandidateUserCNs(String providerUrl, UserDetails userDetails)
@@ -186,7 +165,7 @@ public final class ActiveDirectoryNonAnonymousLoginModule
             searchControls.setReturningAttributes(NEEDED_ATTRIBUTES);
             searchControls.setSearchScope(SearchControls.SUBTREE_SCOPE);
 
-            String searchFilter = "(&(objectClass=user)(sAMAccountName=" + userDetails.username + "))";
+            String searchFilter = "(&(objectClass=user)(sAMAccountName=" + escapeLdapFilterValue(userDetails.username) + "))";
             NamingEnumeration<SearchResult> matches = context.search(constructLDAPSearchBase(), searchFilter, searchControls);
             while (matches.hasMore() && !loginOK) {
                 SearchResult thisResult = matches.next();
@@ -203,26 +182,20 @@ public final class ActiveDirectoryNonAnonymousLoginModule
 	public Set<AuthenticationSourceConfigurationOption> getConfigurationOptions() {
     	Set<AuthenticationSourceConfigurationOption> newConfigurationOptions = new TreeSet<>();
 
-    	newConfigurationOptions.add(
-    			new AuthenticationSourceConfigurationOption(1, "Domain Controller Server Name",
-    					"ad.domaincontroller", AuthenticationSourceConfigurationOption.TEXT_INPUT_BOX,
-    					null, "pdc01"));
+    	addDomainControllerOption(newConfigurationOptions);
     	newConfigurationOptions.add(
     			new AuthenticationSourceConfigurationOption(
     					2, "Location of users branch relative\nto the domain",
-    					"ad.useroulocation", AuthenticationSourceConfigurationOption.TEXT_INPUT_BOX,
+    					USERS_OU_LOCATION, AuthenticationSourceConfigurationOption.TEXT_INPUT_BOX,
     					null, "cn=Users"));
-    	newConfigurationOptions.add(
-    			new AuthenticationSourceConfigurationOption( 3, "Domain to authenticate",
-    					"ad.domain", AuthenticationSourceConfigurationOption.TEXT_INPUT_BOX,
-    					null, "mydomain.mycompany.com"));
+    	addDomainOption(newConfigurationOptions);
     	newConfigurationOptions.add(
     			new AuthenticationSourceConfigurationOption(4, "Name or LDAP FQDN of user to connect as",
-    					"ad.user", AuthenticationSourceConfigurationOption.TEXT_INPUT_BOX,
+    					DOMAIN_USER_PARAMETERNAME, AuthenticationSourceConfigurationOption.TEXT_INPUT_BOX,
     					null, "EPS User"));
     	newConfigurationOptions.add(
     			new AuthenticationSourceConfigurationOption( 5, "Password to connect with",
-    					"ad.userpass", AuthenticationSourceConfigurationOption.PASSWORD_INPUT_BOX,
+    					DOMAIN_USER_PASS_PARAMETERNAME, AuthenticationSourceConfigurationOption.PASSWORD_INPUT_BOX,
     					null, "null"));
         addSSLOption(newConfigurationOptions);
     	return newConfigurationOptions;
@@ -230,7 +203,6 @@ public final class ActiveDirectoryNonAnonymousLoginModule
 
 	@Override
 	public String getConfigurationNotes() {
-		return """
-				Warning: Connecting over SSL may not work if your Active Directory Server is using an SSL Certificate from a certificate authority which is not known by your Java Virtual Machine.""";
+		return LDAPS_WARNING;
 	}
 }

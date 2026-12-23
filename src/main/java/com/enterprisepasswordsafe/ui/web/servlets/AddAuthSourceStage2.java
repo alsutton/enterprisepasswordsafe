@@ -29,12 +29,17 @@ import java.io.IOException;
  * Servlet to list the authentication sources.
  */
 
-public final class AddAuthSourceStage2 extends HttpServlet {
+public final class AddAuthSourceStage2 extends BaseServlet {
 
     /**
 	 *
 	 */
 	private static final long serialVersionUID = 5163634891845316398L;
+
+    @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return "/admin/AuthSources";
+    }
 
     /**
      * @see HttpServlet#doGet(javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
@@ -42,7 +47,6 @@ public final class AddAuthSourceStage2 extends HttpServlet {
     @Override
     protected void doGet(final HttpServletRequest request, final HttpServletResponse response)
             throws IOException, ServletException {
-    	request.setAttribute("error_page", "/admin/AuthSources");
 
     	String type = request.getParameter("type");
     	request.setAttribute("type", type);
@@ -76,7 +80,7 @@ public final class AddAuthSourceStage2 extends HttpServlet {
     	request.setAttribute("parameters", module.getConfigurationOptions());
     	request.setAttribute("notes", module.getConfigurationNotes());
 
-        request.getRequestDispatcher("/admin/add_authsource_configure.jsp").forward(request, response);
+        forwardTo(request, response, "/admin/add_authsource_configure.jsp");
     }
 
     /**
