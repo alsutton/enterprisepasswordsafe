@@ -18,7 +18,7 @@ package com.enterprisepasswordsafe.ui.web.servlets;
 
 import com.enterprisepasswordsafe.database.PasswordRestriction;
 import com.enterprisepasswordsafe.database.PasswordRestrictionDAO;
-import com.enterprisepasswordsafe.ui.web.utils.PasswordGenerator;
+import com.enterprisepasswordsafe.engine.utils.PasswordGenerator;
 
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;

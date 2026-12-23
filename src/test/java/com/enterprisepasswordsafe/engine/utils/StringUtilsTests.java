@@ -53,4 +53,34 @@ public class StringUtilsTests {
     @Test
     public void testIsAnyEmptyIdentifiesNoneCorrectly() {
         Assertions.assertFalse(StringUtils.isAnyEmpty("1", "2", "3"));
+    }
+
+    @Test
+    public void testIsNumberIdentifiesDigits() {
+        Assertions.assertTrue(StringUtils.isNumber("0"));
+        Assertions.assertTrue(StringUtils.isNumber("12345"));
+    }
+
+    @Test
+    public void testIsNumberRejectsNonDigits() {
+        Assertions.assertFalse(StringUtils.isNumber("12a"));
+        Assertions.assertFalse(StringUtils.isNumber("a12"));
+        Assertions.assertFalse(StringUtils.isNumber("-1"));
+        Assertions.assertFalse(StringUtils.isNumber("1.5"));
+        Assertions.assertFalse(StringUtils.isNumber(" 1"));
+        Assertions.assertFalse(StringUtils.isNumber("1 "));
+    }
+
+    @Test
+    public void testIsNumberRejectsNull() {
+        Assertions.assertFalse(StringUtils.isNumber(null));
+    }
+
+    @Test
+    public void testIsNumberTreatsEmptyStringAsNumeric() {
+        // Legacy behaviour: the empty string contains no non-digit
+        // characters, so it is reported as numeric. Pinned so the
+        // consolidation from the web-layer copy is provably behaviour-
+        // preserving.
+        Assertions.assertTrue(StringUtils.isNumber(""));
     }}
