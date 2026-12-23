@@ -12,6 +12,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public abstract class PasswordStoreManipulator
     extends StoredObjectManipulator<Password> {
@@ -106,10 +107,21 @@ public abstract class PasswordStoreManipulator
             return results;
         }
 
-        AccessControlDAO accessControlDAO = AccessControlDAO.getInstance();
+        // Batch-fetch the access controls for the whole result set up front:
+        // one statement per chunk of item IDs per access-control source,
+        // instead of one (or several) per password. Passwords the user has
+        // no access to are never decrypted — they are dropped instead.
+        List<String> itemIds = new ArrayList<>(results.size());
+        for (Password result : results) {
+            itemIds.add(result.getId());
+        }
+
+        Map<String, AccessControl> accessControls =
+                AccessControlDAO.getInstance().getAccessControls(accessingUser, itemIds);
+
         List<Password> removeList = new ArrayList<>();
         for (Password result : results) {
-            AccessControl accessControl = accessControlDAO.getAccessControl(accessingUser, result);
+            AccessControl accessControl = accessControls.get(result.getId());
             if (accessControl == null) {
                 removeList.add(result);
             } else {

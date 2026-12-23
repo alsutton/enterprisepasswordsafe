@@ -82,14 +82,19 @@ public final class UserIPZones
 	 */
 
 	@Override
-	public void updateSchema(final long schemaID)
+	protected void applyUpgrades(final long schemaID)
 		throws SQLException {
-		if(schemaID >= SchemaVersion.CURRENT_SCHEMA)
-			return;
-
 		if(schemaID < SchemaVersion.SCHEMA_201112) {
 			createTableIfNotPresent(ID_COLUMN);
 		}
+	}
+
+	private UserIPZones() {
+		super();
+	}
+
+	private static final class InstanceHolder {
+		static final UserIPZones INSTANCE = new UserIPZones();
 	}
 
 	/**
@@ -97,6 +102,6 @@ public final class UserIPZones
 	 */
 
 	protected static UserIPZones getInstance() {
-		return new UserIPZones();
+		return InstanceHolder.INSTANCE;
 	}
 }

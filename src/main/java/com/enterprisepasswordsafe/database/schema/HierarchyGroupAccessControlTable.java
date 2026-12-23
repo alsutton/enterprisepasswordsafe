@@ -84,11 +84,19 @@ public final class HierarchyGroupAccessControlTable
 	 */
 
 	@Override
-	public void updateSchema(final long schemaID)
+	protected void applyUpgrades(final long schemaID)
 		throws SQLException {
 		if(schemaID < SchemaVersion.SCHEMA_201112) {
 			createTableIfNotPresent(NODE_ID_COLUMN);
 		}
+	}
+
+	private HierarchyGroupAccessControlTable() {
+		super();
+	}
+
+	private static final class InstanceHolder {
+		static final HierarchyGroupAccessControlTable INSTANCE = new HierarchyGroupAccessControlTable();
 	}
 
 	/**
@@ -96,6 +104,6 @@ public final class HierarchyGroupAccessControlTable
 	 */
 
 	static HierarchyGroupAccessControlTable getInstance() {
-		return new HierarchyGroupAccessControlTable();
+		return InstanceHolder.INSTANCE;
 	}
 }

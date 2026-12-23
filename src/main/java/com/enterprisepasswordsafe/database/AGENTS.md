@@ -46,19 +46,30 @@ Conventions to keep:
 
 - `getAllColumns()` / `getAllIndexes()` describe the **current** layout;
   `create()` builds a fresh database.
-- `updateSchema(long schemaID)` applies incremental upgrades guarded by
-  `if (schemaID < SchemaVersion.SCHEMA_YYYYMM) { ... }` blocks, and returns
-  early when `schemaID >= SchemaVersion.CURRENT_SCHEMA`.
+- `updateSchema(long schemaID)` is a **final template method** on
+  `AbstractTable`: it returns early when `schemaID >=
+  SchemaVersion.CURRENT_SCHEMA`, then calls the abstract
+  `applyUpgrades(schemaID)`. Implement `applyUpgrades` (not `updateSchema`)
+  in each table, with incremental steps guarded by
+  `if (schemaID < SchemaVersion.SCHEMA_YYYYMM) { ... }` blocks — do not add
+  your own `CURRENT_SCHEMA` early-return.
+- Tables are singletons like the DAOs: a private constructor plus a
+  `private static final class InstanceHolder { static final XxxTable
+  INSTANCE = ...; }`, exposed through `getInstance()`. Don't allocate new
+  instances.
+- `SchemaVersion.TABLES` is the single registry of every table, iterated by
+  both `create()` and `update()` (and the schema tests). A new table must be
+  added there, never to hand-written per-operation lists.
 - Primary keys/constraints are expressed through `TableSpecification` /
   `ColumnSpecification` / `IndexSpecification`, which the DAL renders as DDL —
   prefer extending those over emitting raw SQL.
 - Table name comes from `getTableName()`; many tables embed it in the class
   javadoc — keep it in sync.
-- Adding a new table: create the `*Table.java`, register it in
-  `SchemaVersion.create()` / `update()` (add to the `*Table.getInstance().updateSchema(...)`
-  block), and add matching upgrade handling if it predates the current schema.
+- Adding a new table: create the `*Table.java` (singleton, implementing
+  `applyUpgrades`), register it in the `SchemaVersion.TABLES` registry, and
+  add matching upgrade handling if it predates the current schema.
 - Bumping `CURRENT_SCHEMA`: add a `SCHEMA_YYYYMM` constant, set it as
-  `CURRENT_SCHEMA`, make every table's `updateSchema` handle the delta, and add
+  `CURRENT_SCHEMA`, make every table's `applyUpgrades` handle the delta, and add
   an upgrade test modelled on
   `src/test/java/com/enterprisepasswordsafe/database/schema/PasswordsTableUpgradeTest.java`
   registered in `tests.bzl`.

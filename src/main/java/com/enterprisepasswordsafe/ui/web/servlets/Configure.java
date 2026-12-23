@@ -22,7 +22,7 @@ import com.enterprisepasswordsafe.database.ConfigurationDAO;
 import com.enterprisepasswordsafe.database.ConfigurationOption;
 import com.enterprisepasswordsafe.ui.web.utils.JSTLParameterNameSanitiser;
 import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
-import com.enterprisepasswordsafe.ui.web.utils.StringUtils;
+import com.enterprisepasswordsafe.engine.utils.StringUtils;
 
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;

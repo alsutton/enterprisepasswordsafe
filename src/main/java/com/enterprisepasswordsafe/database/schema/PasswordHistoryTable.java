@@ -87,11 +87,8 @@ public final class PasswordHistoryTable
 	 */
 
 	@Override
-	public void updateSchema(final long schemaID)
+	protected void applyUpgrades(final long schemaID)
 		throws SQLException {
-		if(schemaID >= SchemaVersion.CURRENT_SCHEMA)
-			return;
-
 		if(schemaID < SchemaVersion.SCHEMA_201112) {
 			createTableIfNotPresent(ID_COLUMN);
 			createIfNotPresent(TIMESTAMP_COLUMN);
@@ -99,11 +96,19 @@ public final class PasswordHistoryTable
 		}
 	}
 
+	private PasswordHistoryTable() {
+		super();
+	}
+
+	private static final class InstanceHolder {
+		static final PasswordHistoryTable INSTANCE = new PasswordHistoryTable();
+	}
+
 	/**
 	 * Gets an instance of this table schema
 	 */
 
 	static PasswordHistoryTable getInstance() {
-		return new PasswordHistoryTable();
+		return InstanceHolder.INSTANCE;
 	}
 }

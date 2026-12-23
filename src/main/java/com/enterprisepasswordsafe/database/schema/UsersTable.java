@@ -17,11 +17,11 @@
 package com.enterprisepasswordsafe.database.schema;
 
 import com.enterprisepasswordsafe.database.BOMFactory;
-import com.enterprisepasswordsafe.engine.utils.HexConverter;
 
 import java.sql.*;
 import java.util.Calendar;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -100,11 +100,8 @@ public final class UsersTable
 	 */
 
 	@Override
-	public void updateSchema(final long schemaID)
+	protected void applyUpgrades(final long schemaID)
 		throws SQLException {
-		if(schemaID >= SchemaVersion.CURRENT_SCHEMA)
-			return;
-
 		if(schemaID < SchemaVersion.SCHEMA_201112) {
 		    schemaUpdateTo201112();
 		}
@@ -181,16 +178,16 @@ public final class UsersTable
         byte[] converted;
         int saltSeparator = password.indexOf('*');
         if(saltSeparator == -1) {
-            byte[] passwordBytes = HexConverter.toBytes(password);
+            byte[] passwordBytes = HexFormat.of().parseHex(password);
             converted = new byte[passwordBytes.length+1];
             converted[0] = 1;
             System.arraycopy(passwordBytes, 0, converted, 1, passwordBytes.length);
         } else {
             String salt = password.substring(0, saltSeparator);
-            byte[] saltBytes = HexConverter.toBytes(salt);
+            byte[] saltBytes = HexFormat.of().parseHex(salt);
 
             String hash = password.substring(saltSeparator+1);
-            byte[] hashBytes = HexConverter.toBytes(hash);
+            byte[] hashBytes = HexFormat.of().parseHex(hash);
 
             converted = new byte[2+saltBytes.length+hashBytes.length];
             converted[0] = 2;
@@ -234,7 +231,7 @@ public final class UsersTable
                     String id = rs.getString(1);
                     String key = rs.getString(2);
                     updatedPasswords.put(id,
-                            key.startsWith("refid") ? getKeyById(conn, key.substring(6)) : HexConverter.toBytes(key));
+                            key.startsWith("refid") ? getKeyById(conn, key.substring(6)) : HexFormat.of().parseHex(key));
                 }
             }
         }
@@ -309,11 +306,19 @@ public final class UsersTable
         }
     }
 
+	private UsersTable() {
+		super();
+	}
+
+	private static final class InstanceHolder {
+		static final UsersTable INSTANCE = new UsersTable();
+	}
+
     /**
 	 * Gets an instance of this table schema
 	 */
 
 	protected static UsersTable getInstance() {
-		return new UsersTable();
+		return InstanceHolder.INSTANCE;
 	}
 }

@@ -21,6 +21,7 @@ import com.enterprisepasswordsafe.database.schema.TableSpecification;
 import com.enterprisepasswordsafe.database.vendorspecific.AbstractDAL;
 
 import java.sql.SQLException;
+import java.util.Map;
 
 /**
  * Database Abstraction Layer for HSQLDB databases
@@ -30,24 +31,24 @@ public class HsqldbDAL
 	extends AbstractDAL
 {
 	/**
-	 * Constructor to set up translation Map.
+	 * Constructor to set the HSQLDB-specific flags.
 	 */
 	public HsqldbDAL()
 	{
 		super();
 
-		translationMap.put( ColumnSpecification.TYPE_LONG, "BIGINT" );
-		translationMap.put( ColumnSpecification.TYPE_INT, "INTEGER" );
-		translationMap.put( ColumnSpecification.TYPE_CHAR, "CHAR" );
-		translationMap.put( ColumnSpecification.TYPE_ID, "VARCHAR(20)" );
-		translationMap.put( ColumnSpecification.TYPE_SHORT_STRING, "VARCHAR(255)" );
-		translationMap.put( ColumnSpecification.TYPE_LONG_STRING, "VARCHAR(3072)" );
+		supportsUnique = false;
+	}
+
+	/**
+	 * HSQLDB uses LONGVARBINARY rather than the default BLOB types.
+	 */
+
+	@Override
+	protected void customiseTranslationMap( final Map<Integer,String> translationMap ) {
 		translationMap.put( ColumnSpecification.TYPE_BLOB, "LONGVARBINARY" );
 		translationMap.put( ColumnSpecification.TYPE_MULTI_BLOB, "LONGVARBINARY" );
 		translationMap.put( ColumnSpecification.TYPE_KEY, "LONGVARBINARY" );
-		translationMap.put( ColumnSpecification.TYPE_IP_ADDRESS, "VARCHAR(50)" );
-
-		supportsUnique = false;
 	}
 
 	/**

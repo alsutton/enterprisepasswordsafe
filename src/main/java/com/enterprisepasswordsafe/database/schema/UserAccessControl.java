@@ -87,11 +87,8 @@ public final class UserAccessControl
 	 */
 
 	@Override
-	public void updateSchema(final long schemaID)
+	protected void applyUpgrades(final long schemaID)
 		throws SQLException {
-		if(schemaID >= SchemaVersion.CURRENT_SCHEMA)
-			return;
-
 		if(schemaID < SchemaVersion.SCHEMA_201112) {
 			createIfNotPresent(MKEY_COLUMN);
 			createIfNotPresent(RKEY_COLUMN);
@@ -100,11 +97,19 @@ public final class UserAccessControl
 		}
 	}
 
+	private UserAccessControl() {
+		super();
+	}
+
+	private static final class InstanceHolder {
+		static final UserAccessControl INSTANCE = new UserAccessControl();
+	}
+
 	/**
 	 * Gets an instance of this table schema
 	 */
 
 	protected static UserAccessControl getInstance() {
-		return new UserAccessControl();
+		return InstanceHolder.INSTANCE;
 	}
 }

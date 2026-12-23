@@ -70,7 +70,7 @@ public class PasswordsTableUpgradeTest {
         Assertions.assertThrows(SQLException.class,
                 PasswordsTableUpgradeTest::queryLocationIdColumn);
 
-        new PasswordsTable().updateSchema(
+        PasswordsTable.getInstance().updateSchema(
                 SchemaVersion.normalizeSchemaVersion(SchemaVersion.SCHEMA_20041114));
 
         // The upgrade must have added the missing column.

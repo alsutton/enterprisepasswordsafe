@@ -22,6 +22,7 @@ import com.enterprisepasswordsafe.engine.Repositories;
 import java.io.UnsupportedEncodingException;
 import java.security.GeneralSecurityException;
 import java.sql.SQLException;
+import java.util.List;
 
 /**
  * Schema version numbers
@@ -72,6 +73,46 @@ public class SchemaVersion {
 
 	public static final long CURRENT_SCHEMA = SCHEMA_201212;
 
+	/**
+	 * Every table that comprises the EPS schema, in creation order.
+	 *
+	 * <p>{@link #create()}, {@link #update()} and the schema tests all
+	 * iterate this single list, so a table can never be registered for
+	 * fresh installs but skipped during upgrades. The two operations
+	 * used to keep separate hand-written lists and they drifted: seven
+	 * tables (the hierarchy access-control tables, the three
+	 * integration-module tables, IP zones and password history) were
+	 * created for fresh installs but never updated, so databases
+	 * upgraded in place never got those tables created or migrated.
+	 */
+
+	static final List<AbstractTable> TABLES = List.of(
+			AuthenticationSourcesTable.getInstance(),
+			ConfigurationTable.getInstance(),
+			EventLogTable.getInstance(),
+			GroupAccessControlTable.getInstance(),
+			GroupAccessRolesTable.getInstance(),
+			GroupsTable.getInstance(),
+			HierarchyAccessControlTable.getInstance(),
+			HierarchyGroupAccessControlTable.getInstance(),
+			HierarchyPasswordDefaultsTable.getInstance(),
+			HierarchyTable.getInstance(),
+			IntegrationModulesConfigurationTable.getInstance(),
+			IntegrationModulesScriptsTable.getInstance(),
+			IntegrationModulesTable.getInstance(),
+			IPZonesTable.getInstance(),
+			LocationsTable.getInstance(),
+			MembershipTable.getInstance(),
+			PasswordHistoryTable.getInstance(),
+			PasswordRestrictionsTable.getInstance(),
+			PasswordsTable.getInstance(),
+			RestrictedAccessApproversTable.getInstance(),
+			RestrictedAccessRequestsTable.getInstance(),
+			UserAccessControl.getInstance(),
+			UserAccessRoles.getInstance(),
+			UserIPZones.getInstance(),
+			UsersTable.getInstance());
+
 
 	private final ConfigurationDAO configurationDAO;
 
@@ -85,31 +126,9 @@ public class SchemaVersion {
 
 	void create()
 		throws SQLException, UnsupportedEncodingException, GeneralSecurityException {
-		AuthenticationSourcesTable.getInstance().create();
-		ConfigurationTable.getInstance().create();
-		EventLogTable.getInstance().create();
-		GroupAccessControlTable.getInstance().create();
-		GroupAccessRolesTable.getInstance().create();
-		GroupsTable.getInstance().create();
-		HierarchyAccessControlTable.getInstance().create();
-		HierarchyGroupAccessControlTable.getInstance().create();
-		HierarchyPasswordDefaultsTable.getInstance().create();
-		HierarchyTable.getInstance().create();
-		IntegrationModulesConfigurationTable.getInstance().create();
-		IntegrationModulesScriptsTable.getInstance().create();
-		IntegrationModulesTable.getInstance().create();
-		IPZonesTable.getInstance().create();
-		LocationsTable.getInstance().create();
-		MembershipTable.getInstance().create();
-		PasswordHistoryTable.getInstance().create();
-		PasswordRestrictionsTable.getInstance().create();
-		PasswordsTable.getInstance().create();
-		RestrictedAccessApproversTable.getInstance().create();
-		RestrictedAccessRequestsTable.getInstance().create();
-		UserAccessControl.getInstance().create();
-		UserAccessRoles.getInstance().create();
-		UserIPZones.getInstance().create();
-		UsersTable.getInstance().create();
+		for(AbstractTable table : TABLES) {
+			table.create();
+		}
 
 		GroupDAO gDAO = GroupDAO.getInstance();
 
@@ -146,24 +165,9 @@ public class SchemaVersion {
 				return;
 			}
 
-			AuthenticationSourcesTable.getInstance().updateSchema(normalizedSchema);
-			ConfigurationTable.getInstance().updateSchema(normalizedSchema);
-			EventLogTable.getInstance().updateSchema(normalizedSchema);
-			GroupsTable.getInstance().updateSchema(normalizedSchema);
-			GroupAccessControlTable.getInstance().updateSchema(normalizedSchema);
-			GroupAccessRolesTable.getInstance().updateSchema(normalizedSchema);
-			HierarchyPasswordDefaultsTable.getInstance().updateSchema(normalizedSchema);
-			HierarchyTable.getInstance().updateSchema(normalizedSchema);
-			LocationsTable.getInstance().updateSchema(normalizedSchema);
-			MembershipTable.getInstance().updateSchema(normalizedSchema);
-			PasswordRestrictionsTable.getInstance().updateSchema(normalizedSchema);
-			PasswordsTable.getInstance().updateSchema(normalizedSchema);
-			RestrictedAccessApproversTable.getInstance().updateSchema(normalizedSchema);
-			RestrictedAccessRequestsTable.getInstance().updateSchema(normalizedSchema);
-			UserAccessControl.getInstance().updateSchema(normalizedSchema);
-			UserAccessRoles.getInstance().updateSchema(normalizedSchema);
-			UserIPZones.getInstance().updateSchema(normalizedSchema);
-			UsersTable.getInstance().updateSchema(normalizedSchema);
+			for(AbstractTable table : TABLES) {
+				table.updateSchema(normalizedSchema);
+			}
 
 			ConfigurationDAO.getInstance().set(ConfigurationOption.SCHEMA_VERSION, Long.toString(CURRENT_SCHEMA));
 		}

@@ -84,15 +84,20 @@ public final class UserAccessRoles
 	 */
 
 	@Override
-	public void updateSchema(final long schemaID)
+	protected void applyUpgrades(final long schemaID)
 		throws SQLException {
-		if(schemaID >= SchemaVersion.CURRENT_SCHEMA)
-			return;
-
 		if(schemaID < SchemaVersion.SCHEMA_201112) {
 			createTableIfNotPresent(ROLE_COLUMN);
 			renameColumn(ITEM_ID_COLUMN);
 		}
+	}
+
+	private UserAccessRoles() {
+		super();
+	}
+
+	private static final class InstanceHolder {
+		static final UserAccessRoles INSTANCE = new UserAccessRoles();
 	}
 
 	/**
@@ -100,6 +105,6 @@ public final class UserAccessRoles
 	 */
 
 	protected static UserAccessRoles getInstance() {
-		return new UserAccessRoles();
+		return InstanceHolder.INSTANCE;
 	}
 }

@@ -104,7 +104,7 @@ public final class HierarchyTable
 	 */
 
 	@Override
-	public void updateSchema(final long schemaID)
+	protected void applyUpgrades(final long schemaID)
 		throws SQLException {
 		if(schemaID < SchemaVersion.SCHEMA_201112) {
 			if(createTableIfNotPresent(ID_COLUMN)) {
@@ -159,11 +159,19 @@ public final class HierarchyTable
         }
     }
 
+	private HierarchyTable() {
+		super();
+	}
+
+	private static final class InstanceHolder {
+		static final HierarchyTable INSTANCE = new HierarchyTable();
+	}
+
 	/**
 	 * Gets an instance of this table schema
 	 */
 
 	static HierarchyTable getInstance() {
-		return new HierarchyTable();
+		return InstanceHolder.INSTANCE;
 	}
 }

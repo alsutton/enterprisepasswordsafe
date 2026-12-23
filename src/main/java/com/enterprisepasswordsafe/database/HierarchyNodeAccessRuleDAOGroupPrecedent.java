@@ -16,44 +16,37 @@
 
 package com.enterprisepasswordsafe.database;
 
-import java.security.GeneralSecurityException;
-import java.sql.SQLException;
-
-public class HierarchyNodeAccessRuleDAOGroupPrecedent
+/**
+ * Hierarchy node accessibility resolution with group precedence: the rules
+ * inherited from the user's groups are consulted first, and the user's own
+ * rule is the fallback when no group has an explicit rule.
+ *
+ * <p>
+ * The resolution algorithm lives in {@link HierarchyNodeAccessRuleDAO};
+ * this class only selects the order.
+ * </p>
+ */
+public final class HierarchyNodeAccessRuleDAOGroupPrecedent
 	extends HierarchyNodeAccessRuleDAO {
 
     @Override
-	public byte getAccessibilityForUser( final String nodeId, final User user, boolean recurse)
-        throws SQLException, GeneralSecurityException {
-    	if(nodeId == null || nodeId.equals(HierarchyNode.ROOT_NODE_ID)) {
-    		return ACCESIBILITY_ALLOWED;
-    	}
+	protected Precedence getPrecedence() {
+        return Precedence.GROUP;
+    }
 
-		// A null result means the user's groups have no rule for this node;
-		// that must fall through to the configured default rather than
-		// being treated as a deny (or throwing an NPE).
-		Boolean allowedViaGroup = isAllowedViaGroup(user, nodeId);
-		if (Boolean.FALSE.equals(allowedViaGroup)) {
-			return ACCESIBILITY_DENIED;
-		}
+    //------------------------
 
-		if( Boolean.TRUE.equals(allowedViaGroup) ) {
-			if( recurse ) {
-				return getAccessibilityForUser(HierarchyNodeDAO.getInstance().getParentIdById(nodeId), user);
-			}
-			return ACCESIBILITY_ALLOWED;
-		}
+    private static final class InstanceHolder {
+        static final HierarchyNodeAccessRuleDAOGroupPrecedent INSTANCE = new HierarchyNodeAccessRuleDAOGroupPrecedent();
+    }
 
-    	Byte userRule = getUserRule(user, nodeId);
-		if (userRule != null) {
-			return userRule;
-		}
-
-        String defaultRule = ConfigurationDAO.getValue(ConfigurationOption.DEFAULT_HIERARCHY_ACCESS_RULE);
-	    if( defaultRule != null && defaultRule.equals("D") ) {
-	        return ACCESIBILITY_DENIED;
-	    }
-
-    	return ACCESIBILITY_ALLOWED;
+    /**
+     * The group-precedence instance. Note that calling
+     * {@code HierarchyNodeAccessRuleDAOGroupPrecedent.getInstance()} on a
+     * subclass without this method would silently resolve to the base
+     * class's configuration-driven {@code getInstance()}.
+     */
+    public static HierarchyNodeAccessRuleDAOGroupPrecedent getInstance() {
+        return InstanceHolder.INSTANCE;
     }
 }

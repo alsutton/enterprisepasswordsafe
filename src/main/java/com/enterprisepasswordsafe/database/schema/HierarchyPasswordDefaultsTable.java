@@ -83,11 +83,19 @@ public final class HierarchyPasswordDefaultsTable
 	 */
 
 	@Override
-	public void updateSchema(final long schemaID)
+	protected void applyUpgrades(final long schemaID)
 		throws SQLException {
 		if(schemaID < SchemaVersion.SCHEMA_201112) {
 			createTableIfNotPresent(NODE_ID_COLUMN);
 		}
+	}
+
+	private HierarchyPasswordDefaultsTable() {
+		super();
+	}
+
+	private static final class InstanceHolder {
+		static final HierarchyPasswordDefaultsTable INSTANCE = new HierarchyPasswordDefaultsTable();
 	}
 
 	/**
@@ -95,6 +103,6 @@ public final class HierarchyPasswordDefaultsTable
 	 */
 
 	static HierarchyPasswordDefaultsTable getInstance() {
-		return new HierarchyPasswordDefaultsTable();
+		return InstanceHolder.INSTANCE;
 	}
 }

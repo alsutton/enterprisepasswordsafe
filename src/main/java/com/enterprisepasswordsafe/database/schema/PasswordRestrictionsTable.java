@@ -105,11 +105,8 @@ public final class PasswordRestrictionsTable
 	 */
 
 	@Override
-	public void updateSchema(final long schemaID)
+	protected void applyUpgrades(final long schemaID)
 		throws SQLException {
-		if(schemaID >= SchemaVersion.CURRENT_SCHEMA)
-			return;
-
 		if(schemaID < SchemaVersion.SCHEMA_201112) {
 			if( createTableIfNotPresent(ID_COLUMN) ) {
 				createDefaultRestrictions();
@@ -176,11 +173,19 @@ public final class PasswordRestrictionsTable
     }
 
 
+	private PasswordRestrictionsTable() {
+		super();
+	}
+
+	private static final class InstanceHolder {
+		static final PasswordRestrictionsTable INSTANCE = new PasswordRestrictionsTable();
+	}
+
 	/**
 	 * Gets an instance of this table schema
 	 */
 
 	static PasswordRestrictionsTable getInstance() {
-		return new PasswordRestrictionsTable();
+		return InstanceHolder.INSTANCE;
 	}
 }

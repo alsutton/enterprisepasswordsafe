@@ -22,37 +22,30 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import java.security.GeneralSecurityException;
+import java.sql.SQLException;
 
 public final class GetPassword extends RawAPIServlet {
 
     @Override
-	protected void doPost(final HttpServletRequest request, HttpServletResponse response)
-    	throws IOException {
-    	try {
-    		User user = super.getAndAuthenticateUser(request);
-    		String passwordId = request.getParameter("id");
-    		Password password = PasswordDAO.getInstance().getById(user, passwordId);
+	protected void handlePost(final HttpServletRequest request,
+			HttpServletResponse response, final User user)
+    	throws IOException, SQLException, GeneralSecurityException {
+    	String passwordId = request.getParameter("id");
+    	Password password = PasswordDAO.getInstance().getById(user, passwordId);
 
-    		if( password.getPasswordType() != Password.TYPE_PERSONAL ) {
-	            TamperproofEventLogDAO.getInstance().create( TamperproofEventLog.LOG_LEVEL_OBJECT_MANIPULATION,
-	            			user, password, "The password was viewed by the user",
-							password.getAuditLevel().shouldTriggerEmail());
-    		}
+    	if( password.getPasswordType() != Password.TYPE_PERSONAL ) {
+            TamperproofEventLogDAO.getInstance().create( TamperproofEventLog.LOG_LEVEL_OBJECT_MANIPULATION,
+            			user, password, "The password was viewed by the user",
+						password.getAuditLevel().shouldTriggerEmail());
+        }
 
-            response.setContentType("text/plain");
-            response.setCharacterEncoding("UTF-8");
-    		PrintWriter writer = response.getWriter();
-    		writer.println(password.getPassword());
-    	} catch( Exception ex ) {
-    		Logger.getAnonymousLogger().log(Level.WARNING, "Error during GetPassword", ex);
-    		response.sendError(HttpServletResponse.SC_BAD_REQUEST);
-    	}
+        PrintWriter writer = response.getWriter();
+        writer.println(password.getPassword());
     }
 
     @Override
 	public String getServletInfo() {
-        return "Raw API Servlet to find a password id from a x@y format";
+        return "Raw API Servlet to retrieve a password by its id.";
     }
 }
