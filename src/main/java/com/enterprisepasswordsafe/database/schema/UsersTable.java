@@ -100,11 +100,8 @@ public final class UsersTable
 	 */
 
 	@Override
-	public void updateSchema(final long schemaID)
+	protected void applyUpgrades(final long schemaID)
 		throws SQLException {
-		if(schemaID >= SchemaVersion.CURRENT_SCHEMA)
-			return;
-
 		if(schemaID < SchemaVersion.SCHEMA_201112) {
 		    schemaUpdateTo201112();
 		}
@@ -309,11 +306,19 @@ public final class UsersTable
         }
     }
 
+	private UsersTable() {
+		super();
+	}
+
+	private static final class InstanceHolder {
+		static final UsersTable INSTANCE = new UsersTable();
+	}
+
     /**
 	 * Gets an instance of this table schema
 	 */
 
 	protected static UsersTable getInstance() {
-		return new UsersTable();
+		return InstanceHolder.INSTANCE;
 	}
 }

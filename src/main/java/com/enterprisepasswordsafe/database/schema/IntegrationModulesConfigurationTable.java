@@ -81,11 +81,19 @@ public final class IntegrationModulesConfigurationTable
 	 */
 
 	@Override
-	public void updateSchema(final long schemaID)
+	protected void applyUpgrades(final long schemaID)
 		throws SQLException {
 		if(schemaID < SchemaVersion.SCHEMA_201112) {
 			createTableIfNotPresent(ID_COLUMN);
 		}
+	}
+
+	private IntegrationModulesConfigurationTable() {
+		super();
+	}
+
+	private static final class InstanceHolder {
+		static final IntegrationModulesConfigurationTable INSTANCE = new IntegrationModulesConfigurationTable();
 	}
 
 	/**
@@ -93,6 +101,6 @@ public final class IntegrationModulesConfigurationTable
 	 */
 
 	static IntegrationModulesConfigurationTable getInstance() {
-		return new IntegrationModulesConfigurationTable();
+		return InstanceHolder.INSTANCE;
 	}
 }

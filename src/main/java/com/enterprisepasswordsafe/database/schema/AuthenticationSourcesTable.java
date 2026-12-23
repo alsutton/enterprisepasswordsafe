@@ -79,8 +79,16 @@ public final class AuthenticationSourcesTable
 	 */
 
 	@Override
-	public void updateSchema(final long schemaID) {
+	protected void applyUpgrades(final long schemaID) {
 		// Nothing to do.
+	}
+
+	private AuthenticationSourcesTable() {
+		super();
+	}
+
+	private static final class InstanceHolder {
+		static final AuthenticationSourcesTable INSTANCE = new AuthenticationSourcesTable();
 	}
 
 	/**
@@ -88,6 +96,6 @@ public final class AuthenticationSourcesTable
 	 */
 
 	protected static AuthenticationSourcesTable getInstance() {
-		return new AuthenticationSourcesTable();
+		return InstanceHolder.INSTANCE;
 	}
 }

@@ -40,7 +40,32 @@ public abstract class AbstractTable {
 		}
 	}
 
-	public abstract void updateSchema(final long schemaID)
+	/**
+	 * Upgrade this table's schema from the given database schema version.
+	 *
+	 * <p>This is a final template method: the early-return guard for
+	 * databases that are already at (or ahead of) the current schema lives
+	 * here, once, so no table can forget it or guard differently. Tables
+	 * implement {@link #applyUpgrades(long)} and need contain only the
+	 * upgrade steps for versions older than the current one.
+	 */
+
+	public final void updateSchema(final long schemaID)
+		throws SQLException {
+		if(schemaID >= SchemaVersion.CURRENT_SCHEMA) {
+			return;
+		}
+
+		applyUpgrades(schemaID);
+	}
+
+	/**
+	 * Apply the upgrades this table needs to bring a database at
+	 * {@code schemaID} — always a version older than the current schema —
+	 * up to date.
+	 */
+
+	protected abstract void applyUpgrades(final long schemaID)
 		throws SQLException;
 
 	public abstract String getTableName();

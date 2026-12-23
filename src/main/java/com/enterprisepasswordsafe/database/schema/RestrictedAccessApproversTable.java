@@ -82,15 +82,20 @@ public final class RestrictedAccessApproversTable
 	 */
 
 	@Override
-	public void updateSchema(final long schemaID)
+	protected void applyUpgrades(final long schemaID)
 		throws SQLException {
-		if(schemaID >= SchemaVersion.CURRENT_SCHEMA)
-			return;
-
 		if(schemaID < SchemaVersion.SCHEMA_201112) {
 			createTableIfNotPresent(ID_COLUMN);
 			createIfNotPresent(DT_COLUMN);
 		}
+	}
+
+	private RestrictedAccessApproversTable() {
+		super();
+	}
+
+	private static final class InstanceHolder {
+		static final RestrictedAccessApproversTable INSTANCE = new RestrictedAccessApproversTable();
 	}
 
 	/**
@@ -98,6 +103,6 @@ public final class RestrictedAccessApproversTable
 	 */
 
 	static RestrictedAccessApproversTable getInstance() {
-		return new RestrictedAccessApproversTable();
+		return InstanceHolder.INSTANCE;
 	}
 }

@@ -76,17 +76,17 @@ public class SchemaVersion {
 	/**
 	 * Every table that comprises the EPS schema, in creation order.
 	 *
-	 * <p>Both {@link #create()} and {@link #update()} iterate this single
-	 * list, so a table can never be registered for fresh installs but
-	 * skipped during upgrades. The two operations used to keep separate
-	 * hand-written lists and they drifted: seven tables (the hierarchy
-	 * access-control tables, the three integration-module tables, IP zones
-	 * and password history) were created for fresh installs but never
-	 * updated, so databases upgraded in place never got those tables
-	 * created or migrated.
+	 * <p>{@link #create()}, {@link #update()} and the schema tests all
+	 * iterate this single list, so a table can never be registered for
+	 * fresh installs but skipped during upgrades. The two operations
+	 * used to keep separate hand-written lists and they drifted: seven
+	 * tables (the hierarchy access-control tables, the three
+	 * integration-module tables, IP zones and password history) were
+	 * created for fresh installs but never updated, so databases
+	 * upgraded in place never got those tables created or migrated.
 	 */
 
-	private static final List<AbstractTable> TABLES = List.of(
+	static final List<AbstractTable> TABLES = List.of(
 			AuthenticationSourcesTable.getInstance(),
 			ConfigurationTable.getInstance(),
 			EventLogTable.getInstance(),

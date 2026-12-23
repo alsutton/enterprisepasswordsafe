@@ -71,7 +71,7 @@ public class UsersTableUpgradeTest {
         // A schema ID of 201112 skips the 201112 steps (already applied in
         // this simulation) and runs the 201212 ones, where the password
         // storage conversion lives.
-        new UsersTable().updateSchema(SchemaVersion.SCHEMA_201112);
+        UsersTable.getInstance().updateSchema(SchemaVersion.SCHEMA_201112);
 
         byte[] unsaltedConverted = queryUserPassBlob(UNSALTED_USER_ID);
         Assertions.assertEquals(1, unsaltedConverted[0]);

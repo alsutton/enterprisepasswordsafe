@@ -85,15 +85,20 @@ public final class GroupAccessRolesTable
 	 */
 
 	@Override
-	public void updateSchema(final long schemaID)
+	protected void applyUpgrades(final long schemaID)
 		throws SQLException {
-		if(schemaID >= SchemaVersion.CURRENT_SCHEMA)
-			return;
-
 		if(schemaID < SchemaVersion.SCHEMA_201112) {
 			createTableIfNotPresent(ACTOR_ID_COLUMN);
 			renameColumn(ITEM_ID_COLUMN);
 		}
+	}
+
+	private GroupAccessRolesTable() {
+		super();
+	}
+
+	private static final class InstanceHolder {
+		static final GroupAccessRolesTable INSTANCE = new GroupAccessRolesTable();
 	}
 
 	/**
@@ -101,6 +106,6 @@ public final class GroupAccessRolesTable
 	 */
 
 	protected static GroupAccessRolesTable getInstance() {
-		return new GroupAccessRolesTable();
+		return InstanceHolder.INSTANCE;
 	}
 }
