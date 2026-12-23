@@ -35,10 +35,6 @@ public final class ActiveDirectoryDomainLoginModule
 	extends BaseActiveDirectoryLoginModule
 	implements LoginModule, AuthenticationSourceModule {
 
-    public static final String AD_DOMAIN = "ad.domain";
-
-    public static final String DOMAIN_CONTROLLER_PARAMETERNAME = "ad.domaincontroller";
-
     @Override
 	public boolean login() throws LoginException {
         loginOK = false;
@@ -97,14 +93,8 @@ public final class ActiveDirectoryDomainLoginModule
 	private String getProviderUrl(String domainController) {
     	StringBuilder providerUrlBuffer = new StringBuilder();
     	providerUrlBuffer.append(getBindUrl(domainController));
-		if(options.get(AD_DOMAIN) != null ) {
-			StringTokenizer strtok = new StringTokenizer(((String)options.get(AD_DOMAIN)),".");
-			while(strtok.hasMoreTokens()) {
-				providerUrlBuffer.append("dc=");
-				providerUrlBuffer.append(strtok.nextToken());
-				providerUrlBuffer.append(',');
-			}
-			providerUrlBuffer.deleteCharAt(providerUrlBuffer.length()-1);
+		if(options.get(DOMAIN_PARAMETERNAME) != null ) {
+			providerUrlBuffer.append(buildDomainBase(DOMAIN_PARAMETERNAME));
 		}
 		return providerUrlBuffer.toString();
 	}
@@ -113,7 +103,7 @@ public final class ActiveDirectoryDomainLoginModule
 		StringBuilder userBuilder = new StringBuilder();
 		userBuilder.append(userDetails.username);
 		userBuilder.append('@');
-		userBuilder.append(options.get(AD_DOMAIN));
+		userBuilder.append(options.get(DOMAIN_PARAMETERNAME));
 		return userBuilder.toString();
 	}
 
@@ -122,10 +112,10 @@ public final class ActiveDirectoryDomainLoginModule
 	public Set<AuthenticationSourceConfigurationOption> getConfigurationOptions() {
     	Set<AuthenticationSourceConfigurationOption> newConfigurationOptions = new TreeSet<>();
     	newConfigurationOptions.add(new AuthenticationSourceConfigurationOption( 1, "Domain",
-						"ad.domain", AuthenticationSourceConfigurationOption.TEXT_INPUT_BOX,
+						DOMAIN_PARAMETERNAME, AuthenticationSourceConfigurationOption.TEXT_INPUT_BOX,
     					null,"DOMAIN"));
     	newConfigurationOptions.add(new AuthenticationSourceConfigurationOption(
-    					2, "Domain Controllers", "ad.domaincontroller",
+    					2, "Domain Controllers", DOMAIN_CONTROLLER_PARAMETERNAME,
     					AuthenticationSourceConfigurationOption.TEXT_INPUT_BOX,null,"pdc01;bdc01"));
     	addSSLOption(newConfigurationOptions);
     	return newConfigurationOptions;
@@ -133,8 +123,7 @@ public final class ActiveDirectoryDomainLoginModule
 
 	@Override
 	public String getConfigurationNotes() {
-		return """
-				Warning: Connecting over SSL may not work if your Active Directory Server is using an SSL Certificate from a certificate authority which is not known by your Java Virtual Machine.""";
+		return LDAPS_WARNING;
 	}
 
 

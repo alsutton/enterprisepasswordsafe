@@ -16,13 +16,37 @@
 
 package com.enterprisepasswordsafe.ui.web.servlets;
 
+import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 
 import com.enterprisepasswordsafe.ui.web.utils.ServletPaths;
+import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
 
 
 /**
  * Base Servlet providing methods used by multiple servlets.
+ *
+ * <p>Subclasses get three things for free:</p>
+ *
+ * <ul>
+ * <li>{@link #forwardTo} and {@link #redirectTo} for navigation, so call
+ * sites don't hand-roll {@code getRequestDispatcher(...).forward(...)} or
+ * remember to prefix redirects with the context path;</li>
+ * <li>a {@link #getErrorPage} hook replacing the hand-written
+ * {@code request.setAttribute("error_page", ...)} ritual — the attribute is
+ * set automatically before {@code doGet}/{@code doPost} run, and read by
+ * {@code ErrorCatcherFilter} (and by the catch-all in {@link
+ * #service}) to decide where to land the user when something goes
+ * wrong;</li>
+ * <li>a catch-all in {@link #service}: any exception escaping
+ * {@code doGet}/{@code doPost} is logged once, translated into an error
+ * message via {@code ServletUtils.generateErrorMessage}, and the user is
+ * redirected to the error page (or {@link #DEFAULT_URL}) instead of seeing
+ * a container error page.</li>
+ * </ul>
  *
  * @author Al Sutton
  */
@@ -240,4 +264,97 @@ public abstract class BaseServlet extends HttpServlet {
      */
 
 	public static final String ORIGINAL_PARAMETERS = "URI_PARAMS";
+
+    /**
+     * Forwards the request to an internal path, e.g. a JSP or another
+     * servlet. Use this instead of hand-rolling
+     * {@code request.getRequestDispatcher(path).forward(request, response)}.
+     *
+     * @param request The current request.
+     * @param response The current response.
+     * @param path The internal path to forward to (context relative, e.g.
+     * {@code /admin/authsources.jsp}).
+     */
+    protected final void forwardTo(final HttpServletRequest request,
+            final HttpServletResponse response, final String path)
+            throws IOException, ServletException {
+        request.getRequestDispatcher(path).forward(request, response);
+    }
+
+    /**
+     * Redirects the browser to an application-relative path. The context
+     * path is prefixed automatically, so call sites never have to remember
+     * it (and neither does the {@code error_page} contract require URL
+     * rewriting).
+     *
+     * @param request The current request.
+     * @param response The current response.
+     * @param path The application-relative path to redirect to (e.g.
+     * {@code /admin/ViewGroups}, optionally with a query string).
+     */
+    protected final void redirectTo(final HttpServletRequest request,
+            final HttpServletResponse response, final String path)
+            throws IOException {
+        response.sendRedirect(request.getContextPath() + path);
+    }
+
+    /**
+     * The page the user should be landed on if this servlet fails: it is
+     * published as the {@code error_page} request attribute before
+     * {@code doGet}/{@code doPost} run, where both
+     * {@code ErrorCatcherFilter} and the catch-all in {@link #service} use
+     * it to decide where to send the user after generating an error
+     * message.
+     *
+     * <p>Returning {@code null} (the default) leaves the attribute unset,
+     * which preserves the historical behaviour of landing on
+     * {@link #DEFAULT_URL}.</p>
+     *
+     * @param request The current request.
+     * @return The internal path to land on after an error, or
+     * {@code null} for the default.
+     */
+    protected String getErrorPage(final HttpServletRequest request) {
+        return null;
+    }
+
+    /**
+     * Publishes the {@link #getErrorPage} hook as the {@code error_page}
+     * request attribute, then services the request — catching anything that
+     * escapes {@code doGet}/{@code doPost} once, logging it, turning it
+     * into an error message, and redirecting the user to the error page
+     * (or {@link #DEFAULT_URL}) rather than letting the container render a
+     * bare error page.
+     *
+     * <p>This mirrors what {@code ErrorCatcherFilter} does for servlets
+     * that don't extend {@code BaseServlet}, with two improvements: it
+     * also catches unchecked exceptions (the filter only catches
+     * {@code ServletException}), and it never needs the servlet author to
+     * remember the {@code error_page} ritual. If the response has already
+     * been committed there is nothing sensible left to do, so the
+     * exception is rethrown.</p>
+     */
+    @Override
+    protected void service(final HttpServletRequest request, final HttpServletResponse response)
+            throws IOException, ServletException {
+        String errorPage = null;
+        try {
+            errorPage = getErrorPage(request);
+            if (errorPage != null) {
+                request.setAttribute("error_page", errorPage);
+            }
+
+            super.service(request, response);
+        } catch (Exception ex) {
+            if (response.isCommitted()) {
+                throw ex;
+            }
+
+            log("An error occurred while servicing " + request.getRequestURI(), ex);
+            ServletUtils.getInstance().generateErrorMessage(request, ex.getMessage());
+
+            final String destination = errorPage != null ? errorPage : DEFAULT_URL;
+            response.sendRedirect(request.getContextPath() + destination);
+        }
+    }
 }
