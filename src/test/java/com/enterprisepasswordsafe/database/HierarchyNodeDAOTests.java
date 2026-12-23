@@ -25,6 +25,13 @@ import java.sql.SQLException;
  * Test cases for {@link HierarchyNodeDAO}, covering the parent-id lookup
  * used by the hierarchy access-rule recursion and by the expiring-password
  * hierarchy walk.
+ *
+ * <p>
+ * The parent lookup must return the parent's ID, not the node's own ID:
+ * returning the node's own ID sends hierarchy access rule resolution into
+ * infinite recursion and hangs the ultimate-parent walk in
+ * {@code ExpiringAccessiblePasswordsAction}.
+ * </p>
  */
 public class HierarchyNodeDAOTests extends EmbeddedDatabaseTestBase {
 
@@ -63,7 +70,7 @@ public class HierarchyNodeDAOTests extends EmbeddedDatabaseTestBase {
             throws SQLException {
         HierarchyNodeDAO nodeDAO = HierarchyNodeDAO.getInstance();
 
-        Assertions.assertNull(nodeDAO.getParentIdById("no-such-node-id"));
+        Assertions.assertNull(nodeDAO.getParentIdById("does-not-exist"));
     }
 
     //------------------------

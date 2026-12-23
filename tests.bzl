@@ -49,6 +49,7 @@ JUPITER_RUNNER_CLASS = "com.enterprisepasswordsafe.testing.JupiterClassRunner"
 #  - InputWaiterTest (contains no tests)
 _UNIT_TESTS = {
     "abstract_security_entity_tests": "com.enterprisepasswordsafe.database.AbstractSecurityEntityTests",
+    "access_control_dao_precedence_tests": "com.enterprisepasswordsafe.database.AccessControlDAOPrecedenceTests",
     "access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.AccessControlTests",
     "access_role_dao_tests": "com.enterprisepasswordsafe.database.AccessRoleDAOTests",
     "all_jsp_bootstrap_test": "com.enterprisepasswordsafe.ui.AllJspBootstrapTest",
@@ -66,6 +67,7 @@ _UNIT_TESTS = {
     "hierarchy_manipulator_tests": "com.enterprisepasswordsafe.engine.nodes.HierarchyManipulatorTests",
     "hierarchy_node_dao_tests": "com.enterprisepasswordsafe.database.HierarchyNodeDAOTests",
     "hierarchy_node_access_rule_dao_no_group_rule_tests": "com.enterprisepasswordsafe.database.HierarchyNodeAccessRuleDAONoGroupRuleTests",
+    "hierarchy_node_access_rule_dao_precedence_tests": "com.enterprisepasswordsafe.database.HierarchyNodeAccessRuleDAOPrecedenceTests",
     "importer_servlet_tests": "com.enterprisepasswordsafe.ui.web.servlets.ImporterServletTests",
     "ip_zone_tests": "com.enterprisepasswordsafe.database.IPZoneTests",
     "ldap_filter_escaping_tests": "com.enterprisepasswordsafe.engine.jaas.LDAPFilterEscapingTests",
