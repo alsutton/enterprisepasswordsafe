@@ -50,13 +50,14 @@ public final class AddAuthSource extends AuthSourceModificationServlet {
         Map<String,String> parameters = extractAuthParameters(request);
 
         try {
+        	request.setAttribute("error_page", AuthSourceFormSupport.AUTH_SOURCES_PAGE);
         	AuthenticationSourceDAO.getInstance().create(name, type, parameters);
         	ServletUtils.getInstance().generateMessage(request, "The source has been created.");
         } catch(SQLException | GeneralSecurityException sqle) {
         	throw new ServletException("There was a problem creating the authentication source.\n("+sqle.getMessage()+").", sqle);
         }
 
-        redirectTo(request, response, "/admin/AuthSources");
+        response.sendRedirect(request.getContextPath()+AuthSourceFormSupport.AUTH_SOURCES_PAGE);
     }
 
     /**

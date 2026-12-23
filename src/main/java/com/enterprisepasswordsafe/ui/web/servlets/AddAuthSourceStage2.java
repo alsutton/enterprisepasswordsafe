@@ -47,38 +47,19 @@ public final class AddAuthSourceStage2 extends BaseServlet {
     @Override
     protected void doGet(final HttpServletRequest request, final HttpServletResponse response)
             throws IOException, ServletException {
+    	request.setAttribute("error_page", AuthSourceFormSupport.AUTH_SOURCES_PAGE);
 
     	String type = request.getParameter("type");
-    	request.setAttribute("type", type);
     	AuthenticationSourceModule module;
 
-		switch (type) {
-			case EPSJAASConfiguration.LDAP_APPLICATION_CONFIGURATION:
-				module = new LDAPLoginModule();
-				break;
-			case EPSJAASConfiguration.RFC2307_APPLICATION_CONFIGURATION:
-				module = new JndiLoginModuleDummy();
-				break;
-			case EPSJAASConfiguration.LDAP_SANDB_APPLICATION_CONFIGURATION:
-				module = new LDAPSearchAndBindLoginModule();
-				break;
-			case EPSJAASConfiguration.AD_APPLICATION_CONFIGURATION:
-				module = new ActiveDirectoryLoginModule();
-				break;
-			case EPSJAASConfiguration.AD_NONANON_APPLICATION_CONFIGURATION:
-				module = new ActiveDirectoryNonAnonymousLoginModule();
-				break;
-			case EPSJAASConfiguration.AD_DOMAIN_APPLICATION_CONFIGURATION:
-				module = new ActiveDirectoryDomainLoginModule();
-				break;
-			default:
-				throw new ServletException("Unknown source type.");
-		}
+        try {
+            module = AuthenticationSourceModuleFactory.create(type);
+        } catch (IllegalArgumentException ex) {
+            throw new ServletException("Unknown source type.", ex);
+        }
 
-        request.setAttribute("name", "");
-        request.setAttribute("id", "");
-    	request.setAttribute("parameters", module.getConfigurationOptions());
-    	request.setAttribute("notes", module.getConfigurationNotes());
+        AuthSourceFormSupport.setConfigurationFormAttributes(request, type, "", "",
+                module.getConfigurationOptions(), module.getConfigurationNotes());
 
         forwardTo(request, response, "/admin/add_authsource_configure.jsp");
     }
