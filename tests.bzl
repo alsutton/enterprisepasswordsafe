@@ -87,6 +87,7 @@ _UNIT_TESTS = {
     "password_permission_tests": "com.enterprisepasswordsafe.engine.accesscontrol.PasswordPermissionTests",
     "password_restriction_dao_tests": "com.enterprisepasswordsafe.database.PasswordRestrictionDAOTests",
     "password_search_action_tests": "com.enterprisepasswordsafe.database.PasswordSearchActionTests",
+    "password_store_manipulator_tests": "com.enterprisepasswordsafe.database.PasswordStoreManipulatorTests",
     "password_utils_tests": "com.enterprisepasswordsafe.engine.utils.PasswordUtilsTests",
     "password_settings_round_trip_tests": "com.enterprisepasswordsafe.database.PasswordSettingsRoundTripTests",
     "passwords_table_upgrade_test": "com.enterprisepasswordsafe.database.schema.PasswordsTableUpgradeTest",

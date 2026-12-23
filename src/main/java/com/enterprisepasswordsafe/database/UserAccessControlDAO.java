@@ -30,7 +30,10 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.logging.Level;
@@ -48,6 +51,16 @@ public final class UserAccessControlDAO
     private static final String GET_UAC_SQL =
             "SELECT " + UAC_FIELDS + "  FROM user_access_control uac WHERE uac.user_id = ? AND uac.item_id = ? "
             + "   AND uac.rkey is not null";
+
+    /**
+     * SQL to get all the access controls a user holds for a set of items in
+     * one go. The IN clause (appended by {@link #getForItems}) keeps this to
+     * one statement per chunk of item IDs rather than one per item.
+     */
+
+    private static final String GET_UACS_FOR_ITEMS_SQL =
+            "SELECT " + UAC_FIELDS + " FROM user_access_control uac WHERE uac.user_id = ? "
+            + "   AND uac.rkey is not null AND uac.item_id IN ";
 
     private static final String GET_ALL_UAC_FOR_USER_SQL =
             "SELECT " + UAC_FIELDS + "  FROM user_access_control uac WHERE uac.user_id = ? ";
@@ -144,6 +157,50 @@ public final class UserAccessControlDAO
 	            return rs.next() ? buildFromResultSet(rs, user) : null;
             }
         }
+    }
+
+    /**
+     * Get the access controls a user holds for a set of items, in as few
+     * statements as possible: one query per chunk of
+     * {@link AbstractAccessControlDAO#IN_CLAUSE_CHUNK_SIZE} item IDs,
+     * instead of one per item.
+     *
+     * <p>This is the batched equivalent of calling {@link #get(User, String)}
+     * for each item in turn; items the user holds no access control for are
+     * simply absent from the returned map.
+     *
+     * @param user The user to get the access controls for.
+     * @param itemIds The IDs of the items to get the access controls for.
+     *
+     * @return A map of item ID to access control, containing an entry for
+     *  each item the user has read access to.
+     */
+
+    public Map<String, UserAccessControl> getForItems(final User user, final Collection<String> itemIds)
+            throws SQLException, GeneralSecurityException {
+        Map<String, UserAccessControl> accessControls = new HashMap<>();
+        if (user == null || itemIds == null || itemIds.isEmpty()) {
+            return accessControls;
+        }
+
+        for (List<String> chunk : chunkItemIds(itemIds)) {
+            try(PreparedStatement ps = BOMFactory.getCurrentConntection()
+                    .prepareStatement(GET_UACS_FOR_ITEMS_SQL + inClausePlaceholders(chunk.size()))) {
+                ps.setString(1, user.getId());
+                for (int i = 0; i < chunk.size(); i++) {
+                    ps.setString(2 + i, chunk.get(i));
+                }
+
+                try(ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        UserAccessControl uac = buildFromResultSet(rs, user);
+                        accessControls.put(uac.getItemId(), uac);
+                    }
+                }
+            }
+        }
+
+        return accessControls;
     }
 
     public void delete(UserAccessControl uac)

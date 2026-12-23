@@ -22,6 +22,11 @@ import com.enterprisepasswordsafe.engine.users.UserClassifier;
 import java.io.UnsupportedEncodingException;
 import java.security.GeneralSecurityException;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Resolves a user's access to an item from the user access control and
@@ -69,6 +74,34 @@ public abstract class AccessControlDAO {
         return applyPrecedence(user, itemId,
                 (theUser, id) -> UserAccessControlDAO.getInstance().get(theUser, id),
                 (theUser, id) -> GroupAccessControlDAO.getInstance().getGacEvenIfDisabled(theUser, id));
+    }
+
+    /**
+     * Get the access controls a user holds for a set of items, in as few
+     * statements as possible, instead of one (or several) per item via
+     * {@link #getAccessControl(User, String)}.
+     *
+     * <p>
+     * The precedence rules of this DAO apply exactly as they would if this
+     * method were a loop of single-item lookups: an item resolved through
+     * the first-choice store is never passed to the second. Items the user
+     * has no access to are absent from the returned map.
+     * </p>
+     *
+     * @param user The user to get the access controls for.
+     * @param itemIds The IDs of the items to get the access controls for.
+     *
+     * @return A map of item ID to access control.
+     */
+    public Map<String, AccessControl> getAccessControls(final User user, final Collection<String> itemIds)
+        throws GeneralSecurityException, SQLException {
+        if (user == null || itemIds == null || itemIds.isEmpty()) {
+            return new HashMap<>();
+        }
+
+        return applyPrecedenceBatched(user, itemIds,
+                (theUser, ids) -> UserAccessControlDAO.getInstance().getForItems(theUser, ids),
+                (theUser, ids) -> GroupAccessControlDAO.getInstance().getForItems(theUser, ids));
     }
 
     /**
@@ -126,6 +159,56 @@ public abstract class AccessControlDAO {
     @FunctionalInterface
     private interface AccessControlLookup {
         AccessControl lookup(final User user, final String itemId)
+                throws GeneralSecurityException, SQLException;
+    }
+
+    /**
+     * The batched copy of the precedence decision: resolve as many items as
+     * possible through the store that takes precedence for this DAO, in as
+     * few statements as possible, and fall back to the other store for the
+     * items the first one did not resolve.
+     *
+     * @param theUser The user to resolve access for.
+     * @param itemIds The item IDs to resolve access for.
+     * @param userLookup Batch-looks the items up in the user access control
+     *                   store.
+     * @param groupLookup Batch-looks the items up in the group access
+     *                    control store.
+     *
+     * @return A map of item ID to access control, holding every item either
+     *         store resolves an explicit access control for.
+     */
+    private Map<String, AccessControl> applyPrecedenceBatched(final User theUser, final Collection<String> itemIds,
+            final BatchAccessControlLookup userLookup, final BatchAccessControlLookup groupLookup)
+            throws GeneralSecurityException, SQLException {
+        boolean userFirst = getPrecedence() == Precedence.USER;
+
+        Map<String, AccessControl> accessControls = new HashMap<>();
+        accessControls.putAll(userFirst
+                ? userLookup.lookup(theUser, itemIds)
+                : groupLookup.lookup(theUser, itemIds));
+
+        List<String> remaining = new ArrayList<>();
+        for (String itemId : itemIds) {
+            if (!accessControls.containsKey(itemId)) {
+                remaining.add(itemId);
+            }
+        }
+
+        accessControls.putAll(userFirst
+                ? groupLookup.lookup(theUser, remaining)
+                : userLookup.lookup(theUser, remaining));
+
+        return accessControls;
+    }
+
+    /**
+     * Batch-looks up a user's access controls to a set of items in one
+     * store, in as few statements as possible.
+     */
+    @FunctionalInterface
+    private interface BatchAccessControlLookup {
+        Map<String, ? extends AccessControl> lookup(final User user, final Collection<String> itemIds)
                 throws GeneralSecurityException, SQLException;
     }
 
