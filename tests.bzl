@@ -48,6 +48,7 @@ JUPITER_RUNNER_CLASS = "com.enterprisepasswordsafe.testing.JupiterClassRunner"
 #  - PasswordTestUtils and the engine.configuration Test* classes (helpers)
 #  - InputWaiterTest (contains no tests)
 _UNIT_TESTS = {
+    "abstract_dal_connection_tests": "com.enterprisepasswordsafe.database.vendorspecific.AbstractDALConnectionTests",
     "abstract_security_entity_tests": "com.enterprisepasswordsafe.database.AbstractSecurityEntityTests",
     "access_control_dao_precedence_tests": "com.enterprisepasswordsafe.database.AccessControlDAOPrecedenceTests",
     "access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.AccessControlTests",
@@ -90,6 +91,7 @@ _UNIT_TESTS = {
     "sitemap_tests": "com.enterprisepasswordsafe.database.SitemapTests",
     "string_utils_tests": "com.enterprisepasswordsafe.engine.utils.StringUtilsTests",
     "tamperproof_event_log_dao_tests": "com.enterprisepasswordsafe.database.TamperproofEventLogDAOTests",
+    "translation_map_tests": "com.enterprisepasswordsafe.database.vendorspecific.TranslationMapTests",
     "user_access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.UserAccessControlTests",
     "user_access_control_dao_tests": "com.enterprisepasswordsafe.database.UserAccessControlDAOTests",
     "user_classifier_tests": "com.enterprisepasswordsafe.engine.users.UserClassifierTests",
