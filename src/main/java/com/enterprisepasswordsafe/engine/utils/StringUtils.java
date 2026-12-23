@@ -19,7 +19,15 @@ package com.enterprisepasswordsafe.engine.utils;
 /**
  * String Utilities
  */
-public class StringUtils {
+public final class StringUtils {
+
+    /**
+     * Private constructor to avoid instantiation.
+     */
+
+    private StringUtils() {
+        super();
+    }
 
     public static String removeLeadingAndTailingWhitespace(final String string) {
         if (string == null) {
@@ -40,6 +48,32 @@ public class StringUtils {
             }
         }
         return false;
+    }
+
+    /**
+     * Tests whether the string consists solely of decimal digits.
+     *
+     * <p>Note: the empty string contains no non-digit characters and so
+     * is reported as numeric (legacy behaviour, retained when this method
+     * was consolidated here from the web-layer copy).
+     *
+     * @param value The string to test.
+     *
+     * @return true if the value is non-null and contains only digits.
+     */
+
+    public static boolean isNumber(final String value) {
+        if(value == null) {
+            return false;
+        }
+
+        for(char c : value.toCharArray()) {
+            if(!Character.isDigit(c)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
 }
