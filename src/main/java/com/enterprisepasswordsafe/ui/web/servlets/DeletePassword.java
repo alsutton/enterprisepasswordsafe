@@ -22,7 +22,6 @@ import com.enterprisepasswordsafe.ui.web.utils.SecurityUtils;
 import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
 
 import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -34,14 +33,18 @@ import java.sql.SQLException;
  * Servlet to create a new password.
  */
 
-public final class DeletePassword extends HttpServlet {
+public final class DeletePassword extends BaseServlet {
+
+    @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return "/system/ViewPersonalFolder";
+    }
 
     @Override
     protected void doGet(final HttpServletRequest request, final HttpServletResponse response)
             throws IOException, ServletException {
     	User remoteUser = SecurityUtils.getRemoteUser(request);
     	try {
-    		request.setAttribute("error_page", "/system/ViewPersonalFolder");
 
     		HierarchyNodeDAO hnDAO = HierarchyNodeDAO.getInstance();
 	        HierarchyNode parentNode = hnDAO.getPersonalNodeForUser(remoteUser);
@@ -66,7 +69,7 @@ public final class DeletePassword extends HttpServlet {
     		throw new ServletException("The password could not be deleted due to an error.", e);
     	}
 
-    	response.sendRedirect(request.getContextPath()+"/system/ViewPersonalFolder");
+    	redirectTo(request, response, "/system/ViewPersonalFolder");
     }
 
     @Override

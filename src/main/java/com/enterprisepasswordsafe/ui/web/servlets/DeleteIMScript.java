@@ -19,7 +19,6 @@ package com.enterprisepasswordsafe.ui.web.servlets;
 import com.enterprisepasswordsafe.database.IntegrationModuleConfigurationDAO;
 
 import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -30,7 +29,12 @@ import java.sql.SQLException;
  * Servlet to send the user to the page to list the authentication sources.
  */
 
-public final class DeleteIMScript extends HttpServlet {
+public final class DeleteIMScript extends BaseServlet {
+
+    @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return "/admin/IntegrationModuleScripts";
+    }
 
     @Override
     protected void doPost(final HttpServletRequest request, final HttpServletResponse response)
@@ -38,12 +42,11 @@ public final class DeleteIMScript extends HttpServlet {
     	final String scriptId = request.getParameter("scriptid");
     	try {
 	    	if( ! IntegrationModuleConfigurationDAO.getInstance().scriptIsInUse(scriptId) ) {
-	    		request.getRequestDispatcher("/admin/DeleteIMScriptStage2").forward(request, response);
+	    		forwardTo(request, response, "/admin/DeleteIMScriptStage2");
 	    	} else {
-	    		request.getRequestDispatcher("/admin/im_script_confirm_delete.jsp").forward(request, response);
+	    		forwardTo(request, response, "/admin/im_script_confirm_delete.jsp");
 	    	}
     	} catch(SQLException sqle) {
-    		request.setAttribute("error_page", "/admin/IntegrationModuleScripts");
     		throw new ServletException("The script can not be deleted at this time.", sqle);
     	}
     }

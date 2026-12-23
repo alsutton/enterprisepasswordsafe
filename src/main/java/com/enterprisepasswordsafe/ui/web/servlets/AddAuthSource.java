@@ -34,6 +34,11 @@ import java.util.Map;
 
 public final class AddAuthSource extends AuthSourceModificationServlet {
 
+    @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return "/admin/AuthSources";
+    }
+
     /**
      * @see AuthSourceModificationServlet#doPost(javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
      */
@@ -45,14 +50,13 @@ public final class AddAuthSource extends AuthSourceModificationServlet {
         Map<String,String> parameters = extractAuthParameters(request);
 
         try {
-        	request.setAttribute("error_page", "/admin/AuthSources");
         	AuthenticationSourceDAO.getInstance().create(name, type, parameters);
         	ServletUtils.getInstance().generateMessage(request, "The source has been created.");
         } catch(SQLException | GeneralSecurityException sqle) {
         	throw new ServletException("There was a problem creating the authentication source.\n("+sqle.getMessage()+").", sqle);
         }
 
-        response.sendRedirect(request.getContextPath()+"/admin/AuthSources");
+        redirectTo(request, response, "/admin/AuthSources");
     }
 
     /**

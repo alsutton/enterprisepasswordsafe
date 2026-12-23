@@ -21,7 +21,6 @@ import com.enterprisepasswordsafe.database.IntegrationModuleScriptDAO;
 import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
 
 import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -32,7 +31,12 @@ import java.sql.SQLException;
  * Servlet to send the user to the page to list the authentication sources.
  */
 
-public final class DeleteIMScriptStage2 extends HttpServlet {
+public final class DeleteIMScriptStage2 extends BaseServlet {
+
+    @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return "/admin/IntegrationModuleScripts";
+    }
 
     @Override
     protected void doPost(final HttpServletRequest request, final HttpServletResponse response)
@@ -46,10 +50,9 @@ public final class DeleteIMScriptStage2 extends HttpServlet {
 
 	    	ServletUtils.getInstance().generateMessage(request, "The script has been deleted.");
     	} catch(SQLException sqle) {
-    		request.setAttribute("error_page", "/admin/IntegrationModuleScripts");
     		throw new ServletException("The script could not be deleted at the current time.", sqle);
     	}
-    	response.sendRedirect(response.encodeRedirectURL("/admin/IntegrationModuleScripts"));
+    	redirectTo(request, response, "/admin/IntegrationModuleScripts");
     }
 
     @Override
