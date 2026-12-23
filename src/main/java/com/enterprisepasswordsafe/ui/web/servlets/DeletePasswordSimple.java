@@ -22,7 +22,6 @@ import com.enterprisepasswordsafe.ui.web.utils.SecurityUtils;
 import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
 
 import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -30,7 +29,12 @@ import java.security.GeneralSecurityException;
 import java.sql.SQLException;
 
 
-public final class DeletePasswordSimple extends HttpServlet {
+public final class DeletePasswordSimple extends BaseServlet {
+
+    @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return "/system/ViewPersonalFolder";
+    }
 
     @Override
     protected void doPost(final HttpServletRequest request, final HttpServletResponse response)
@@ -41,7 +45,6 @@ public final class DeletePasswordSimple extends HttpServlet {
 
     	final PasswordStoreManipulator pDAO = UnfilteredPasswordDAO.getInstance();
     	try {
-    		request.setAttribute("error_page", "/system/ViewPersonalFolder");
 
 	        AccessControl ac = AccessControlDAO.getInstance().getAccessControl(remoteUser, passwordId);
 	        if( ac == null ) {
@@ -55,7 +58,7 @@ public final class DeletePasswordSimple extends HttpServlet {
     		throw new ServletException("The password could not be deleted due to an error.", e);
     	}
 
-    	response.sendRedirect(response.encodeRedirectURL("/system/ViewPersonalFolder"));
+    	redirectTo(request, response, "/system/ViewPersonalFolder");
     }
 
     @Override

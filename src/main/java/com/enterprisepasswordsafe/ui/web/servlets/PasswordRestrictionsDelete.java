@@ -24,13 +24,17 @@ import com.enterprisepasswordsafe.ui.web.utils.SecurityUtils;
 import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
 
 import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 
-public final class PasswordRestrictionsDelete extends HttpServlet {
+public final class PasswordRestrictionsDelete extends BaseServlet {
+
+    @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return "/admin/PasswordRestrictions";
+    }
 
     @Override
 	protected void doGet(final HttpServletRequest request, final HttpServletResponse response)
@@ -42,7 +46,7 @@ public final class PasswordRestrictionsDelete extends HttpServlet {
 	    	List<Password> inUseBy = PasswordDAO.getInstance().getPasswordsRestrictionAppliesTo(id);
 	    	if( !inUseBy.isEmpty() ) {
 	    		request.setAttribute("block_list", inUseBy);
-	    		request.getRequestDispatcher("/admin/pr_cant_delete.jsp").forward(request, response);
+	    		forwardTo(request, response, "/admin/pr_cant_delete.jsp");
 	    		return;
 	    	}
 
@@ -51,11 +55,10 @@ public final class PasswordRestrictionsDelete extends HttpServlet {
 
 	    	ServletUtils.getInstance().generateMessage(request, "The restriction has been deleted.");
 	    } catch(Exception ex) {
-	    	request.setAttribute("error_page", "/admin/PasswordRestrictions");
 	    	throw new ServletException("The password restriction could not be deleted.", ex);
 	    }
 
-    	request.getRequestDispatcher("/admin/PasswordRestrictions").forward(request, response);
+    	forwardTo(request, response, "/admin/PasswordRestrictions");
     }
 
     @Override

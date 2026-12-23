@@ -21,7 +21,6 @@ import com.enterprisepasswordsafe.database.IPZoneDAO;
 import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
 
 import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -31,7 +30,12 @@ import java.sql.SQLException;
  * Servlet to send the user to the page to list the authentication sources.
  */
 
-public final class DeleteIPZone extends HttpServlet {
+public final class DeleteIPZone extends BaseServlet {
+
+    @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return "/admin/EditIPZones";
+    }
 
     @Override
     protected void doPost(final HttpServletRequest request, final HttpServletResponse response)
@@ -46,10 +50,9 @@ public final class DeleteIPZone extends HttpServlet {
 	        ipzDAO.delete(thisZone);
 	        ServletUtils.getInstance().generateMessage(request, "The network zone was deleted.");
         } catch(SQLException sqle) {
-        	request.setAttribute("error_page", "/admin/EditIPZones");
         	throw new ServletException("The IP zone could not be deleted." ,sqle);
         }
-        response.sendRedirect(response.encodeRedirectURL("/admin/EditIPZones"));
+        redirectTo(request, response, "/admin/EditIPZones");
     }
 
     @Override
