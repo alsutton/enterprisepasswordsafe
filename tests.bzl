@@ -73,6 +73,7 @@ _UNIT_TESTS = {
     "hierarchy_node_access_rule_dao_precedence_tests": "com.enterprisepasswordsafe.database.HierarchyNodeAccessRuleDAOPrecedenceTests",
     "importer_servlet_tests": "com.enterprisepasswordsafe.ui.web.servlets.ImporterServletTests",
     "ip_zone_tests": "com.enterprisepasswordsafe.database.IPZoneTests",
+    "legacy_hex_storage_upgrade_test": "com.enterprisepasswordsafe.database.schema.LegacyHexStorageUpgradeTest",
     "ldap_filter_escaping_tests": "com.enterprisepasswordsafe.engine.jaas.LDAPFilterEscapingTests",
     "login_form_test": "com.enterprisepasswordsafe.ui.LoginFormTest",
     "password_dao_tests": "com.enterprisepasswordsafe.database.PasswordDAOTests",
