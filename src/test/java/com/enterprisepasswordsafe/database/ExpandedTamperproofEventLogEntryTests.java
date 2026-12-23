@@ -4,7 +4,6 @@ import com.enterprisepasswordsafe.engine.accesscontrol.AccessControl;
 import com.enterprisepasswordsafe.engine.logging.LogEventHasher;
 import com.enterprisepasswordsafe.engine.logging.LogEventParser;
 import com.enterprisepasswordsafe.engine.users.UserClassifier;
-import com.enterprisepasswordsafe.engine.utils.PasswordUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -47,8 +46,6 @@ public class ExpandedTamperproofEventLogEntryTests {
     private AccessControlDAO accessControlDAO;
     private LogEventHasher logEventHasher;
     private LogEventParser logEventParser;
-    private Password password;
-    private PasswordUtils<Password> passwordUtils;
     private ResultSet resultSet;
     private User user;
     private UserClassifier userClassifier;
@@ -72,8 +69,6 @@ public class ExpandedTamperproofEventLogEntryTests {
         logEventParser = Mockito.mock(LogEventParser.class);
         accessControlDAO = Mockito.mock(AccessControlDAO.class);
         userDAO = Mockito.mock(UserDAO.class);
-        passwordUtils = (PasswordUtils<Password>) Mockito.mock(PasswordUtils.class);
-        password = Mockito.mock(Password.class);
 
         testUserId = TEST_USER_ID;
     }
@@ -105,9 +100,8 @@ public class ExpandedTamperproofEventLogEntryTests {
         AccessControl accessControl = Mockito.mock(AccessControl.class);
         when(accessControlDAO.getReadAccessControl(eq(user), eq(TEST_ITEM_ID))).thenReturn(accessControl);
 
-        when(password.getUsername()).thenReturn("TEST_PASSWORD_USERNAME");
-        when(password.getLocation()).thenReturn("TEST_PASSWORD_LOCATION");
-        when(passwordUtils.decrypt(eq(accessControl), any(byte[].class))).thenReturn(password);
+        when(accessControl.decrypt(any(byte[].class)))
+                .thenReturn("_username=TEST_PASSWORD_USERNAME\n_location=TEST_PASSWORD_LOCATION\n");
 
         when(resultSet.getBytes(7)).thenReturn(TEST_ENCRYPTED_PASSWORD);
         when(resultSet.getString(8)).thenReturn("Y");
@@ -125,7 +119,7 @@ public class ExpandedTamperproofEventLogEntryTests {
         AccessControl accessControl = Mockito.mock(AccessControl.class);
         when(accessControlDAO.getReadAccessControl(eq(user), eq(TEST_ITEM_ID))).thenReturn(accessControl);
 
-        when(passwordUtils.decrypt(eq(accessControl), any(byte[].class))).thenThrow(new GeneralSecurityException("Test Exception"));
+        when(accessControl.decrypt(any(byte[].class))).thenThrow(new GeneralSecurityException("Test Exception"));
         when(resultSet.getString(8)).thenReturn("Y");
 
         createInstanceWithItem();
@@ -209,6 +203,6 @@ public class ExpandedTamperproofEventLogEntryTests {
         when(userDAO.getByIdDecrypted(eq(TEST_USER_ID), eq(adminGroup))).thenReturn(user);
 
         testInstance = new ExpandedTamperproofEventLogEntry(userClassifier, logEventHasher, logEventParser,
-                accessControlDAO, userDAO, passwordUtils, resultSet, user, adminGroup, true);
+                accessControlDAO, userDAO, resultSet, user, adminGroup, true);
     }
 }
