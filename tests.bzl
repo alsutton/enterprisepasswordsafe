@@ -48,8 +48,11 @@ JUPITER_RUNNER_CLASS = "com.enterprisepasswordsafe.testing.JupiterClassRunner"
 #  - PasswordTestUtils and the engine.configuration Test* classes (helpers)
 #  - InputWaiterTest (contains no tests)
 _UNIT_TESTS = {
+    "abstract_dal_connection_tests": "com.enterprisepasswordsafe.database.vendorspecific.AbstractDALConnectionTests",
     "abstract_security_entity_tests": "com.enterprisepasswordsafe.database.AbstractSecurityEntityTests",
+    "access_control_dao_precedence_tests": "com.enterprisepasswordsafe.database.AccessControlDAOPrecedenceTests",
     "access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.AccessControlTests",
+    "active_directory_domain_login_module_tests": "com.enterprisepasswordsafe.engine.jaas.ActiveDirectoryDomainLoginModuleTests",
     "access_role_dao_tests": "com.enterprisepasswordsafe.database.AccessRoleDAOTests",
     "all_jsp_bootstrap_test": "com.enterprisepasswordsafe.ui.AllJspBootstrapTest",
     "approver_list_dao_tests": "com.enterprisepasswordsafe.database.ApproverListDAOTests",
@@ -60,12 +63,14 @@ _UNIT_TESTS = {
     "database_cleanup_filter_tests": "com.enterprisepasswordsafe.ui.web.servletfilter.DatabaseCleanupFilterTests",
     "date_formatter_tests": "com.enterprisepasswordsafe.engine.utils.DateFormatterTests",
     "expanded_tamperproof_event_log_entry_tests": "com.enterprisepasswordsafe.database.ExpandedTamperproofEventLogEntryTests",
+    "generic_jdbc_connection_information_tests": "com.enterprisepasswordsafe.engine.configuration.GenericJDBCConnectionInformationTests",
     "forward_to_page_servlet_tests": "com.enterprisepasswordsafe.ui.web.servlets.ForwardToPageServletTests",
     "group_access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.GroupAccessControlTests",
     "group_access_control_dao_tests": "com.enterprisepasswordsafe.database.GroupAccessControlDAOTests",
     "hierarchy_manipulator_tests": "com.enterprisepasswordsafe.engine.nodes.HierarchyManipulatorTests",
     "hierarchy_node_dao_tests": "com.enterprisepasswordsafe.database.HierarchyNodeDAOTests",
     "hierarchy_node_access_rule_dao_no_group_rule_tests": "com.enterprisepasswordsafe.database.HierarchyNodeAccessRuleDAONoGroupRuleTests",
+    "hierarchy_node_access_rule_dao_precedence_tests": "com.enterprisepasswordsafe.database.HierarchyNodeAccessRuleDAOPrecedenceTests",
     "importer_servlet_tests": "com.enterprisepasswordsafe.ui.web.servlets.ImporterServletTests",
     "ip_zone_tests": "com.enterprisepasswordsafe.database.IPZoneTests",
     "ldap_filter_escaping_tests": "com.enterprisepasswordsafe.engine.jaas.LDAPFilterEscapingTests",
@@ -80,12 +85,15 @@ _UNIT_TESTS = {
     "password_utils_tests": "com.enterprisepasswordsafe.engine.utils.PasswordUtilsTests",
     "password_settings_round_trip_tests": "com.enterprisepasswordsafe.database.PasswordSettingsRoundTripTests",
     "passwords_table_upgrade_test": "com.enterprisepasswordsafe.database.schema.PasswordsTableUpgradeTest",
+    "role_filter_tests": "com.enterprisepasswordsafe.ui.web.servletfilter.RoleFilterTests",
     "schema_version_test": "com.enterprisepasswordsafe.database.schema.SchemaVersionTest",
+    "schema_version_upgrade_test": "com.enterprisepasswordsafe.database.schema.SchemaVersionUpgradeTest",
     "search_servlet_tests": "com.enterprisepasswordsafe.ui.web.servlets.SearchServletTests",
     "servlet_utils_tests": "com.enterprisepasswordsafe.ui.web.utils.ServletUtilsTests",
     "sitemap_tests": "com.enterprisepasswordsafe.database.SitemapTests",
     "string_utils_tests": "com.enterprisepasswordsafe.engine.utils.StringUtilsTests",
     "tamperproof_event_log_dao_tests": "com.enterprisepasswordsafe.database.TamperproofEventLogDAOTests",
+    "translation_map_tests": "com.enterprisepasswordsafe.database.vendorspecific.TranslationMapTests",
     "user_access_control_tests": "com.enterprisepasswordsafe.engine.accesscontrol.UserAccessControlTests",
     "user_access_control_dao_tests": "com.enterprisepasswordsafe.database.UserAccessControlDAOTests",
     "user_classifier_tests": "com.enterprisepasswordsafe.engine.users.UserClassifierTests",
@@ -117,6 +125,7 @@ _WEBAPP_TEST_CLASSES = [
     "com.enterprisepasswordsafe.ui.AllJspBootstrapTest",
     "com.enterprisepasswordsafe.ui.BootstrapUITest",
     "com.enterprisepasswordsafe.ui.LoginFormTest",
+    "com.enterprisepasswordsafe.ui.web.servlets.ForwardToPageServletTests",
 ]
 
 _TEST_SRC_PREFIX = "src/test/java/"

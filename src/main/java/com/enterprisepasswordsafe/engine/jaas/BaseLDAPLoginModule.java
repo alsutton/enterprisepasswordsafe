@@ -15,8 +15,6 @@ abstract class BaseLDAPLoginModule extends BaseLoginModule{
 
     transient Map<String, ?> options;
 
-    transient CallbackHandler callbackHandler;
-
     private static final char[] HEX_DIGITS = "0123456789ABCDEF".toCharArray();
 
     /**
