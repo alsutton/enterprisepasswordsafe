@@ -23,39 +23,31 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.security.GeneralSecurityException;
+import java.sql.SQLException;
 import java.util.Iterator;
 import java.util.Set;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 /**
- * Servlet to list the authentication sources.
+ * Servlet to find the ids of passwords matching a username/system search.
  */
 
 public final class FindIds extends RawAPIServlet {
 
     @Override
-	protected void doPost(final HttpServletRequest request, HttpServletResponse response)
-    	throws IOException {
+	protected void handlePost(final HttpServletRequest request,
+			HttpServletResponse response, final User user)
+    	throws IOException, SQLException, GeneralSecurityException {
+    	String searchUsername = request.getParameter("searchUsername");
+    	String searchLocation = request.getParameter("searchSystem");
+    	Set<String> ids = PasswordDAO.getInstance().performRawAPISearch(user, searchUsername, searchLocation);
 
-    	try {
-    		User theUser = super.getAndAuthenticateUser(request);
-    		String searchUsername = request.getParameter("searchUsername");
-    		String searchLocation = request.getParameter("searchSystem");
-    		Set<String> ids = PasswordDAO.getInstance().performRawAPISearch(theUser, searchUsername, searchLocation);
-
-    		response.setContentType("text/plain");
-            response.setCharacterEncoding("UTF-8");
-    		PrintWriter writer = response.getWriter();
-    		Iterator<String> idIter = ids.iterator();
-    		while(idIter.hasNext()) {
-    			writer.print(idIter.next());
-    			if( idIter.hasNext() )
-    				writer.print(",");
-    		}
-    	} catch( Exception ex ) {
-    		Logger.getAnonymousLogger().log(Level.WARNING,"Error during FindPassword",ex);
-    		response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+    	PrintWriter writer = response.getWriter();
+    	Iterator<String> idIter = ids.iterator();
+    	while(idIter.hasNext()) {
+    		writer.print(idIter.next());
+    		if( idIter.hasNext() )
+    			writer.print(",");
     	}
     }
 

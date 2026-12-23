@@ -16,180 +16,25 @@
 
 package com.enterprisepasswordsafe.database;
 
-import com.enterprisepasswordsafe.engine.accesscontrol.AccessControl;
-
-import java.io.UnsupportedEncodingException;
-import java.security.GeneralSecurityException;
-import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
 /**
- * Data access object for the user access control.
+ * Access control resolution with group precedence: the groups' access
+ * controls are consulted first, and the user's own access controls are the
+ * fallback when no group holds an explicit access control for the item.
  *
- * @author Compaq_Owner
+ * <p>
+ * The resolution algorithm lives in {@link AccessControlDAO}; this class
+ * only selects the order.
+ * </p>
  */
-
 public final class AccessControlDAOGroupPrecedent
 	extends AccessControlDAO {
 
-    /**
-     * Checks to see if a user has explicit access rights, if they don't
-     * check if they have access via a group.
-     *
-     * @param theUser The user to get the access rights for.
-     * @param item The item ID to get the rights for.
-     *
-     * @return The access control for the user to access the item.
-     *
-     * @throws GeneralSecurityException Thrown if there is a problem decrypting
-     *  the access control data.
-     * @throws SQLException Thrown if there is a problem getting the access control
-     *  data from the database.
-     */
-
     @Override
-	public AccessControl getAccessControl(final User theUser, final AccessControledObject item)
-        throws GeneralSecurityException, SQLException {
-        AccessControl ac = GroupAccessControlDAO.getInstance().get(theUser, item);
-        if  (ac == null) {
-            ac = UserAccessControlDAO.getInstance().get(theUser, item);
-        }
-
-        return ac;
+	protected Precedence getPrecedence() {
+        return Precedence.GROUP;
     }
 
-    /**
-     * Checks to see if a user has explicit access rights, if they don't
-     * check if they have access via a group.
-     *
-     * @param theUser The user to get the access rights for.
-     * @param itemId The item ID to get the rights for.
-     *
-     * @return The access control for the user to access the item.
-     *
-     * @throws GeneralSecurityException Thrown if there is a problem decrypting
-     *  the access control data.
-     * @throws SQLException Thrown if there is a problem getting the access control
-     *  data from the database.
-     */
-
-    @Override
-	public AccessControl getAccessControl(final User theUser, final String itemId)
-        throws GeneralSecurityException, SQLException {
-        AccessControl ac = GroupAccessControlDAO.getInstance().get(theUser, itemId);
-        if  (ac == null) {
-            ac = UserAccessControlDAO.getInstance().get(theUser, itemId);
-        }
-
-        return ac;
-    }
-
-    /**
-     * Checks to see if a user has access rights, via a group or explicitly,
-     * for any of a set of items — the batched equivalent of a loop of
-     * {@link #getAccessControl(User, String)} calls, using one statement per
-     * chunk of item IDs per source instead of one (or several) per item.
-     *
-     * @param theUser The user to get the access rights for.
-     * @param itemIds The item IDs to get the rights for.
-     *
-     * @return A map of item ID to access control.
-     */
-
-    @Override
-	public Map<String, AccessControl> getAccessControls(final User theUser, final Collection<String> itemIds)
-        throws GeneralSecurityException, SQLException {
-        Map<String, AccessControl> accessControls = new HashMap<>();
-        if (theUser == null || itemIds == null || itemIds.isEmpty()) {
-            return accessControls;
-        }
-
-        // Group access first, mirroring getAccessControl.
-        accessControls.putAll(GroupAccessControlDAO.getInstance().getForItems(theUser, itemIds));
-
-        // Then explicit user access for the items no group control covers.
-        List<String> remaining = new ArrayList<>();
-        for (String itemId : itemIds) {
-            if (!accessControls.containsKey(itemId)) {
-                remaining.add(itemId);
-            }
-        }
-
-        accessControls.putAll(UserAccessControlDAO.getInstance().getForItems(theUser, remaining));
-
-        return accessControls;
-    }
-
-    /**
-     * Checks to see if a user has explicit access rights, if they don't
-     * check if they have access via a group.
-     *
-     * @param theUser The user to get the access rights for.
-     * @param itemId The item ID to get the rights for.
-     *
-     * @return The access control for the user to access the item.
-     *
-     * @throws GeneralSecurityException Thrown if there is a problem decrypting
-     *  the access control data.
-     * @throws SQLException Thrown if there is a problem getting the access control
-     *  data from the database.
-     */
-
-    @Override
-	public AccessControl getReadAccessControl(final User theUser, final String itemId)
-        throws GeneralSecurityException, SQLException {
-        AccessControl ac = GroupAccessControlDAO.getInstance().getReadGac(theUser, itemId);
-        if  (ac == null) {
-            ac = UserAccessControlDAO.getInstance().get(theUser, itemId);
-        }
-
-        return ac;
-    }
-
-    /**
-     * Checks to see if a user has explicit access rights, if they don't
-     * check if they have access via a group.
-     *
-     * @param theUser The user to get the access rights for.
-     * @param itemId The item ID to get the rights for.
-     *
-     * @return The access control for the user to access the item.
-     *
-     * @throws GeneralSecurityException Thrown if there is a problem decrypting
-     *  the access control data.
-     * @throws SQLException Thrown if there is a problem getting the access control
-     *  data from the database.
-     */
-
-    @Override
-	public AccessControl getAccessControlEvenIfDisabled(final User theUser, final String itemId)
-        throws GeneralSecurityException, SQLException {
-        AccessControl ac = GroupAccessControlDAO.getInstance().getGacEvenIfDisabled(theUser, itemId);
-        if (ac == null) {
-            ac = UserAccessControlDAO.getInstance().get(theUser, itemId);
-        }
-
-        return ac;
-    }
-
-    /**
-     * Delete all the access controls for an item except for the admin group access control.
-     *
-     * @param item The item to delete the GACs and UACs for.
-     *
-     * @throws SQLException Thrown if there is a problem deleting the controls.
-     */
-
-    @Override
-	public void deleteAllForItem(final AccessControledObject item)
-    	throws SQLException {
-    	GroupAccessControlDAO.getInstance().deleteAllForItem(item);
-    	UserAccessControlDAO.getInstance().deleteAllForItem(item);
-    }
+    //------------------------
 
     private static final class InstanceHolder {
         static final AccessControlDAOGroupPrecedent INSTANCE = new AccessControlDAOGroupPrecedent();
