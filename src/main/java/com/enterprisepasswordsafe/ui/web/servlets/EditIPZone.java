@@ -31,7 +31,12 @@ import java.sql.SQLException;
  * Servlet to send the user to the page to list the authentication sources.
  */
 
-public final class EditIPZone extends HttpServlet {
+public final class EditIPZone extends BaseServlet {
+
+    @Override
+    protected String getErrorPage(final HttpServletRequest request) {
+        return "/admin/EditIPZones";
+    }
 
     /**
      * @see javax.servlet.http.HttpServlet#doGet(javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
@@ -47,10 +52,9 @@ public final class EditIPZone extends HttpServlet {
 	        }
 	        request.setAttribute("ipzone", thisZone);
     	} catch(SQLException sqle) {
-    		request.setAttribute("error_page", "/admin/EditIPZones");
     		throw new ServletException("The IP zone could not be retrieved.", sqle);
     	}
-    	request.getRequestDispatcher("/admin/edit_ipzone.jsp").forward(request, response);
+    	forwardTo(request, response, "/admin/edit_ipzone.jsp");
     }
 
     /**

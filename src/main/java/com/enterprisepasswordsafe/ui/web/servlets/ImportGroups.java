@@ -20,11 +20,7 @@ import com.enterprisepasswordsafe.database.GroupDAO;
 import com.enterprisepasswordsafe.database.User;
 import org.apache.commons.csv.CSVRecord;
 
-import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
-import java.io.UnsupportedEncodingException;
-import java.security.GeneralSecurityException;
-import java.sql.SQLException;
 
 
 public final class ImportGroups extends ImporterServlet {
@@ -38,17 +34,18 @@ public final class ImportGroups extends ImporterServlet {
     @Override
 	public void importEntry(HttpServletRequest request, final User theUser, final String parentNode,
 							CSVRecord record)
-        throws ServletException {
-    	try {
-			((GroupDAO)request.getAttribute("groupDAO")).importGroup(theUser, record);
-		} catch (UnsupportedEncodingException | SQLException | GeneralSecurityException e) {
-			throw new ServletException("Group import failed.", e);
-		}
+        throws Exception {
+		((GroupDAO)request.getAttribute("groupDAO")).importGroup(theUser, record);
 	}
 
     @Override
 	protected void setImportAttributes(final HttpServletRequest request) {
     	request.setAttribute("groupDAO", GroupDAO.getInstance());
+    }
+
+    @Override
+	protected String getImportFailureMessage() {
+        return "Group import failed.";
     }
 
 }

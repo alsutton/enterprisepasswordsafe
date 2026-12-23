@@ -35,6 +35,7 @@ import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.Properties;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -92,13 +93,13 @@ public final class ExpandedTamperproofEventLogEntry
 	public static ExpandedTamperproofEventLogEntry from(final ResultSet rs, final User user, final Group adminGroup,
 														final boolean validateTamperstamp, final LogEventParser logEventParser) throws SQLException, UnsupportedEncodingException, GeneralSecurityException {
 		return new ExpandedTamperproofEventLogEntry(new UserClassifier(), new LogEventHasher(), logEventParser,
-				AccessControlDAO.getInstance(), UserDAO.getInstance(), new PasswordUtils<>(), rs, user, adminGroup,
+				AccessControlDAO.getInstance(), UserDAO.getInstance(), rs, user, adminGroup,
 				validateTamperstamp);
 	}
 
 	ExpandedTamperproofEventLogEntry(final UserClassifier userClassifier, final LogEventHasher logEventHasher,
 									 final LogEventParser logEventParser, final AccessControlDAO accessControlDAO,
-									 final UserDAO userDAO, final PasswordUtils<Password> passwordUtils, final ResultSet rs,
+									 final UserDAO userDAO, final ResultSet rs,
 									 final User validatingUser, final Group adminGroup,
 									 boolean validateTamperstamp)
 			throws SQLException, UnsupportedEncodingException, GeneralSecurityException {
@@ -123,20 +124,20 @@ public final class ExpandedTamperproofEventLogEntry
 		}
 
 		if (itemId != null) {
-			populateObjectDetails(rs, validatingUser, passwordUtils);
+			populateObjectDetails(rs, validatingUser);
 		}
 	}
 
-	private void populateObjectDetails(ResultSet rs, User validatingUser, PasswordUtils<Password> passwordUtils)
+	private void populateObjectDetails(ResultSet rs, User validatingUser)
 			throws SQLException, GeneralSecurityException, UnsupportedEncodingException {
 		AccessControl ac = accessControlDAO.getReadAccessControl(validatingUser, itemId);
 		if (ac == null) {
 			return;
 		}
 
-		Password pass;
 		try {
-			pass = passwordUtils.decrypt(ac, rs.getBytes(7));
+			Password pass = new Password();
+			PasswordUtils.decrypt(pass, ac, rs.getBytes(7), new Properties());
 			item = pass.getUsername() + " @ " + pass.getLocation();
 		} catch (Exception e) {
 			Logger.getLogger(LOG_TAG).log(Level.SEVERE, "Problem fetching object", e);
