@@ -29,6 +29,8 @@ TEST_DEPS = [
     "@maven//:org_junit_jupiter_junit_jupiter_engine",
     "@maven//:org_mockito_mockito_core",
     "@maven//:org_mockito_mockito_junit_jupiter",
+    "@maven//:org_springframework_boot_spring_boot",
+    "@maven//:org_springframework_spring_core",
 ]
 
 # Shared test helpers (not tests themselves): the embedded-Derby test base,
