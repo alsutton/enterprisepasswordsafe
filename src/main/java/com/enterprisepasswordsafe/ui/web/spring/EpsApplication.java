@@ -27,8 +27,8 @@ import org.springframework.context.annotation.Import;
  *
  * <p>Only EPS configuration is imported. In particular, this class does not
  * component-scan the engine or enable Spring MVC auto-configuration: the
- * existing handlers, JSPs and SiteMesh remain responsible for requests until
- * they are migrated individually.</p>
+ * existing handlers, JSPs and SiteMesh remain responsible for requests; this
+ * class only configures their container registration.</p>
  */
 @SpringBootConfiguration
 @Import(EpsWebConfiguration.class)

@@ -66,6 +66,15 @@ The resulting archive (`bazel-bin/src/main/webapp/enterprisepasswordsafe.war`) i
 
 The `eps_war` target additionally exists and contains only the web application tree (JSP pages, static resources and the `WEB-INF` configuration) without the compiled classes or dependency jars. The standalone runner (`//:run`) extracts and serves the complete `eps_full_war` archive.
 
+### Web component configuration
+
+Servlet and filter registrations are declared with `eps.web.*` properties in
+`src/main/resources/application.properties`; `WEB-INF/web.xml` retains container
+settings. This configures the existing Servlet components through Spring Boot,
+without replacing their request handling with Spring MVC. See
+[Spring Boot web configuration](docs/spring-web-configuration.md) for the
+property format, filter ordering, and compatibility notes.
+
 ### Run standalone
 
 ```bash

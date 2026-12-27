@@ -6,13 +6,14 @@ libraries, raw API). JSP pages themselves live in `src/main/webapp/` (see the
 
 ## Servlet registration
 
-- All servlets and all filters are registered in
-  `src/main/webapp/WEB-INF/web.xml` — `<servlet>` + `<servlet-mapping>`, and
-  `<filter>` + `<filter-mapping>`. There are no `@WebServlet` annotations
-  except `InitialiseDatabaseServlet`. When you add/rename a servlet, update
-  `web.xml` in the same change, and check the filter mappings below cover it.
-- Servlet names in `web.xml` are unique and (conventionally) equal to the
-  simple class name; URL patterns are `/CamelCase` paths grouped by area
+- All servlets and all filters are registered through indexed `eps.web.*`
+  entries in `src/main/resources/application.properties`. `WEB-INF/web.xml`
+  retains container settings, not component registrations. When you add or
+  rename a servlet, update `application.properties` in the same change and
+  check the filter mappings below cover it. See
+  `docs/spring-web-configuration.md` for the property format.
+- Servlet names are unique and (conventionally) equal to the simple class
+  name; URL patterns are `/CamelCase` paths grouped by area
   (`/admin/*`, `/subadmin/*`, `/system/*`, `/support/*`, `/nomenu/*`,
   `/api/*`).
 - Servlets extend `BaseServlet` (constants, message/error attributes, redirect
@@ -22,32 +23,32 @@ libraries, raw API). JSP pages themselves live in `src/main/webapp/` (see the
 - `utils/ServletPaths.java` centralises internal paths (e.g. `/system/Explorer`);
   use it instead of hard-coding URLs in Java code.
 
-## Filters (request pipeline, order in web.xml)
+## Filters (request pipeline)
 
 `CharacterEncodingFilter` → (`AuthenticationFilter`, on the paths it gates) →
 (`RoleFilter`, one instance per area) → `DenyFilter` (`/includes/*`) →
 `HeaderParameterFilter` → `WelcomeFilter` → `ErrorCatcherFilter` →
-`DatabaseCleanupFilter` → SiteMesh decorator filter. Order is declaration
-order in `web.xml`.
+`DatabaseCleanupFilter` → SiteMesh decorator filter. The ascending
+`eps.web.filters[n].order` values define this order; do not reorder them.
 
 - `AuthenticationFilter` gates `/admin/*`, `/nomenu/*`, `/subadmin/*`,
   `/subadminsupport/*`, `/system/*`, `/support/*` — it checks the login session.
 - The role check on top of authentication is `RoleFilter` — one class,
-  parameterised in `web.xml` via `requiredSessionAttribute`/`areaName`
-  init-params. The `/admin/*` instance requires `user_is_admin`; the
-  `/subadmin/*` + `/subadminsupport/*` instance requires
-  `user_is_subadmin`. (It replaces the former `AdminFilter`/`SubadminFilter`
-  pair; the `filter-name`s in `web.xml` are unchanged.)
+  parameterised in `application.properties` via the filter's
+  `init-parameters.requiredSessionAttribute`/`areaName` entries. The `/admin/*`
+  instance requires `user_is_admin`; the `/subadmin/*` +
+  `/subadminsupport/*` instance requires `user_is_subadmin`. (It replaces the
+  former `AdminFilter`/`SubadminFilter` pair; the filter names are unchanged.)
 - `/api/*` and `/Login*` are **not** behind `AuthenticationFilter`. The raw API
   authenticates itself per request (see below); the login servlets are public
   by design.
 - `DenyFilter` exists so JSP fragments under `WEB-INF/includes` can't be
   requested directly.
 - `ErrorCatcherFilter` and `DatabaseCleanupFilter` wrap `/*`; the SiteMesh
-  decorator filter is declared last.
-- `DatabaseCleanupFilter` is declared *after* `ErrorCatcherFilter`, so it is
-  the inner of the two: its `finally` runs while a request failure is still
-  propagating (ErrorCatcher hasn't caught it yet). It therefore commits any
+  decorator filter has the highest order value (10).
+- `DatabaseCleanupFilter` has a higher order value than `ErrorCatcherFilter`,
+  so it is the inner of the two: its `finally` runs while a request failure is
+  still propagating (ErrorCatcher hasn't caught it yet). It therefore commits any
   open transaction only when the filtered chain completed normally, and rolls
   it back when the chain threw — partial work from a failed request is never
   committed. Don't "simplify" this back to an unconditional commit.
