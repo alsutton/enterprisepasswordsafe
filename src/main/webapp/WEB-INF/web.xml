@@ -146,16 +146,6 @@
 	</filter-mapping>
 
 	<servlet>
-		<servlet-name>ProfileServlet</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ProfileServlet</servlet-class>
-	</servlet>
-
-	<servlet>
-		<servlet-name>ChangePassword</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ChangePassword</servlet-class>
-	</servlet>
-
-	<servlet>
 		<servlet-name>CreateGroup</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ForwardToPageServlet</servlet-class>
 		<init-param>
@@ -164,36 +154,6 @@
 		</init-param>
 	</servlet>
 
-	<servlet>
-		<servlet-name>CreateNewPassword</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.CreateNewPassword</servlet-class>
-	</servlet>
-
-	<servlet>
-		<servlet-name>CreatePassword</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.CreatePassword</servlet-class>
-	</servlet>
-
-	<servlet>
-		<servlet-name>DeletePassword</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.DeletePassword</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>EditPassword</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.EditPassword</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>Explorer</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.Explorer</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>ExpiringPasswords</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ExpiringPasswords</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>Sitemap</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.Sitemap</servlet-class>
-	</servlet>
 	<servlet>
 		<servlet-name>PasswordGenerator</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.PasswordGeneratorServlet</servlet-class>
@@ -224,67 +184,12 @@
 	</servlet>
 
 	<servlet>
-		<servlet-name>SearchServlet</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.SearchServlet</servlet-class>
-	</servlet>
-
-	<servlet>
-		<servlet-name>SearchLocationServlet</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.SearchLocationServlet</servlet-class>
-	</servlet>
-
-	<servlet>
-		<servlet-name>ViewObjectEvents</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ViewObjectEvents</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>ViewPassword</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ViewPassword</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>ViewPasswordImage</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ViewPasswordImage</servlet-class>
-	</servlet>
-
-	<servlet>
-		<servlet-name>ViewPersonalFolder</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ViewPersonalFolder</servlet-class>
-	</servlet>
-
-	<servlet>
-		<servlet-name>ViewRARequests</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ViewRARequests</servlet-class>
-	</servlet>
-
-	<servlet>
-		<servlet-name>Welcome</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.Welcome</servlet-class>
-	</servlet>
-
-	<servlet>
-		<servlet-name>RandomizePassword</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.RandomizePassword</servlet-class>
-	</servlet>
-	<servlet>
 		<servlet-name>PasswordRestrictionsAddStage1</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ForwardToPageServlet</servlet-class>
 		<init-param>
 			<param-name>jsp</param-name>
 			<param-value>/admin/pr_add.jsp</param-value>
 		</init-param>
-	</servlet>
-
-	<servlet>
-		<servlet-name>ViewRAPassword</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ViewRAPassword</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>AnalyseRARequest</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.AnalyseRARequest</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>SubmitRAVote</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.SubmitRAVote</servlet-class>
 	</servlet>
 
 	<servlet-mapping>
@@ -313,110 +218,8 @@
 	</servlet-mapping>
 
 	<servlet-mapping>
-		<servlet-name>ProfileServlet</servlet-name>
-		<url-pattern>/nomenu/Profile</url-pattern>
-		<url-pattern>/system/Profile</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>ChangePassword</servlet-name>
-		<url-pattern>/system/ChangePassword</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>CreateNewPassword</servlet-name>
-		<url-pattern>/system/CreateNewPassword</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>CreatePassword</servlet-name>
-		<url-pattern>/system/CreatePassword</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>DeletePassword</servlet-name>
-		<url-pattern>/system/DeletePassword</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>EditPassword</servlet-name>
-		<url-pattern>/system/EditPassword</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>ExpiringPasswords</servlet-name>
-		<url-pattern>/system/ExpiringPasswords</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>Explorer</servlet-name>
-		<url-pattern>/system/Explorer</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>Sitemap</servlet-name>
-		<url-pattern>/system/Sitemap</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>SearchLocationServlet</servlet-name>
-		<url-pattern>/system/SearchLocation</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>SearchServlet</servlet-name>
-		<url-pattern>/system/Search</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>ViewObjectEvents</servlet-name>
-		<url-pattern>/system/ViewObjectEvents</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>ViewPassword</servlet-name>
-		<url-pattern>/system/ViewPassword</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>ViewPasswordImage</servlet-name>
-		<url-pattern>/system/ViewPasswordImage</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>ViewPersonalFolder</servlet-name>
-		<url-pattern>/system/ViewPersonalFolder</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>ViewRARequests</servlet-name>
-		<url-pattern>/system/ViewRARequests</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>Welcome</servlet-name>
-		<url-pattern>/system/Welcome</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>RandomizePassword</servlet-name>
-		<url-pattern>/system/RandomizePassword</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
 		<servlet-name>PasswordRestrictionsAddStage1</servlet-name>
 		<url-pattern>/admin/PasswordRestrictionsAddStage1</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
-		<servlet-name>ViewRAPassword</servlet-name>
-		<url-pattern>/system/ViewRAPassword</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
-		<servlet-name>AnalyseRARequest</servlet-name>
-		<url-pattern>/system/AnalyseRARequest</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
-		<servlet-name>SubmitRAVote</servlet-name>
-		<url-pattern>/system/SubmitRAVote</url-pattern>
 	</servlet-mapping>
     <session-config>
 		<session-timeout>30</session-timeout>
