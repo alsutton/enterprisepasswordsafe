@@ -23,6 +23,7 @@ import com.enterprisepasswordsafe.engine.configuration.GenericJDBCConnectionInfo
 import com.enterprisepasswordsafe.engine.configuration.JDBCConnectionInformation;
 
 import org.apache.catalina.Context;
+import org.apache.catalina.loader.WebappLoader;
 import org.apache.catalina.startup.Tomcat;
 import org.apache.tomcat.util.scan.StandardJarScanner;
 
@@ -31,13 +32,10 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Comparator;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -56,14 +54,12 @@ import java.util.zip.ZipInputStream;
  * the default groups/admin user are seeded on first start and the data
  * persists between runs.
  * <p>
- * The web application tree (JSPs, static resources and WEB-INF configuration)
- * is extracted from the {@code //src/main/webapp:eps_war} runfiles into
- * {@code .standalone/webapp} on every start. The application classes and all
- * other dependencies live on the system classpath (the {@code java_binary}
- * deploy jar); only the jars carrying tag library descriptors are copied into
- * the deployed webapp's {@code WEB-INF/lib}, because Tomcat's TLD scanner
- * cannot discover TLDs on the system classpath (the system class loader is
- * not a {@link java.net.URLClassLoader} on Java 9+ runtimes).
+ * The complete deployable WAR from {@code //src/main/webapp:eps_full_war} is
+ * extracted into {@code .standalone/webapp} on every start. The launcher and
+ * web application share the system classpath for application classes so the
+ * database repositories initialised by the launcher remain the same objects;
+ * the WAR's {@code WEB-INF/lib} still supplies the jars needed for TLD and
+ * servlet-container-initializer discovery.
  */
 public final class StandaloneServer {
 
@@ -175,29 +171,16 @@ public final class StandaloneServer {
     }
 
     /**
-     * Extracts the web application tree from the runfiles and assembles the
+     * Extracts the complete deployable WAR from the runfiles into the
      * directory deployed to Tomcat.
      */
     private static Path extractWebApplication(final Path stateDirectory) throws IOException {
-        final Path warZip = resolveRunfilesPath("src/main/webapp/eps_war.zip");
+        final Path war = resolveRunfilesPath("src/main/webapp/enterprisepasswordsafe.war");
 
         final Path webappDirectory = stateDirectory.resolve("webapp");
         deleteRecursively(webappDirectory);
         Files.createDirectories(webappDirectory);
-        extractZip(warZip, webappDirectory);
-
-        // Tomcat's StandardJarScanner only finds tag library descriptors in
-        // jars inside WEB-INF/lib: on Java 9+ runtimes the system class
-        // loader is not a URLClassLoader, so TLDs on the system classpath
-        // (where the deploy jar puts them) are invisible to the scanner.
-        // The classes themselves are already shared through the system
-        // classpath; duplicating the two jars here is harmless because the
-        // webapp-local copies take precedence.
-        final Path libDirectory = webappDirectory.resolve("WEB-INF/lib");
-        Files.createDirectories(libDirectory);
-        copyJarFromRunfiles("jstl-1.2.jar", libDirectory);
-        copyJarFromRunfiles("sitemesh-2.4.2.jar", libDirectory);
-
+        extractZip(war, webappDirectory);
         return webappDirectory;
     }
 
@@ -215,79 +198,6 @@ public final class StandaloneServer {
         throw new IllegalStateException("Could not find " + workspaceRelativePath
                 + " relative to the working directory (" + Paths.get("").toAbsolutePath()
                 + "). This program is expected to be launched via `bazel run //:run`.");
-    }
-
-    /**
-     * Locates a jar file by name anywhere in the runfiles tree (used for
-     * data dependencies from external repositories, whose runfiles path
-     * contains the repository's canonical name).
-     */
-    private static Path findJarInRunfiles(final String jarFileName) throws IOException {
-        final Path runfilesRoot = resolveRunfilesRoot();
-        if (runfilesRoot == null) {
-            throw new IllegalStateException("Could not locate the runfiles tree. "
-                    + "This program is expected to be launched via `bazel run //:run`.");
-        }
-
-        final Path[] found = new Path[1];
-        Files.walkFileTree(runfilesRoot, new SimpleFileVisitor<Path>() {
-            @Override
-            public FileVisitResult preVisitDirectory(final Path directory,
-                    final BasicFileAttributes attributes) {
-                // Skip the JDK toolchain trees: they are large and never
-                // contain the jars we are looking for.
-                if (!directory.equals(runfilesRoot)
-                        && directory.getFileName().toString().contains("toolchains")) {
-                    return FileVisitResult.SKIP_SUBTREE;
-                }
-                return FileVisitResult.CONTINUE;
-            }
-
-            @Override
-            public FileVisitResult visitFile(final Path file,
-                    final BasicFileAttributes attributes) {
-                // rules_jvm_external serves processed copies of the Maven
-                // jars ("processed_" prefix); accept either name.
-                final String fileName = file.getFileName().toString();
-                if (fileName.equals(jarFileName)
-                        || fileName.equals("processed_" + jarFileName)) {
-                    found[0] = file;
-                    return FileVisitResult.TERMINATE;
-                }
-                return FileVisitResult.CONTINUE;
-            }
-        });
-
-        if (found[0] == null) {
-            throw new IllegalStateException("Could not find " + jarFileName + " under "
-                    + runfilesRoot + ". This program is expected to be launched via "
-                    + "`bazel run //:run`.");
-        }
-        return found[0];
-    }
-
-    private static Path resolveRunfilesRoot() {
-        // The generated java_binary launcher exports JAVA_RUNFILES.
-        final String javaRunfiles = System.getenv("JAVA_RUNFILES");
-        if (javaRunfiles != null && !javaRunfiles.isEmpty()) {
-            return Paths.get(javaRunfiles);
-        }
-
-        final Path workingDirectory = Paths.get("").toAbsolutePath();
-        if (Files.isDirectory(workingDirectory.resolve("_main"))) {
-            return workingDirectory;
-        }
-        final Path parent = workingDirectory.getParent();
-        if (parent != null && Files.isDirectory(parent.resolve("_main"))) {
-            return parent;
-        }
-        return null;
-    }
-
-    private static void copyJarFromRunfiles(final String jarFileName, final Path targetDirectory)
-            throws IOException {
-        Files.copy(findJarInRunfiles(jarFileName), targetDirectory.resolve(jarFileName),
-                StandardCopyOption.REPLACE_EXISTING);
     }
 
     private static void extractZip(final Path zipFile, final Path targetDirectory)
@@ -355,14 +265,21 @@ public final class StandaloneServer {
         // and parses WEB-INF/web.xml.
         final Context context = tomcat.addWebapp("", webappDirectory.toString());
 
+        // The launcher initialises the database before Tomcat starts. Use
+        // parent-first loading so the webapp uses those same EPS classes and
+        // repository singletons rather than a second copy from the WAR.
+        final WebappLoader loader = new WebappLoader();
+        loader.setDelegate(true);
+        context.setLoader(loader);
+
         // The Derby jars on the classpath carry a Class-Path manifest
         // attribute listing the jars of the Apache Derby binary distribution
         // (derbyshared.jar, derbynet.jar, the locale jars, ...), which do not
         // exist next to the Maven artifacts. Tomcat's jar scanner follows
         // those entries and logs a NoSuchFileException warning with a full
         // stack trace for each one of them. Manifest scanning is not needed
-        // here: every jar is placed on the classpath explicitly by the
-        // java_binary deploy jar.
+        // here: every runtime jar is available on the system classpath or in
+        // the deployed WAR's WEB-INF/lib.
         final StandardJarScanner jarScanner = new StandardJarScanner();
         jarScanner.setScanManifest(false);
         context.setJarScanner(jarScanner);
