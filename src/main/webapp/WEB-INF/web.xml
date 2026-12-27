@@ -146,11 +146,6 @@
 	</filter-mapping>
 
 	<servlet>
-		<servlet-name>AlterAccess</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.AlterAccess</servlet-class>
-	</servlet>
-
-	<servlet>
 		<servlet-name>ProfileServlet</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ProfileServlet</servlet-class>
 	</servlet>
@@ -175,11 +170,6 @@
 	</servlet>
 
 	<servlet>
-		<servlet-name>CreateNode</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.CreateNode</servlet-class>
-	</servlet>
-
-	<servlet>
 		<servlet-name>CreatePassword</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.CreatePassword</servlet-class>
 	</servlet>
@@ -189,20 +179,8 @@
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.DeletePassword</servlet-class>
 	</servlet>
 	<servlet>
-		<servlet-name>DisablePassword</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.DisablePassword</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>EditHierarchy</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.EditHierarchy</servlet-class>
-	</servlet>
-	<servlet>
 		<servlet-name>EditPassword</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.EditPassword</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>EnablePassword</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.EnablePassword</servlet-class>
 	</servlet>
 	<servlet>
 		<servlet-name>Explorer</servlet-name>
@@ -237,10 +215,6 @@
 		</init-param>
 	</servlet>
 	<servlet>
-		<servlet-name>ImportPasswords</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ImportPasswords</servlet-class>
-	</servlet>
-	<servlet>
 		<servlet-name>ImportUserFile</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ForwardToPageServlet</servlet-class>
 		<init-param>
@@ -259,26 +233,6 @@
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.SearchLocationServlet</servlet-class>
 	</servlet>
 
-	<servlet>
-		<servlet-name>UpdateAccess</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.UpdateAccess</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>UpdateHierarchyPermissions</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.UpdateHierarchyPermissions</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>UpdateNodePasswordDefaults</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.UpdateNodePasswordDefaults</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>NodePasswordDefaultsUserQuery</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.NodePasswordDefaultsUserQuery</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>NodePasswordDefaultsGroupQuery</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.NodePasswordDefaultsGroupQuery</servlet-class>
-	</servlet>
 	<servlet>
 		<servlet-name>ViewObjectEvents</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ViewObjectEvents</servlet-class>
@@ -312,22 +266,6 @@
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.RandomizePassword</servlet-class>
 	</servlet>
 	<servlet>
-		<servlet-name>NodeUserPermissions</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.NodeUserPermissions</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>NodeGroupPermissions</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.NodeGroupPermissions</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>NodePasswordDefaults</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.NodePasswordDefaults</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>UpdateGroupHierarchyPermissions</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.UpdateGroupHierarchyPermissions</servlet-class>
-	</servlet>
-	<servlet>
 		<servlet-name>PasswordRestrictionsAddStage1</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ForwardToPageServlet</servlet-class>
 		<init-param>
@@ -355,16 +293,6 @@
 	</servlet-mapping>
 
 	<servlet-mapping>
-		<servlet-name>NodePasswordDefaultsGroupQuery</servlet-name>
-		<url-pattern>/subadminsupport/NodePasswordDefaultsGroupQuery</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>NodePasswordDefaultsUserQuery</servlet-name>
-		<url-pattern>/subadminsupport/NodePasswordDefaultsUserQuery</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
 		<servlet-name>CreateGroup</servlet-name>
 		<url-pattern>/admin/CreateGroup</url-pattern>
 	</servlet-mapping>
@@ -380,73 +308,8 @@
 	</servlet-mapping>
 
 	<servlet-mapping>
-		<servlet-name>AlterAccess</servlet-name>
-		<url-pattern>/subadmin/AlterAccess</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>CreateNode</servlet-name>
-		<url-pattern>/subadmin/CreateNode</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>DisablePassword</servlet-name>
-		<url-pattern>/subadmin/DisablePassword</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>EditHierarchy</servlet-name>
-		<url-pattern>/subadmin/EditHierarchy</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>EnablePassword</servlet-name>
-		<url-pattern>/subadmin/EnablePassword</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
 		<servlet-name>ImportPasswordFile</servlet-name>
 		<url-pattern>/subadmin/ImportPasswordFile</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>ImportPasswords</servlet-name>
-		<url-pattern>/subadmin/ImportPasswords</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>NodeUserPermissions</servlet-name>
-		<url-pattern>/subadmin/NodeUserPermissions</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>NodeGroupPermissions</servlet-name>
-		<url-pattern>/subadmin/NodeGroupPermissions</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>NodePasswordDefaults</servlet-name>
-		<url-pattern>/subadmin/NodePasswordDefaults</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>UpdateAccess</servlet-name>
-		<url-pattern>/subadmin/UpdateAccess</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>UpdateGroupHierarchyPermissions</servlet-name>
-		<url-pattern>/subadmin/UpdateGroupHierarchyPermissions</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>UpdateHierarchyPermissions</servlet-name>
-		<url-pattern>/subadmin/UpdateHierarchyPermissions</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>UpdateNodePasswordDefaults</servlet-name>
-		<url-pattern>/subadmin/UpdateNodePasswordDefaults</url-pattern>
 	</servlet-mapping>
 
 	<servlet-mapping>
