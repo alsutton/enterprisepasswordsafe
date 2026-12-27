@@ -70,6 +70,12 @@ public class ServletRegistrationCharacterizationTests {
     }
 
     @Test
+    public void legacyRegistrationSourcesAreEmpty() throws Exception {
+        assertEquals(List.of(), readWebXmlRegistrations());
+        assertEquals(List.of(), readAnnotationRegistrations());
+    }
+
+    @Test
     public void currentRegistrationsMatchTheManifest() throws Exception {
         List<Entry> expected = readManifest();
         List<Entry> webXml = readWebXmlRegistrations();
