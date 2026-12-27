@@ -94,12 +94,14 @@ Bootstrap 4/5-only class names have no effect and are rejected by
 get the stylesheet from a SiteMesh decorator (see `src/main/webapp/AGENTS.md`),
 not by including it themselves.
 
-### Servlet mappings live in web.xml
+### Servlet and filter registration use Spring properties
 
-`src/main/webapp/WEB-INF/web.xml` declares all servlet mappings and all
-filters. With the single exception of `InitialiseDatabaseServlet`
-(`@WebServlet`), there are **no** `@WebServlet` annotations. Adding a servlet
-means: write the class, register it in `web.xml`, and map the URL.
+`src/main/resources/application.properties` declares all servlet mappings and
+filters through indexed `eps.web.servlets[n]` and `eps.web.filters[n]` entries.
+`src/main/webapp/WEB-INF/web.xml` retains container settings, not component
+registrations. Adding a servlet means writing the class and adding its name,
+class, mappings, and any init parameters to `application.properties`; see
+`docs/spring-web-configuration.md` for the format and filter-order contract.
 
 Authentication for the UI is enforced by filters, not by the servlets:
 `AuthenticationFilter` covers `/admin/*`, `/nomenu/*`, `/subadmin/*`,
@@ -222,8 +224,11 @@ port (default 8080). See `README.md` for details.
 2. Create the JSP under `src/main/webapp/...` (use SiteMesh decorators —
    include `bootstrap.min.css` directly only if standalone, and only
    Bootstrap 3 classes).
-3. Register the servlet and a `<servlet-mapping>` in `WEB-INF/web.xml`.
-4. If the page is role-restricted, verify the enclosing filter mappings cover it.
+3. Register the servlet and its URL mappings in
+   `src/main/resources/application.properties` using an `eps.web.servlets[n]`
+   entry.
+4. If the page is role-restricted, verify the enclosing `eps.web.filters[n]`
+   mappings cover it.
 5. `bazel build //...` and, if the page bootstraps standalone, run
    `bazel test //:all_jsp_bootstrap_test`.
 
@@ -266,5 +271,5 @@ them. They are **not** a substitute for reading the code.
   webapp-reading tests need listing in `_WEBAPP_TEST_CLASSES`).
 - No Bootstrap 4/5-only classes in JSPs (`//:all_jsp_bootstrap_test`).
 - New files carry the copyright header.
-- `web.xml` is updated for any new servlet; filter coverage re-checked.
+- `application.properties` is updated for any new servlet/filter registration; filter coverage and ordering are re-checked.
 - Security-sensitive changes flagged for review in the PR description.

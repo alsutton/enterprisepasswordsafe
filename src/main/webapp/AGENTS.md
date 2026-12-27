@@ -6,11 +6,12 @@ configuration. Java-side code lives in `src/main/java/com/enterprisepasswordsafe
 
 ## How pages are served
 
-- Servlets (mapped in `WEB-INF/web.xml`) handle requests and `forward()` to
-  JSPs; there are essentially no direct JSP mappings in `web.xml`
-  (`welcome-file` is `index.jsp`). JSPs are still reachable at their URLs, so
-  the container's `.jsp` handling is why the **filters** (not servlet-only
-  checks) are the auth boundary — keep that in mind before adding an
+- Servlets (registered through `eps.web.servlets[n]` in
+  `src/main/resources/application.properties`) handle requests and `forward()`
+  to JSPs. `WEB-INF/web.xml` retains the `welcome-file` setting (`index.jsp`),
+  not servlet mappings. JSPs are still reachable at their URLs, so the
+  container's `.jsp` handling is why the **filters** (not servlet-only checks)
+  are the auth boundary — keep that in mind before adding an
   "innocent-looking" JSP under `/admin`, `/subadmin`, `/system` or `/nomenu`.
 - JSPs are **content**; chrome (html/head/nav/footer/CSS) comes from SiteMesh
   decorators. `WEB-INF/decorators.xml`:
@@ -58,9 +59,10 @@ don't hand-edit both.
 ## Adding a page
 
 1. Create the JSP under the right area (or root if standalone).
-2. If a new servlet backs it: add servlet + mapping to `WEB-INF/web.xml`; for
-   role-restricted areas confirm the enclosing `AuthenticationFilter` /
-   `AdminFilter` / `SubadminFilter` mappings apply to the URL.
+2. If a new servlet backs it: add an `eps.web.servlets[n]` entry and mappings
+   to `src/main/resources/application.properties`; for role-restricted areas
+   confirm the enclosing `AuthenticationFilter` / `AdminFilter` /
+   `SubadminFilter` mappings apply to the URL.
 3. Don't add `bootstrap.min.css` to a decorated page — the decorator provides
    it. Standalone pages (root) must include it themselves.
 4. `bazel build //src/main/webapp:eps_war` (smoke WAR) and
@@ -68,7 +70,8 @@ don't hand-edit both.
 
 ## WEB-INF inventory
 
-- `web.xml` — servlet/filter registry (version 2.5 descriptor).
+- `web.xml` — Servlet 4.0 container settings (session timeout and welcome
+  file); servlet/filter registrations live in `application.properties`.
 - `decorators.xml`, `decorators/{default,loggedin,loggedin_nomenu}.jsp` —
   SiteMesh chrome.
 - `includes/` — JSP fragments (access control selector, password restriction
