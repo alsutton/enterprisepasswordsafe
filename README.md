@@ -64,7 +64,7 @@ bazel build //src/main/webapp:eps_full_war
 
 The resulting archive (`bazel-bin/src/main/webapp/enterprisepasswordsafe.war`) is a deployable WAR: the web application tree plus the application classes and the runtime dependency jars under `WEB-INF/lib`. It can be served by a Servlet 4.0-compatible container such as Tomcat 9.
 
-The `eps_war` target additionally exists and contains only the web application tree (JSP pages, static resources and the `WEB-INF` configuration) without the compiled classes or dependency jars. It is used as an overlay by the standalone runner (`//:run`).
+The `eps_war` target additionally exists and contains only the web application tree (JSP pages, static resources and the `WEB-INF` configuration) without the compiled classes or dependency jars. The standalone runner (`//:run`) extracts and serves the complete `eps_full_war` archive.
 
 ### Run standalone
 

@@ -102,14 +102,8 @@ java_binary(
         "//standalone:standalone_server",
     ],
     data = [
-        # The web application tree (JSPs, static resources, WEB-INF config).
-        "//src/main/webapp:eps_war",
-        # Tag library descriptor jars. Tomcat's JSP engine only discovers TLDs
-        # in jars inside WEB-INF/lib (on Java 9+ runtimes the system class
-        # loader is not a URLClassLoader, so TLD scanning of the system
-        # classpath finds nothing); the launcher copies these into the
-        # deployed webapp's WEB-INF/lib.
-        "@maven//:javax_servlet_jstl",
-        "@maven//:opensymphony_sitemesh",
+        # The complete deployable WAR, including classes, dependency jars and
+        # the JSP tag-library descriptors under WEB-INF/lib.
+        "//src/main/webapp:eps_full_war",
     ],
 )
