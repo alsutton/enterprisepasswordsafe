@@ -1,0 +1,129 @@
+# Copyright (c) 2001-2027 Al Sutton
+#
+# Permission to use, copy, modify, and distribute this software for any
+# purpose with or without fee is hereby granted, provided that the above
+# copyright notice and this permission notice appear in all copies.
+#
+# THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+# WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+# MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+# ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+# WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+# ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+# OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+# Enterprise Password Safe servlet/filter registration baseline.
+# Mappings are comma-separated; init params are semicolon-separated name=value pairs.
+# Filter order is the one-based legacy filter-mapping order.
+record_type	name	class_name	url_patterns	init_params	order
+servlet	RawAPIFindIds	com.enterprisepasswordsafe.ui.web.rawapi.FindIds	/api/FindIds		0
+servlet	RawAPIGetPassword	com.enterprisepasswordsafe.ui.web.rawapi.GetPassword	/api/GetPassword		0
+servlet	RawAPICreatePassword	com.enterprisepasswordsafe.ui.web.rawapi.CreatePassword	/api/CreatePassword		0
+servlet	RawAPIUpdatePassword	com.enterprisepasswordsafe.ui.web.rawapi.UpdatePassword	/api/UpdatePassword		0
+servlet	AddAuthSource	com.enterprisepasswordsafe.ui.web.servlets.AddAuthSource	/admin/AddAuthSource		0
+servlet	AddAuthSourceStage1	com.enterprisepasswordsafe.ui.web.servlets.AddAuthSourceStage1	/admin/AddAuthSourceStage1		0
+servlet	AddAuthSourceStage2	com.enterprisepasswordsafe.ui.web.servlets.AddAuthSourceStage2	/admin/AddAuthSourceStage2		0
+servlet	AlterAccess	com.enterprisepasswordsafe.ui.web.servlets.AlterAccess	/subadmin/AlterAccess		0
+servlet	ApplyUpgrades	com.enterprisepasswordsafe.ui.web.servlets.ApplyUpgrades	/admin/ApplyUpgrades		0
+servlet	AuthSources	com.enterprisepasswordsafe.ui.web.servlets.AuthSources	/admin/AuthSources		0
+servlet	ProfileServlet	com.enterprisepasswordsafe.ui.web.servlets.ProfileServlet	/nomenu/Profile,/system/Profile		0
+servlet	ChangePassword	com.enterprisepasswordsafe.ui.web.servlets.ChangePassword	/system/ChangePassword		0
+servlet	CreateGroup	com.enterprisepasswordsafe.ui.web.servlets.ForwardToPageServlet	/admin/CreateGroup	jsp=/admin/new_group.jsp	0
+servlet	CreateNewGroup	com.enterprisepasswordsafe.ui.web.servlets.CreateNewGroup	/admin/CreateNewGroup		0
+servlet	CreateNewPassword	com.enterprisepasswordsafe.ui.web.servlets.CreateNewPassword	/system/CreateNewPassword		0
+servlet	CreateNewUser	com.enterprisepasswordsafe.ui.web.servlets.CreateNewUser	/admin/CreateNewUser		0
+servlet	CreateNode	com.enterprisepasswordsafe.ui.web.servlets.CreateNode	/subadmin/CreateNode		0
+servlet	CreatePassword	com.enterprisepasswordsafe.ui.web.servlets.CreatePassword	/system/CreatePassword		0
+servlet	CustomFields	com.enterprisepasswordsafe.ui.web.servlets.CustomFields	/admin/CustomFields		0
+servlet	DeleteAuthSource	com.enterprisepasswordsafe.ui.web.servlets.DeleteAuthSource	/admin/DeleteAuthSource		0
+servlet	DeleteUser	com.enterprisepasswordsafe.ui.web.servlets.DeleteUser	/admin/DeleteUser		0
+servlet	DeleteGroup	com.enterprisepasswordsafe.ui.web.servlets.DeleteGroup	/admin/DeleteGroup		0
+servlet	DeletePasswordSimple	com.enterprisepasswordsafe.ui.web.servlets.DeletePasswordSimple	/admin/ForceDeletePassword		0
+servlet	DeletePassword	com.enterprisepasswordsafe.ui.web.servlets.DeletePassword	/system/DeletePassword		0
+servlet	DisablePassword	com.enterprisepasswordsafe.ui.web.servlets.DisablePassword	/subadmin/DisablePassword		0
+servlet	EditAuthSource	com.enterprisepasswordsafe.ui.web.servlets.EditAuthSource	/admin/EditAuthSource		0
+servlet	EditGroup	com.enterprisepasswordsafe.ui.web.servlets.EditGroup	/admin/EditGroup		0
+servlet	EditHierarchy	com.enterprisepasswordsafe.ui.web.servlets.EditHierarchy	/subadmin/EditHierarchy		0
+servlet	EditPassword	com.enterprisepasswordsafe.ui.web.servlets.EditPassword	/system/EditPassword		0
+servlet	UserServlet	com.enterprisepasswordsafe.ui.web.servlets.UserServlet	/admin/User		0
+servlet	EnablePassword	com.enterprisepasswordsafe.ui.web.servlets.EnablePassword	/subadmin/EnablePassword		0
+servlet	Explorer	com.enterprisepasswordsafe.ui.web.servlets.Explorer	/system/Explorer		0
+servlet	ExpiringPasswords	com.enterprisepasswordsafe.ui.web.servlets.ExpiringPasswords	/system/ExpiringPasswords		0
+servlet	Sitemap	com.enterprisepasswordsafe.ui.web.servlets.Sitemap	/system/Sitemap		0
+servlet	PasswordGenerator	com.enterprisepasswordsafe.ui.web.servlets.PasswordGeneratorServlet	/support/PasswordGenerator		0
+servlet	ImportGroupFile	com.enterprisepasswordsafe.ui.web.servlets.ForwardToPageServlet	/admin/ImportGroupFile	jsp=/admin/import_groups.jsp	0
+servlet	ImportGroups	com.enterprisepasswordsafe.ui.web.servlets.ImportGroups	/admin/ImportGroups		0
+servlet	ImportPasswordFile	com.enterprisepasswordsafe.ui.web.servlets.ForwardToPageServlet	/subadmin/ImportPasswordFile	jsp=/subadmin/import_passwords.jsp	0
+servlet	ImportPasswords	com.enterprisepasswordsafe.ui.web.servlets.ImportPasswords	/subadmin/ImportPasswords		0
+servlet	ImportUserFile	com.enterprisepasswordsafe.ui.web.servlets.ForwardToPageServlet	/admin/ImportUserFile	jsp=/admin/import_users.jsp	0
+servlet	ImportUsers	com.enterprisepasswordsafe.ui.web.servlets.ImportUsers	/admin/ImportUsers		0
+servlet	Login	com.enterprisepasswordsafe.ui.web.servlets.Login	/Login		0
+servlet	PasswordsCSV	com.enterprisepasswordsafe.ui.web.servlets.exporters.AllPasswordsCSV	/admin/Passwords.csv		0
+servlet	PasswordRestrictions	com.enterprisepasswordsafe.ui.web.servlets.PasswordRestrictions	/admin/PasswordRestrictions		0
+servlet	SearchServlet	com.enterprisepasswordsafe.ui.web.servlets.SearchServlet	/system/Search		0
+servlet	SearchLocationServlet	com.enterprisepasswordsafe.ui.web.servlets.SearchLocationServlet	/system/SearchLocation		0
+servlet	ConfigureEmail	com.enterprisepasswordsafe.ui.web.servlets.ConfigureEmail	/admin/ConfigureEmail		0
+servlet	Configure	com.enterprisepasswordsafe.ui.web.servlets.Configure	/admin/Configure		0
+servlet	UpdateAccess	com.enterprisepasswordsafe.ui.web.servlets.UpdateAccess	/subadmin/UpdateAccess		0
+servlet	UpdateAuthSource	com.enterprisepasswordsafe.ui.web.servlets.UpdateAuthSource	/admin/UpdateAuthSource		0
+servlet	UpdateGroupDetails	com.enterprisepasswordsafe.ui.web.servlets.UpdateGroupDetails	/admin/UpdateGroupDetails		0
+servlet	UpdateHierarchyPermissions	com.enterprisepasswordsafe.ui.web.servlets.UpdateHierarchyPermissions	/subadmin/UpdateHierarchyPermissions		0
+servlet	UpdateNodePasswordDefaults	com.enterprisepasswordsafe.ui.web.servlets.UpdateNodePasswordDefaults	/subadmin/UpdateNodePasswordDefaults		0
+servlet	UserAccessCSV	com.enterprisepasswordsafe.ui.web.servlets.exporters.UserAccessCSV	/admin/UserAccess.csv		0
+servlet	NodePasswordDefaultsUserQuery	com.enterprisepasswordsafe.ui.web.servlets.NodePasswordDefaultsUserQuery	/subadminsupport/NodePasswordDefaultsUserQuery		0
+servlet	NodePasswordDefaultsGroupQuery	com.enterprisepasswordsafe.ui.web.servlets.NodePasswordDefaultsGroupQuery	/subadminsupport/NodePasswordDefaultsGroupQuery		0
+servlet	VerifyJDBCConfiguration	com.enterprisepasswordsafe.ui.web.servlets.VerifyJDBCConfiguration	/VerifyJDBCConfiguration		0
+servlet	VerifyLogin	com.enterprisepasswordsafe.ui.web.servlets.VerifyLogin	/VerifyLogin		0
+servlet	ViewEvents	com.enterprisepasswordsafe.ui.web.servlets.ViewEvents	/admin/ViewEvents		0
+servlet	ViewGroups	com.enterprisepasswordsafe.ui.web.servlets.ViewGroups	/admin/ViewGroups		0
+servlet	ViewObjectEvents	com.enterprisepasswordsafe.ui.web.servlets.ViewObjectEvents	/system/ViewObjectEvents		0
+servlet	ViewPassword	com.enterprisepasswordsafe.ui.web.servlets.ViewPassword	/system/ViewPassword		0
+servlet	ViewPasswordImage	com.enterprisepasswordsafe.ui.web.servlets.ViewPasswordImage	/system/ViewPasswordImage		0
+servlet	ViewPersonalFolder	com.enterprisepasswordsafe.ui.web.servlets.ViewPersonalFolder	/system/ViewPersonalFolder		0
+servlet	ViewRARequests	com.enterprisepasswordsafe.ui.web.servlets.ViewRARequests	/system/ViewRARequests		0
+servlet	ViewSystem	com.enterprisepasswordsafe.ui.web.servlets.ViewSystem	/admin/ViewSystem		0
+servlet	ViewUsers	com.enterprisepasswordsafe.ui.web.servlets.ViewUsers	/admin/ViewUsers		0
+servlet	Welcome	com.enterprisepasswordsafe.ui.web.servlets.Welcome	/system/Welcome		0
+servlet	SetupJDBCConfiguration	com.enterprisepasswordsafe.ui.web.servlets.SetupJDBCConfiguration	/admin/SetupJDBCConfiguration		0
+servlet	EditIPZones	com.enterprisepasswordsafe.ui.web.servlets.EditIPZones	/admin/EditIPZones		0
+servlet	StoreIPZone	com.enterprisepasswordsafe.ui.web.servlets.StoreIPZone	/admin/StoreIPZone		0
+servlet	EditIPZone	com.enterprisepasswordsafe.ui.web.servlets.EditIPZone	/admin/EditIPZone		0
+servlet	DeleteIPZone	com.enterprisepasswordsafe.ui.web.servlets.DeleteIPZone	/admin/DeleteIPZone		0
+servlet	IntegrationModules	com.enterprisepasswordsafe.ui.web.servlets.IntegrationModules	/admin/IntegrationModules		0
+servlet	InstallIntegrationModuleStage2	com.enterprisepasswordsafe.ui.web.servlets.InstallIntegrationModuleStage2	/admin/InstallIntegrationModuleStage2		0
+servlet	UninstallIntegrationModuleStage2	com.enterprisepasswordsafe.ui.web.servlets.UninstallIntegrationModuleStage2	/admin/UninstallIntegrationModuleStage2		0
+servlet	UninstallIntegrationModule	com.enterprisepasswordsafe.ui.web.servlets.UninstallIntegrationModule	/admin/UninstallIntegrationModule		0
+servlet	IntegrationModuleScripts	com.enterprisepasswordsafe.ui.web.servlets.IntegrationModuleScripts	/admin/IntegrationModuleScripts		0
+servlet	CreateIMScript	com.enterprisepasswordsafe.ui.web.servlets.CreateIMScript	/admin/CreateIMScript		0
+servlet	EditIMScript	com.enterprisepasswordsafe.ui.web.servlets.EditIMScript	/admin/EditIMScript		0
+servlet	StoreIMScript	com.enterprisepasswordsafe.ui.web.servlets.StoreIMScript	/admin/StoreIMScript		0
+servlet	DeleteIMScript	com.enterprisepasswordsafe.ui.web.servlets.DeleteIMScript	/admin/DeleteIMScript		0
+servlet	DeleteIMScriptStage2	com.enterprisepasswordsafe.ui.web.servlets.DeleteIMScriptStage2	/admin/DeleteIMScriptStage2		0
+servlet	AlterIntegrationScript	com.enterprisepasswordsafe.ui.web.servlets.AlterIntegrationScript	/admin/AlterIntegrationScript		0
+servlet	UpdatePasswordScripts	com.enterprisepasswordsafe.ui.web.servlets.UpdatePasswordScripts	/admin/UpdatePasswordScripts		0
+servlet	RandomizePassword	com.enterprisepasswordsafe.ui.web.servlets.RandomizePassword	/system/RandomizePassword		0
+servlet	NodeUserPermissions	com.enterprisepasswordsafe.ui.web.servlets.NodeUserPermissions	/subadmin/NodeUserPermissions		0
+servlet	NodeGroupPermissions	com.enterprisepasswordsafe.ui.web.servlets.NodeGroupPermissions	/subadmin/NodeGroupPermissions		0
+servlet	NodePasswordDefaults	com.enterprisepasswordsafe.ui.web.servlets.NodePasswordDefaults	/subadmin/NodePasswordDefaults		0
+servlet	UpdateGroupHierarchyPermissions	com.enterprisepasswordsafe.ui.web.servlets.UpdateGroupHierarchyPermissions	/subadmin/UpdateGroupHierarchyPermissions		0
+servlet	PasswordRestrictionsDelete	com.enterprisepasswordsafe.ui.web.servlets.PasswordRestrictionsDelete	/admin/PasswordRestrictionsDelete		0
+servlet	PasswordRestrictionsAddStage2	com.enterprisepasswordsafe.ui.web.servlets.PasswordRestrictionsAddStage2	/admin/PasswordRestrictionsAddStage2		0
+servlet	PasswordRestrictionsAddStage1	com.enterprisepasswordsafe.ui.web.servlets.ForwardToPageServlet	/admin/PasswordRestrictionsAddStage1	jsp=/admin/pr_add.jsp	0
+servlet	PasswordRestrictionsEditStage2	com.enterprisepasswordsafe.ui.web.servlets.PasswordRestrictionsEditStage2	/admin/PasswordRestrictionsEditStage2		0
+servlet	PasswordRestrictionsEditStage1	com.enterprisepasswordsafe.ui.web.servlets.PasswordRestrictionsEditStage1	/admin/PasswordRestrictionsEditStage1		0
+servlet	StoreCustomFields	com.enterprisepasswordsafe.ui.web.servlets.StoreCustomFields	/admin/StoreCustomFields		0
+servlet	SyncPasswords	com.enterprisepasswordsafe.ui.web.servlets.SyncPasswords	/SyncPasswords		0
+servlet	Logout	com.enterprisepasswordsafe.ui.web.servlets.Logout	/Logout		0
+servlet	ViewRAPassword	com.enterprisepasswordsafe.ui.web.servlets.ViewRAPassword	/system/ViewRAPassword		0
+servlet	AnalyseRARequest	com.enterprisepasswordsafe.ui.web.servlets.AnalyseRARequest	/system/AnalyseRARequest		0
+servlet	SubmitRAVote	com.enterprisepasswordsafe.ui.web.servlets.SubmitRAVote	/system/SubmitRAVote		0
+filter	AdminFilter	com.enterprisepasswordsafe.ui.web.servletfilter.RoleFilter	/admin/*	requiredSessionAttribute=user_is_admin;areaName=admin	3
+filter	AuthenticationFilter	com.enterprisepasswordsafe.ui.web.servletfilter.AuthenticationFilter	/admin/*,/nomenu/*,/subadmin/*,/subadminsupport/*,/system/*,/support/*		2
+filter	CharacterEncodingFilter	com.enterprisepasswordsafe.ui.web.servletfilter.CharacterEncodingFilter	/*		1
+filter	DatabaseCleanupFilter	com.enterprisepasswordsafe.ui.web.servletfilter.DatabaseCleanupFilter	/*		9
+filter	DenyFilter	com.enterprisepasswordsafe.ui.web.servletfilter.DenyFilter	/includes/*		5
+filter	ErrorCatcherFilter	com.enterprisepasswordsafe.ui.web.servletfilter.ErrorCatcherFilter	/*		8
+filter	HeaderParameterFilter	com.enterprisepasswordsafe.ui.web.servletfilter.HeaderParameterFilter	/*		6
+filter	SubadminFilter	com.enterprisepasswordsafe.ui.web.servletfilter.RoleFilter	/subadmin/*,/subadminsupport/*	requiredSessionAttribute=user_is_subadmin;areaName=subadmin	4
+filter	Sitemesh	com.opensymphony.sitemesh.webapp.SiteMeshFilter	/*		10
+filter	WelcomeFilter	com.enterprisepasswordsafe.ui.web.servletfilter.WelcomeFilter	/*		7
+annotation	InitialiseDatabase	com.enterprisepasswordsafe.ui.web.servlets.InitialiseDatabaseServlet	/InitialiseDatabase		0

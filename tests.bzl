@@ -142,6 +142,7 @@ _WEBAPP_TEST_CLASSES = [
     "com.enterprisepasswordsafe.ui.BootstrapUITest",
     "com.enterprisepasswordsafe.ui.LoginFormTest",
     "com.enterprisepasswordsafe.ui.web.servlets.ForwardToPageServletTests",
+    "com.enterprisepasswordsafe.ui.web.servlets.ServletRegistrationCharacterizationTests",
 ]
 
 _TEST_SRC_PREFIX = "src/test/java/"
