@@ -6,6 +6,7 @@ load("//:tests.bzl", "TEST_DEPS", "TEST_SUPPORT_SRCS", "eps_jupiter_tests")
 java_library(
     name = "enterprise_password_safe",
     srcs = glob(["src/main/java/**/*.java"]),
+    resources = glob(["src/main/resources/**"]),
     # Immutables annotation processor (generates the Immutable* summary classes
     # referenced from src/main/java).
     plugins = [
