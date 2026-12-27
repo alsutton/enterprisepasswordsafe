@@ -15,7 +15,7 @@ bazel_dep(name = "platforms", version = "1.0.0")
 
 
 # Maven artifact management via the `maven` module extension.
-bazel_dep(name = "rules_jvm_external", version = "6.7")
+bazel_dep(name = "rules_jvm_external", version = "7.3")
 
 # Packaging rules used to assemble the web application archive.
 bazel_dep(name = "rules_pkg", version = "1.0.1")
