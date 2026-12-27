@@ -57,6 +57,11 @@ maven.install(
         "org.mariadb.jdbc:mariadb-java-client:2.6.2",
         "org.mockito:mockito-core:5.11.0",
         "org.mockito:mockito-junit-jupiter:5.11.0",
+        # Boot 2.7 is the last Boot line using the javax.servlet API required
+        # by the existing Tomcat 9 WAR. Boot 3/Jakarta is a separate migration.
+        "org.springframework.boot:spring-boot:2.7.18",
+        "org.springframework.boot:spring-boot-autoconfigure:2.7.18",
+        "org.springframework:spring-web:5.3.31",
     ],
     repositories = [
         # Google's read-only mirror of Maven Central, listed first so routine

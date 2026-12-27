@@ -32,6 +32,9 @@ java_library(
         "@maven//:org_apache_derby_derbytools",
         "@maven//:org_mariadb_jdbc_mariadb_java_client",
         "@maven//:org_immutables_value",
+        "@maven//:org_springframework_boot_spring_boot",
+        "@maven//:org_springframework_spring_context",
+        "@maven//:org_springframework_spring_web",
     ],
     visibility = ["//visibility:public"],
 )
