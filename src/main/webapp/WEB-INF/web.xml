@@ -329,10 +329,6 @@
 	</servlet>
 
 	<servlet>
-		<servlet-name>Login</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.Login</servlet-class>
-	</servlet>
-	<servlet>
 		<servlet-name>PasswordsCSV</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.exporters.AllPasswordsCSV</servlet-class>
 	</servlet>
@@ -389,14 +385,6 @@
 	<servlet>
 		<servlet-name>NodePasswordDefaultsGroupQuery</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.NodePasswordDefaultsGroupQuery</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>VerifyJDBCConfiguration</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.VerifyJDBCConfiguration</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>VerifyLogin</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.VerifyLogin</servlet-class>
 	</servlet>
 	<servlet>
 		<servlet-name>ViewEvents</servlet-name>
@@ -560,15 +548,6 @@
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.StoreCustomFields</servlet-class>
 	</servlet>
 
-    <servlet>
-        <servlet-name>SyncPasswords</servlet-name>
-        <servlet-class>com.enterprisepasswordsafe.ui.web.servlets.SyncPasswords</servlet-class>
-    </servlet>
-
-	<servlet>
-		<servlet-name>Logout</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.Logout</servlet-class>
-	</servlet>
 	<servlet>
 		<servlet-name>ViewRAPassword</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ViewRAPassword</servlet-class>
@@ -588,11 +567,6 @@
 	</servlet-mapping>
 
 	<servlet-mapping>
-		<servlet-name>Login</servlet-name>
-		<url-pattern>/Login</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
 		<servlet-name>NodePasswordDefaultsGroupQuery</servlet-name>
 		<url-pattern>/subadminsupport/NodePasswordDefaultsGroupQuery</url-pattern>
 	</servlet-mapping>
@@ -600,21 +574,6 @@
 	<servlet-mapping>
 		<servlet-name>NodePasswordDefaultsUserQuery</servlet-name>
 		<url-pattern>/subadminsupport/NodePasswordDefaultsUserQuery</url-pattern>
-	</servlet-mapping>
-
-    <servlet-mapping>
-        <servlet-name>SyncPasswords</servlet-name>
-        <url-pattern>/SyncPasswords</url-pattern>
-    </servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>VerifyLogin</servlet-name>
-		<url-pattern>/VerifyLogin</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>VerifyJDBCConfiguration</servlet-name>
-		<url-pattern>/VerifyJDBCConfiguration</url-pattern>
 	</servlet-mapping>
 
 	<servlet-mapping>
@@ -1026,10 +985,6 @@
 	<servlet-mapping>
 		<servlet-name>PasswordRestrictionsEditStage1</servlet-name>
 		<url-pattern>/admin/PasswordRestrictionsEditStage1</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
-		<servlet-name>Logout</servlet-name>
-		<url-pattern>/Logout</url-pattern>
 	</servlet-mapping>
 	<servlet-mapping>
 		<servlet-name>ViewRAPassword</servlet-name>
