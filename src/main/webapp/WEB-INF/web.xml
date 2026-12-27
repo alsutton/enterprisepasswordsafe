@@ -146,26 +146,6 @@
 	</filter-mapping>
 
 	<servlet>
-		<servlet-name>RawAPIFindIds</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.rawapi.FindIds</servlet-class>
-	</servlet>
-
-	<servlet>
-		<servlet-name>RawAPIGetPassword</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.rawapi.GetPassword</servlet-class>
-	</servlet>
-
-    <servlet>
-       <servlet-name>RawAPICreatePassword</servlet-name>
-       <servlet-class>com.enterprisepasswordsafe.ui.web.rawapi.CreatePassword</servlet-class>
-    </servlet>
-
-	<servlet>
-		<servlet-name>RawAPIUpdatePassword</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.rawapi.UpdatePassword</servlet-class>
-	</servlet>
-
-	<servlet>
 		<servlet-name>AddAuthSource</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.AddAuthSource</servlet-class>
 	</servlet>
@@ -601,26 +581,6 @@
 		<servlet-name>SubmitRAVote</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.SubmitRAVote</servlet-class>
 	</servlet>
-
-    <servlet-mapping>
-		<servlet-name>RawAPIFindIds</servlet-name>
-		<url-pattern>/api/FindIds</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>RawAPIGetPassword</servlet-name>
-		<url-pattern>/api/GetPassword</url-pattern>
-	</servlet-mapping>
-
-    <servlet-mapping>
-        <servlet-name>RawAPICreatePassword</servlet-name>
-        <url-pattern>/api/CreatePassword</url-pattern>
-    </servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>RawAPIUpdatePassword</servlet-name>
-		<url-pattern>/api/UpdatePassword</url-pattern>
-	</servlet-mapping>
 
 	<servlet-mapping>
 		<servlet-name>PasswordGenerator</servlet-name>
