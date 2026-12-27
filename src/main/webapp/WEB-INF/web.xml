@@ -146,33 +146,8 @@
 	</filter-mapping>
 
 	<servlet>
-		<servlet-name>AddAuthSource</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.AddAuthSource</servlet-class>
-	</servlet>
-
-	<servlet>
-		<servlet-name>AddAuthSourceStage1</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.AddAuthSourceStage1</servlet-class>
-	</servlet>
-
-	<servlet>
-		<servlet-name>AddAuthSourceStage2</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.AddAuthSourceStage2</servlet-class>
-	</servlet>
-
-	<servlet>
 		<servlet-name>AlterAccess</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.AlterAccess</servlet-class>
-	</servlet>
-
-	<servlet>
-		<servlet-name>ApplyUpgrades</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ApplyUpgrades</servlet-class>
-	</servlet>
-
-	<servlet>
-		<servlet-name>AuthSources</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.AuthSources</servlet-class>
 	</servlet>
 
 	<servlet>
@@ -195,18 +170,8 @@
 	</servlet>
 
 	<servlet>
-		<servlet-name>CreateNewGroup</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.CreateNewGroup</servlet-class>
-	</servlet>
-
-	<servlet>
 		<servlet-name>CreateNewPassword</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.CreateNewPassword</servlet-class>
-	</servlet>
-
-	<servlet>
-		<servlet-name>CreateNewUser</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.CreateNewUser</servlet-class>
 	</servlet>
 
 	<servlet>
@@ -220,30 +185,6 @@
 	</servlet>
 
 	<servlet>
-		<servlet-name>CustomFields</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.CustomFields</servlet-class>
-	</servlet>
-
-	<servlet>
-		<servlet-name>DeleteAuthSource</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.DeleteAuthSource</servlet-class>
-	</servlet>
-
-	<servlet>
-		<servlet-name>DeleteUser</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.DeleteUser</servlet-class>
-	</servlet>
-
-	<servlet>
-		<servlet-name>DeleteGroup</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.DeleteGroup</servlet-class>
-	</servlet>
-
-	<servlet>
-		<servlet-name>DeletePasswordSimple</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.DeletePasswordSimple</servlet-class>
-	</servlet>
-	<servlet>
 		<servlet-name>DeletePassword</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.DeletePassword</servlet-class>
 	</servlet>
@@ -252,24 +193,12 @@
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.DisablePassword</servlet-class>
 	</servlet>
 	<servlet>
-		<servlet-name>EditAuthSource</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.EditAuthSource</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>EditGroup</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.EditGroup</servlet-class>
-	</servlet>
-	<servlet>
 		<servlet-name>EditHierarchy</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.EditHierarchy</servlet-class>
 	</servlet>
 	<servlet>
 		<servlet-name>EditPassword</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.EditPassword</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>UserServlet</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.UserServlet</servlet-class>
 	</servlet>
 	<servlet>
 		<servlet-name>EnablePassword</servlet-name>
@@ -300,10 +229,6 @@
 		</init-param>
 	</servlet>
 	<servlet>
-		<servlet-name>ImportGroups</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ImportGroups</servlet-class>
-	</servlet>
-	<servlet>
 		<servlet-name>ImportPasswordFile</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ForwardToPageServlet</servlet-class>
 		<init-param>
@@ -323,19 +248,7 @@
 			<param-value>/admin/import_users.jsp</param-value>
 		</init-param>
 	</servlet>
-	<servlet>
-		<servlet-name>ImportUsers</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ImportUsers</servlet-class>
-	</servlet>
 
-	<servlet>
-		<servlet-name>PasswordsCSV</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.exporters.AllPasswordsCSV</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>PasswordRestrictions</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.PasswordRestrictions</servlet-class>
-	</servlet>
 	<servlet>
 		<servlet-name>SearchServlet</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.SearchServlet</servlet-class>
@@ -347,24 +260,8 @@
 	</servlet>
 
 	<servlet>
-		<servlet-name>ConfigureEmail</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ConfigureEmail</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>Configure</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.Configure</servlet-class>
-	</servlet>
-	<servlet>
 		<servlet-name>UpdateAccess</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.UpdateAccess</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>UpdateAuthSource</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.UpdateAuthSource</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>UpdateGroupDetails</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.UpdateGroupDetails</servlet-class>
 	</servlet>
 	<servlet>
 		<servlet-name>UpdateHierarchyPermissions</servlet-name>
@@ -375,24 +272,12 @@
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.UpdateNodePasswordDefaults</servlet-class>
 	</servlet>
 	<servlet>
-		<servlet-name>UserAccessCSV</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.exporters.UserAccessCSV</servlet-class>
-	</servlet>
-	<servlet>
 		<servlet-name>NodePasswordDefaultsUserQuery</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.NodePasswordDefaultsUserQuery</servlet-class>
 	</servlet>
 	<servlet>
 		<servlet-name>NodePasswordDefaultsGroupQuery</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.NodePasswordDefaultsGroupQuery</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>ViewEvents</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ViewEvents</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>ViewGroups</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ViewGroups</servlet-class>
 	</servlet>
 	<servlet>
 		<servlet-name>ViewObjectEvents</servlet-name>
@@ -418,86 +303,10 @@
 	</servlet>
 
 	<servlet>
-		<servlet-name>ViewSystem</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ViewSystem</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>ViewUsers</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ViewUsers</servlet-class>
-	</servlet>
-	<servlet>
 		<servlet-name>Welcome</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.Welcome</servlet-class>
 	</servlet>
-	<servlet>
-		<servlet-name>SetupJDBCConfiguration</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.SetupJDBCConfiguration</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>EditIPZones</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.EditIPZones</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>StoreIPZone</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.StoreIPZone</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>EditIPZone</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.EditIPZone</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>DeleteIPZone</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.DeleteIPZone</servlet-class>
-	</servlet>
 
-	<servlet>
-		<servlet-name>IntegrationModules</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.IntegrationModules</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>InstallIntegrationModuleStage2</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.InstallIntegrationModuleStage2</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>UninstallIntegrationModuleStage2</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.UninstallIntegrationModuleStage2</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>UninstallIntegrationModule</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.UninstallIntegrationModule</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>IntegrationModuleScripts</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.IntegrationModuleScripts</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>CreateIMScript</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.CreateIMScript</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>EditIMScript</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.EditIMScript</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>StoreIMScript</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.StoreIMScript</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>DeleteIMScript</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.DeleteIMScript</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>DeleteIMScriptStage2</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.DeleteIMScriptStage2</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>AlterIntegrationScript</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.AlterIntegrationScript</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>UpdatePasswordScripts</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.UpdatePasswordScripts</servlet-class>
-	</servlet>
 	<servlet>
 		<servlet-name>RandomizePassword</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.RandomizePassword</servlet-class>
@@ -519,33 +328,12 @@
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.UpdateGroupHierarchyPermissions</servlet-class>
 	</servlet>
 	<servlet>
-		<servlet-name>PasswordRestrictionsDelete</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.PasswordRestrictionsDelete</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>PasswordRestrictionsAddStage2</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.PasswordRestrictionsAddStage2</servlet-class>
-	</servlet>
-	<servlet>
 		<servlet-name>PasswordRestrictionsAddStage1</servlet-name>
 		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.ForwardToPageServlet</servlet-class>
 		<init-param>
 			<param-name>jsp</param-name>
 			<param-value>/admin/pr_add.jsp</param-value>
 		</init-param>
-	</servlet>
-	<servlet>
-		<servlet-name>PasswordRestrictionsEditStage2</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.PasswordRestrictionsEditStage2</servlet-class>
-	</servlet>
-	<servlet>
-		<servlet-name>PasswordRestrictionsEditStage1</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.PasswordRestrictionsEditStage1</servlet-class>
-	</servlet>
-
-	<servlet>
-		<servlet-name>StoreCustomFields</servlet-name>
-		<servlet-class>com.enterprisepasswordsafe.ui.web.servlets.StoreCustomFields</servlet-class>
 	</servlet>
 
 	<servlet>
@@ -577,98 +365,8 @@
 	</servlet-mapping>
 
 	<servlet-mapping>
-		<servlet-name>AddAuthSource</servlet-name>
-		<url-pattern>/admin/AddAuthSource</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>AddAuthSourceStage1</servlet-name>
-		<url-pattern>/admin/AddAuthSourceStage1</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>AddAuthSourceStage2</servlet-name>
-		<url-pattern>/admin/AddAuthSourceStage2</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>ApplyUpgrades</servlet-name>
-		<url-pattern>/admin/ApplyUpgrades</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>AuthSources</servlet-name>
-		<url-pattern>/admin/AuthSources</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
 		<servlet-name>CreateGroup</servlet-name>
 		<url-pattern>/admin/CreateGroup</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>CreateNewGroup</servlet-name>
-		<url-pattern>/admin/CreateNewGroup</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>CreateNewUser</servlet-name>
-		<url-pattern>/admin/CreateNewUser</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>CustomFields</servlet-name>
-		<url-pattern>/admin/CustomFields</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>DeleteAuthSource</servlet-name>
-		<url-pattern>/admin/DeleteAuthSource</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>EditAuthSource</servlet-name>
-		<url-pattern>/admin/EditAuthSource</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>PasswordsCSV</servlet-name>
-		<url-pattern>/admin/Passwords.csv</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>StoreCustomFields</servlet-name>
-		<url-pattern>/admin/StoreCustomFields</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>UserAccessCSV</servlet-name>
-		<url-pattern>/admin/UserAccess.csv</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>EditGroup</servlet-name>
-		<url-pattern>/admin/EditGroup</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>UserServlet</servlet-name>
-		<url-pattern>/admin/User</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>PasswordRestrictions</servlet-name>
-		<url-pattern>/admin/PasswordRestrictions</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>ConfigureEmail</servlet-name>
-		<url-pattern>/admin/ConfigureEmail</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>Configure</servlet-name>
-		<url-pattern>/admin/Configure</url-pattern>
 	</servlet-mapping>
 
 	<servlet-mapping>
@@ -677,48 +375,8 @@
 	</servlet-mapping>
 
 	<servlet-mapping>
-		<servlet-name>ImportGroups</servlet-name>
-		<url-pattern>/admin/ImportGroups</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
 		<servlet-name>ImportUserFile</servlet-name>
 		<url-pattern>/admin/ImportUserFile</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>ImportUsers</servlet-name>
-		<url-pattern>/admin/ImportUsers</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>UpdateAuthSource</servlet-name>
-		<url-pattern>/admin/UpdateAuthSource</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>UpdateGroupDetails</servlet-name>
-		<url-pattern>/admin/UpdateGroupDetails</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>ViewEvents</servlet-name>
-		<url-pattern>/admin/ViewEvents</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>ViewGroups</servlet-name>
-		<url-pattern>/admin/ViewGroups</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>ViewSystem</servlet-name>
-		<url-pattern>/admin/ViewSystem</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>ViewUsers</servlet-name>
-		<url-pattern>/admin/ViewUsers</url-pattern>
 	</servlet-mapping>
 
 	<servlet-mapping>
@@ -818,11 +476,6 @@
 	</servlet-mapping>
 
 	<servlet-mapping>
-		<servlet-name>DeletePasswordSimple</servlet-name>
-		<url-pattern>/admin/ForceDeletePassword</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
 		<servlet-name>EditPassword</servlet-name>
 		<url-pattern>/system/EditPassword</url-pattern>
 	</servlet-mapping>
@@ -883,108 +536,12 @@
 	</servlet-mapping>
 
 	<servlet-mapping>
-		<servlet-name>DeleteUser</servlet-name>
-		<url-pattern>/admin/DeleteUser</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>DeleteGroup</servlet-name>
-		<url-pattern>/admin/DeleteGroup</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>SetupJDBCConfiguration</servlet-name>
-		<url-pattern>/admin/SetupJDBCConfiguration</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
-		<servlet-name>EditIPZones</servlet-name>
-		<url-pattern>/admin/EditIPZones</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
-		<servlet-name>StoreIPZone</servlet-name>
-		<url-pattern>/admin/StoreIPZone</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
-		<servlet-name>EditIPZone</servlet-name>
-		<url-pattern>/admin/EditIPZone</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
-		<servlet-name>DeleteIPZone</servlet-name>
-		<url-pattern>/admin/DeleteIPZone</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>IntegrationModules</servlet-name>
-		<url-pattern>/admin/IntegrationModules</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
-		<servlet-name>InstallIntegrationModuleStage2</servlet-name>
-		<url-pattern>/admin/InstallIntegrationModuleStage2</url-pattern>
-	</servlet-mapping>
-
-	<servlet-mapping>
-		<servlet-name>UninstallIntegrationModuleStage2</servlet-name>
-		<url-pattern>/admin/UninstallIntegrationModuleStage2</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
-		<servlet-name>UninstallIntegrationModule</servlet-name>
-		<url-pattern>/admin/UninstallIntegrationModule</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
-		<servlet-name>IntegrationModuleScripts</servlet-name>
-		<url-pattern>/admin/IntegrationModuleScripts</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
-		<servlet-name>CreateIMScript</servlet-name>
-		<url-pattern>/admin/CreateIMScript</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
-		<servlet-name>EditIMScript</servlet-name>
-		<url-pattern>/admin/EditIMScript</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
-		<servlet-name>StoreIMScript</servlet-name>
-		<url-pattern>/admin/StoreIMScript</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
-		<servlet-name>DeleteIMScript</servlet-name>
-		<url-pattern>/admin/DeleteIMScript</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
-		<servlet-name>DeleteIMScriptStage2</servlet-name>
-		<url-pattern>/admin/DeleteIMScriptStage2</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
-		<servlet-name>AlterIntegrationScript</servlet-name>
-		<url-pattern>/admin/AlterIntegrationScript</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
-		<servlet-name>UpdatePasswordScripts</servlet-name>
-		<url-pattern>/admin/UpdatePasswordScripts</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
 		<servlet-name>RandomizePassword</servlet-name>
 		<url-pattern>/system/RandomizePassword</url-pattern>
 	</servlet-mapping>
 	<servlet-mapping>
-		<servlet-name>PasswordRestrictionsDelete</servlet-name>
-		<url-pattern>/admin/PasswordRestrictionsDelete</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
-		<servlet-name>PasswordRestrictionsAddStage2</servlet-name>
-		<url-pattern>/admin/PasswordRestrictionsAddStage2</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
 		<servlet-name>PasswordRestrictionsAddStage1</servlet-name>
 		<url-pattern>/admin/PasswordRestrictionsAddStage1</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
-		<servlet-name>PasswordRestrictionsEditStage2</servlet-name>
-		<url-pattern>/admin/PasswordRestrictionsEditStage2</url-pattern>
-	</servlet-mapping>
-	<servlet-mapping>
-		<servlet-name>PasswordRestrictionsEditStage1</servlet-name>
-		<url-pattern>/admin/PasswordRestrictionsEditStage1</url-pattern>
 	</servlet-mapping>
 	<servlet-mapping>
 		<servlet-name>ViewRAPassword</servlet-name>
