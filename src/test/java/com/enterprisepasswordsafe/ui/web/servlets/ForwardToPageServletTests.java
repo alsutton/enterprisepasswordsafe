@@ -33,10 +33,13 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -52,10 +55,10 @@ import static org.mockito.Mockito.when;
  * stub servlets.
  *
  * <p>
- * The wiring tests parse {@code WEB-INF/web.xml} from the webapp source tree
- * (see {@code //src/main/webapp:webapp_files}), so they also guard against a
- * mapping losing its {@code jsp} init-param or pointing at a page that does
- * not exist.
+ * The wiring tests parse {@code WEB-INF/web.xml} and the Spring properties from
+ * the source tree (see {@code //src/main/webapp:webapp_files}), so they also
+ * guard against a mapping losing its {@code jsp} init-param or pointing at a
+ * page that does not exist.
  * </p>
  */
 @ExtendWith(MockitoExtension.class)
@@ -106,12 +109,36 @@ public class ForwardToPageServletTests {
     private static final Path WEBAPP_ROOT = findWebappRoot();
 
     private static Document webApp;
+    private static Properties springProperties;
 
     @BeforeAll
     public static void parseWebXml() throws Exception {
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         webApp = factory.newDocumentBuilder()
                 .parse(WEBAPP_ROOT.resolve("WEB-INF/web.xml").toFile());
+
+        springProperties = new Properties();
+        try (InputStream input = openSpringProperties()) {
+            if (input != null) {
+                springProperties.load(input);
+            }
+        }
+    }
+
+    private static InputStream openSpringProperties() throws IOException {
+        InputStream resource = ForwardToPageServletTests.class
+                .getResourceAsStream("/application.properties");
+        if (resource != null) {
+            return resource;
+        }
+        for (Path candidate : new Path[] {
+                Path.of("src/main/resources/application.properties"),
+                Path.of("_main/src/main/resources/application.properties") }) {
+            if (Files.isRegularFile(candidate)) {
+                return Files.newInputStream(candidate);
+            }
+        }
+        return null;
     }
 
     @Test
@@ -173,6 +200,13 @@ public class ForwardToPageServletTests {
         for (Map.Entry<String, String> entry : LEGACY_FORWARD_ONLY_MAPPINGS.entrySet()) {
             String urlPattern = entry.getKey();
 
+            String springJsp = springJspForUrlPattern(urlPattern);
+            if (springJsp != null) {
+                assertEquals(entry.getValue(), springJsp,
+                        urlPattern + " should forward to " + entry.getValue());
+                continue;
+            }
+
             String servletName = servletNameForUrlPattern(urlPattern);
             assertNotNull(servletName, "web.xml has no servlet-mapping for " + urlPattern);
 
@@ -189,9 +223,10 @@ public class ForwardToPageServletTests {
     }
 
     /**
-     * Every {@link ForwardToPageServlet} mapping in web.xml must name a JSP
-     * page that actually exists in the webapp tree, so a typo in an init-param
-     * fails this test rather than producing a runtime 404.
+     * Every {@link ForwardToPageServlet} mapping in web.xml or Spring
+     * properties must name a JSP page that actually exists in the webapp tree,
+     * so a typo in an init-param fails this test rather than producing a
+     * runtime 404.
      */
     @Test
     public void everyForwardToPageServletTargetJspExists() {
@@ -203,17 +238,46 @@ public class ForwardToPageServletTests {
                 continue;
             }
 
-            String servletName = childText(servlet, "servlet-name");
-            String jsp = initParams(servlet).get(ForwardToPageServlet.JSP_PATH_PARAMETER);
-            assertNotNull(jsp, "servlet " + servletName + " is missing the '"
-                    + ForwardToPageServlet.JSP_PATH_PARAMETER + "' init-param");
-            assertFalse(jsp.isBlank(), "servlet " + servletName + " has a blank '"
-                    + ForwardToPageServlet.JSP_PATH_PARAMETER + "' init-param");
-
-            File target = WEBAPP_ROOT.resolve(jsp.substring(1)).toFile();
-            assertTrue(target.isFile(), "servlet " + servletName + " forwards to " + jsp
-                    + ", which does not exist in the webapp tree");
+            assertTargetJspExists(childText(servlet, "servlet-name"),
+                    initParams(servlet).get(ForwardToPageServlet.JSP_PATH_PARAMETER));
         }
+
+        for (String key : springProperties.stringPropertyNames()) {
+            if (!key.matches("eps\\.web\\.servlets\\[\\d+\\]\\.class-name")
+                    || !ForwardToPageServlet.class.getName().equals(
+                            springProperties.getProperty(key))) {
+                continue;
+            }
+            String prefix = key.substring(0, key.length() - "class-name".length());
+            assertTargetJspExists(springProperties.getProperty(prefix + "name"),
+                    springProperties.getProperty(prefix + "init-parameters.jsp"));
+        }
+    }
+
+    private static void assertTargetJspExists(final String servletName, final String jsp) {
+        assertNotNull(jsp, "servlet " + servletName + " is missing the '"
+                + ForwardToPageServlet.JSP_PATH_PARAMETER + "' init-param");
+        assertFalse(jsp.isBlank(), "servlet " + servletName + " has a blank '"
+                + ForwardToPageServlet.JSP_PATH_PARAMETER + "' init-param");
+
+        File target = WEBAPP_ROOT.resolve(jsp.substring(1)).toFile();
+        assertTrue(target.isFile(), "servlet " + servletName + " forwards to " + jsp
+                + ", which does not exist in the webapp tree");
+    }
+
+    private static String springJspForUrlPattern(final String urlPattern) {
+        for (String key : springProperties.stringPropertyNames()) {
+            if (!key.startsWith("eps.web.servlets[") || !key.contains("].mappings[")
+                    || !urlPattern.equals(springProperties.getProperty(key))) {
+                continue;
+            }
+            String prefix = key.substring(0, key.indexOf("].mappings[") + 2);
+            if (ForwardToPageServlet.class.getName().equals(
+                    springProperties.getProperty(prefix + "class-name"))) {
+                return springProperties.getProperty(prefix + "init-parameters.jsp");
+            }
+        }
+        return null;
     }
 
     private static String servletNameForUrlPattern(final String urlPattern) {
