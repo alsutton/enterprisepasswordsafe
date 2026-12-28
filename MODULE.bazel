@@ -36,6 +36,10 @@ maven.install(
         "javax.servlet:jstl:1.2",
         "javax.servlet.jsp:jsp-api:2.2",
         "opensymphony:sitemesh:2.4.2",
+        # Browser automation for the top-level end-to-end suite. This is the
+        # last release using the com.gargoylesoftware.htmlunit package used by
+        # the existing integration-test scenarios.
+        "net.sourceforge.htmlunit:htmlunit:2.70.0",
         "org.apache.commons:commons-csv:1.8",
         "org.apache.commons:commons-dbcp2:2.8.0",
         "org.apache.derby:derby:10.15.2.0",
