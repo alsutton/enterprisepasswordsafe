@@ -60,14 +60,13 @@ public final class ViewPassword extends HttpServlet {
             throws IOException, ServletException {
         // Check to see if this user already has a valid session.
     	try {
-			backButtonDetector.ensureBackIsNotUsedIfBlocked(request);
-
 			User user = SecurityUtils.getRemoteUser(request);
 			if(userClassifier.isNonViewingUser(user)) {
 				response.sendError(HttpServletResponse.SC_FORBIDDEN);
 				return;
 			}
 
+			backButtonDetector.ensureBackIsNotUsedIfBlocked(request);
 
 			PasswordBase thisPassword = getDecryptedPassword(request, user);
 			if ( thisPassword == null) {
