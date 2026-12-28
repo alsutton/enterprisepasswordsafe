@@ -16,7 +16,6 @@
 
 package com.enterprisepasswordsafe.database;
 
-import com.enterprisepasswordsafe.database.derived.AbstractUserSummary;
 import com.enterprisepasswordsafe.engine.jaas.EPSJAASConfiguration;
 import com.enterprisepasswordsafe.engine.jaas.WebLoginCallbackHandler;
 import com.enterprisepasswordsafe.engine.users.UserClassifier;
@@ -320,14 +319,14 @@ public final class UserDAO extends StoredObjectManipulator<User>
         }
     }
 
-    public User createUser(final User creatingUser, final AbstractUserSummary newUser, final String password,
-                           final String email)
+    public User createUser(final User creatingUser, final String username, final String fullName,
+                           final String password, final String email)
             throws SQLException, GeneralSecurityException, UnsupportedEncodingException {
         if(password == null || password.isEmpty()) {
             throw new GeneralSecurityException("The user must have a password");
         }
 
-        if (getByName(newUser.getName()) != null) {
+        if (getByName(username) != null) {
             throw new GeneralSecurityException("The user already exists");
         }
 
@@ -335,7 +334,7 @@ public final class UserDAO extends StoredObjectManipulator<User>
         Group adminGroup = GroupDAO.getInstance().getAdminGroup(creatingUser);
 
         // Create the user object
-        User createdUser = new User(newUser.getName(), password, newUser.getFullName(), email);
+        User createdUser = new User(username, password, fullName, email);
         write(createdUser, adminGroup, password);
 
         // Write to the database and log creation

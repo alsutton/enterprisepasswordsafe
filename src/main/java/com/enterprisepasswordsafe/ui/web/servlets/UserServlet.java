@@ -17,8 +17,6 @@
 package com.enterprisepasswordsafe.ui.web.servlets;
 
 import com.enterprisepasswordsafe.database.*;
-import com.enterprisepasswordsafe.database.derived.AbstractUserSummary;
-import com.enterprisepasswordsafe.database.derived.ImmutableUserSummary;
 import com.enterprisepasswordsafe.engine.users.UserClassifier;
 import com.enterprisepasswordsafe.engine.users.UserPriviledgeTransitioner;
 import com.enterprisepasswordsafe.engine.utils.StringUtils;
@@ -164,11 +162,9 @@ public final class UserServlet extends HttpServlet {
             user = uDAO.getById(userId);
         }
         if(user == null) {
-            return uDAO.createUser( remoteUser,
-                    ImmutableUserSummary.builder()
-                        .name(servletUtils.getParameterValue(request, "username"))
-                        .fullName(servletUtils.getParameterValue(request, BaseServlet.FULL_NAME_PARAMETER))
-                        .build(),
+            return uDAO.createUser(remoteUser,
+                    servletUtils.getParameterValue(request, "username"),
+                    servletUtils.getParameterValue(request, BaseServlet.FULL_NAME_PARAMETER),
                     servletUtils.getParameterValue(request, "password1"),
                     servletUtils.getParameterValue(request, BaseServlet.EMAIL_PARAMETER));
         }
