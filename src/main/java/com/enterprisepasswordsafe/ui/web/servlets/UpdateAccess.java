@@ -183,15 +183,14 @@ public final class UpdateAccess extends HttpServlet {
 		determineOldAndNewStates(request, accessRolesPresentation, previouslyOn, onNow);
 
 		UserAccessRoleDAO uarDEO = UserAccessRoleDAO.getInstance();
-		String remoteUserId = context.currentUser.getId();
     	for(String id : onNow) {
     		if(previouslyOn.contains(id)) {
     			previouslyOn.remove(id);
     			continue;
     		}
-            uarDEO.create(context.password.getId(), remoteUserId, accessRolesPresentation.internalRoleIdentifier );
+            uarDEO.create(context.password.getId(), id, accessRolesPresentation.internalRoleIdentifier );
             logAndEmailIfNeeded(context.password, context.currentUser,
-            "Gave the user {user:"+remoteUserId+"} the right to "+accessRolesPresentation.description);
+            "Gave the user {user:"+id+"} the right to "+accessRolesPresentation.description);
     	}
 
     	for(String id: previouslyOn) {
