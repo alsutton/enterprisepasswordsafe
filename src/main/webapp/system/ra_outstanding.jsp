@@ -41,7 +41,8 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
                         <a href="${vote_url}" name="rar_${thisRequest.objectId}">[Vote on request]</a>&nbsp;
                         <c:choose>
                             <c:when test="${thisRequest.state == 'A'}">(Current Vote : <b>Approve request</b>)</c:when>
-                            <c:otherwise>(Current Vote : <b>Block request</b>)</c:otherwise>
+                            <c:when test="${thisRequest.state == 'B'}">(Current Vote : <b>Block request</b>)</c:when>
+                            <c:otherwise>(Current Vote : <b>Not voted</b>)</c:otherwise>
                         </c:choose>
                     </li>
                 </c:forEach>

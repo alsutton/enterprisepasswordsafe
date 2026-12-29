@@ -32,24 +32,22 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
     </div>
 </div>
 
-<c:url var="approve_url" value="/system/SubmitRAVote">
-    <c:param name="rar.id" value="${requestScope.rarId}" />
-    <c:param name="rar_vote" value="A" />
-</c:url>
-
-<c:url var="deny_url" value="/system/SubmitRAVote">
-    <c:param name="rar.id" value="${requestScope.rarId}" />
-    <c:param name="rar_vote" value="B" />
-</c:url>
-
 <div class="row">
     <div class="col-md-12 text-center">
-        <a href="${approve_url}" class="btn btn-primary">Approve Request</a>&nbsp;
-        <a href="${deny_url}" class="btn btn-primary">Deny Request</a>
+        <form action="<c:url value='/system/SubmitRAVote'/>" method="POST" name="approve_request" class="form-inline">
+            <input type="hidden" name="rar.id" value="${requestScope.rarId}" />
+            <input type="hidden" name="rar_vote" value="A" />
+            <button type="submit" class="btn btn-primary">Approve Request</button>
+        </form>&nbsp;
+        <form action="<c:url value='/system/SubmitRAVote'/>" method="POST" name="deny_request" class="form-inline">
+            <input type="hidden" name="rar.id" value="${requestScope.rarId}" />
+            <input type="hidden" name="rar_vote" value="B" />
+            <button type="submit" class="btn btn-primary">Deny Request</button>
+        </form>
     </div>
 </div>
 
-<c:if test="${not empty requestScope.state}">
+<c:if test="${requestScope.state == 'A' or requestScope.state == 'B'}">
 <div class="spacer">&nbsp;</div>
 <div class="row">
     <div class="col-md-12">

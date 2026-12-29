@@ -64,7 +64,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 </fieldset>
 </form>
 
-<c:if test="${not empty requestScope.passwordmap}">
+<c:if test="${not empty requestScope.resultcount}">
     <hr />
     <div class="row">
         <div class="col-md-12">Number of matches : <c:out value="${requestScope.resultcount}"/></div>
@@ -78,12 +78,12 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
                     <c:param name="otid" value="${requestScope.nextOtid}"/>
                 </c:url>
                 <c:url var="explorerLink" value="/system/Explorer">
-                    <c:param name="nodeId" value="${thisLocation.key.id}"/>
+                    <c:param name="nodeId" value="${thisLocation.key.id()}"/>
                 </c:url>
                 <li>
                     <a href="${viewLink}"><c:out value="${thisPassword}"/></a>
                     &nbsp;in&nbsp;
-                    <a href="${explorerLink}"><c:out value="${thisLocation.key.parentage}"/></a>
+                    <a href="${explorerLink}"><c:out value="${thisLocation.key.parentage()}"/></a>
                 </li>
             </c:forEach>
         </c:forEach>

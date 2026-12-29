@@ -99,6 +99,9 @@ public final class Explorer extends HttpServlet {
 		    return node;
         }
 
+        if(hnarDAO.getAccessibilityForUser(node, user) != HierarchyNodeAccessRuleDAO.ACCESIBILITY_DENIED) {
+            return node;
+        }
         ServletUtils.getInstance().generateErrorMessage(request, "You are not allowed access to the folder "+
                 "you requested. You have been diverted to a folder you can access.");
         for(HierarchyNode thisNode : hierarchyTools.getParentage(node)) {
@@ -145,7 +148,8 @@ public final class Explorer extends HttpServlet {
                 hierarchyTools.getChildrenValidForUser(node, user,
                         ((Boolean)request.getAttribute(INCLUDE_EMPTY_ATTRIBUTE)), null, objectComparator);
         if(userClassifier.isNonViewingUser(user)) {
-            children = ImmutableHierarchyNodeChildren.copyOf(children).withObjects((Password) null);
+            children = ImmutableHierarchyNodeChildren.copyOf(children)
+                    .withObjects(java.util.Collections.emptySet());
         }
         return children;
     }

@@ -1,0 +1,22 @@
+# Browser-based end-to-end tests for Enterprise Password Safe.
+load("@rules_java//java:defs.bzl", "java_library")
+load("//e2e:tests.bzl", "e2e_jupiter_tests")
+
+java_library(
+    name = "framework",
+    srcs = glob(["src/main/java/**/*.java"]),
+    deps = [
+        "@maven//:net_sourceforge_htmlunit_htmlunit",
+        "@maven//:org_junit_jupiter_junit_jupiter_api",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# Tests live outside src/test/java so they are not picked up by the unit-test
+# glob. Each target starts its own standalone application and fresh database.
+e2e_jupiter_tests(
+    test_srcs = glob([
+        "src/test/java/**/*Test.java",
+        "src/test/java/**/*Tests.java",
+    ], allow_empty = True),
+)

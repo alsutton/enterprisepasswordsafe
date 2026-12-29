@@ -65,6 +65,7 @@ java_library(
 # JUnit 5 test runner, used as main_class by the java_test targets below.
 java_library(
     name = "junit5_runner",
+    visibility = ["//visibility:public"],
     srcs = ["src/test/java/com/enterprisepasswordsafe/testing/JupiterClassRunner.java"],
     deps = [
         # TestExecutionResult lives in junit-platform-engine; the launcher
@@ -97,6 +98,7 @@ eps_jupiter_tests(
 # for usage.
 java_binary(
     name = "run",
+    visibility = ["//visibility:public"],
     main_class = "com.enterprisepasswordsafe.standalone.StandaloneServer",
     runtime_deps = [
         "//standalone:standalone_server",

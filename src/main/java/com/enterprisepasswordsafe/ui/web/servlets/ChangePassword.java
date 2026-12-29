@@ -164,7 +164,7 @@ public final class ChangePassword extends AbstractPasswordManipulatingServlet {
 			throws SQLException, ParseException, ServletException {
         String password = extractPassword(request);
     	String restrictionId = extractRestrictionID(request);
-        if(!isRestrictionCompliant(password, restrictionId)) {
+        if(password != null && !isRestrictionCompliant(password, restrictionId)) {
         	ServletUtils.getInstance().generateErrorMessage(request, "The password does not comply with the restrictions specified");
         	throw new NavigationException(NavigationException.Action.FORWARD, "/system/EditPassword");
         }
