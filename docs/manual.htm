@@ -1,528 +1,657 @@
 <!DOCTYPE html>
-<html>
+<html lang="en-GB">
 <head>
-<meta name="generator" content="HTML Tidy for HTML5 for Windows version 5.4.0">
-<meta http-equiv="Content-Type" content="text/html">
-<title>Enterprise Password Safe</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Enterprise Password Safe administrator and user manual, including deployment, access control, imports, auditing, integration modules and the external API.">
+<title>Enterprise Password Safe | Administrator and User Manual</title>
+<style>
+:root {
+    --navy: #12263a;
+    --navy-light: #1f4e6d;
+    --blue: #176b87;
+    --blue-pale: #eaf4f7;
+    --ink: #243447;
+    --muted: #5c6b7a;
+    --line: #d7e0e7;
+    --paper: #ffffff;
+    --background: #f4f7f9;
+    --warning: #fff6e5;
+    --warning-line: #d99a2b;
+    --danger: #8a2d2d;
+    --danger-pale: #fff0f0;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--background);
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+}
+a { color: var(--blue); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a:hover, a:focus { color: var(--navy); }
+a:focus, button:focus { outline: 3px solid #70b7c9; outline-offset: 3px; }
+.skip-link {
+    position: absolute;
+    left: -10000px;
+    top: 0;
+    padding: .75rem 1rem;
+    color: var(--navy);
+    background: var(--paper);
+    z-index: 10;
+}
+.skip-link:focus { left: 1rem; }
+.document-header {
+    color: var(--paper);
+    background: var(--navy);
+    border-bottom: 5px solid #3b8da5;
+}
+.header-inner, .layout, .document-footer .footer-inner {
+    width: min(1180px, calc(100% - 3rem));
+    margin: 0 auto;
+}
+.header-inner { padding: 3rem 0 2.5rem; }
+.eyebrow, .section-kicker, .toc-title {
+    margin: 0 0 .5rem;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+.eyebrow { color: #a9d6e2; }
+h1, h2, h3, h4 { color: var(--navy); line-height: 1.25; }
+h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.25rem); letter-spacing: -.025em; }
+.header-subtitle { max-width: 760px; margin: 1rem 0 0; color: #d9e8ee; font-size: 1.1rem; }
+.header-meta { margin: 1.5rem 0 0; color: #a9d6e2; font-size: .9rem; }
+.layout {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    gap: 2.5rem;
+    align-items: start;
+    padding: 2.5rem 0 3rem;
+}
+.toc {
+    position: sticky;
+    top: 1rem;
+    padding: 1.25rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(18, 38, 58, .04);
+}
+.toc-title { color: var(--navy); }
+.toc ol { margin: 0; padding-left: 1.35rem; }
+.toc li { margin: .45rem 0; padding-left: .15rem; }
+.toc a { display: block; color: var(--muted); text-decoration: none; }
+.toc a:hover, .toc a:focus { color: var(--blue); text-decoration: underline; }
+.content { min-width: 0; }
+section {
+    margin: 0 0 2rem;
+    padding: 2rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(18, 38, 58, .04);
+    scroll-margin-top: 1rem;
+    min-width: 0;
+}
+section:last-child { margin-bottom: 0; }
+.section-kicker { color: var(--blue); }
+h2 { margin: 0 0 1.25rem; padding-bottom: .65rem; border-bottom: 2px solid var(--line); font-size: 1.75rem; }
+h3 { margin: 1.75rem 0 .75rem; font-size: 1.2rem; }
+h4 { margin: 1.25rem 0 .5rem; font-size: 1rem; }
+p { margin: .75rem 0; }
+.lead { color: #354b60; font-size: 1.08rem; }
+.muted { color: var(--muted); }
+ul, ol { margin: .75rem 0; padding-left: 1.5rem; }
+li { margin: .4rem 0; }
+.feature-list { list-style: none; padding-left: 0; }
+.feature-list li { padding: .65rem .8rem; background: var(--blue-pale); border-left: 3px solid var(--blue); }
+.callout {
+    margin: 1.25rem 0;
+    padding: 1rem 1.1rem;
+    background: var(--blue-pale);
+    border-left: 4px solid var(--blue);
+    border-radius: 0 4px 4px 0;
+}
+.callout.warning { background: var(--warning); border-left-color: var(--warning-line); }
+.callout.danger { background: var(--danger-pale); border-left-color: var(--danger); }
+.callout p:first-child { margin-top: 0; }
+.callout p:last-child { margin-bottom: 0; }
+.table-wrap { margin: 1rem 0; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .94rem; }
+caption { margin-bottom: .5rem; color: var(--muted); text-align: left; font-weight: 600; }
+th, td { padding: .7rem .75rem; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+thead th { color: var(--navy); background: #e8eff3; font-weight: 700; }
+tbody tr:nth-child(even) { background: #fafcfd; }
+td code, th code { white-space: normal; }
+.figure-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+figure {
+    margin: 1.5rem 0;
+    padding: .75rem;
+    background: #f8fafb;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+}
+figure img { display: block; width: 100%; height: auto; border: 1px solid #c5d1d9; }
+figcaption { margin-top: .65rem; color: var(--muted); font-size: .88rem; line-height: 1.45; }
+.figure-grid figure { margin: 0; }
+.figure-grid img { max-height: 360px; object-fit: contain; object-position: top; }
+code, pre {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font-size: .9em;
+}
+code { padding: .1em .3em; color: #173f52; background: #edf3f5; border-radius: 3px; overflow-wrap: anywhere; word-break: break-word; }
+pre {
+    margin: 1rem 0;
+    padding: 1rem;
+    overflow-x: auto;
+    color: #eaf2f5;
+    background: #172b3a;
+    border-radius: 4px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+pre code { padding: 0; color: inherit; background: transparent; }
+dl { margin: 1rem 0; }
+dt { margin-top: .75rem; color: var(--navy); font-weight: 700; }
+dd { margin: .25rem 0 .75rem 1.25rem; }
+.settings-table th:first-child { width: 34%; }
+.api-table th:first-child { width: 22%; }
+.api-table th:nth-child(2) { width: 34%; }
+.document-footer { color: var(--muted); background: #e8eff3; border-top: 1px solid var(--line); }
+.footer-inner { padding: 1.5rem 0; font-size: .88rem; }
+.footer-inner p { margin: .25rem 0; }
+@media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; gap: 1.25rem; padding-top: 1.5rem; }
+    .toc { position: static; }
+    .toc ol { columns: 2; column-gap: 2rem; }
+    .figure-grid { grid-template-columns: 1fr; }
+    .figure-grid img { max-height: none; }
+}
+@media (max-width: 560px) {
+    .header-inner, .layout, .document-footer .footer-inner { width: min(1180px, calc(100% - 1.5rem)); }
+    .header-inner { padding: 2rem 0; }
+    section { padding: 1.25rem; }
+    .toc ol { columns: 1; }
+    th, td { padding: .55rem; }
+}
+@media print {
+    body { color: #000; background: #fff; font-size: 11pt; }
+    .document-header { color: #000; background: #fff; border-bottom: 2px solid #000; }
+    .header-inner, .layout, .document-footer .footer-inner { width: 100%; }
+    .header-inner { padding: 0 0 1rem; }
+    .eyebrow, .header-subtitle, .header-meta { color: #333; }
+    .layout { display: block; padding: 1rem 0; }
+    .toc { position: static; margin-bottom: 1rem; box-shadow: none; }
+    .toc ol { columns: 2; }
+    section { margin: 0 0 1rem; padding: 1rem; box-shadow: none; break-inside: auto; }
+    h2, h3 { break-after: avoid; }
+    figure, table, .callout, pre { break-inside: avoid; }
+    figure img { max-height: 650px; object-fit: contain; }
+    a { color: #000; }
+    .document-footer { background: #fff; }
+}
+</style>
 </head>
-<body lang="EN-GB">
-<h1>Enterprise Password Safe Manual</h1>
-<h2>Licensing</h2>
-<p>The Copyright (c) 2001-2027 Al Sutton</p>
-<p>Permission to use, copy, modify, and distribute this software for any purpose with or without fee is hereby granted,
-provided that the above copyright notice and this permission notice appear in all copies.</p>
-<p>THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED
-WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR
-CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
-NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.</p>
-<h2>Introduction</h2>
-<p>The Enterprise Password Safe provides a centralised password repository and maintains an audit trail of accesses to the
-stored passwords. The EPS has numerous security enhancing features such as;</p>
-<ul>
-<li>Restricted Access Passwords which require other users to approve access to passwords</li>
-<li>The EPS encryption chain which ensures that passwords are not accessible without breaking at least one of the currently
-established encryption standards.</li>
-<li>All password data encryption is performed in application memory to avoid data being transmitted or stored in an unencrypted
-form.</li>
-<li>SMTP Email alerts sent to administrators when passwords are accessed.</li>
-</ul>
-<h2>Configuration matrices</h2>
-<p>To assist with the creation of users and the correct assignment of accessing and viewing rights we recommend using a
-spreadsheet which has the following three parts;</p>
-<ol>
-<li>A User List; This list contains all of the people who will be using the EPS.</li>
-<li>A Group List; This list contains all of the groups that will be created in the EPS and the users from section 1 who belong
-to the group.</li>
-<li>A Password list; This list contains all of the passwords which will be managed by the EPS, a list of which groups have read
-only access, which groups have modification access, which users have read only access outside of the groups they belong to, and
-which users have modification access outside of the groups they belong to.</li>
-</ol>
-<p>The lists would look similar to the ones below;</p>
-<h3>Users</h3>
-<table border="1">
-<tr>
-<td>Username</td>
-</tr>
-<tr>
-<td>alice</td>
-</tr>
-<tr>
-<td>bob</td>
-</tr>
-<tr>
-<td>charlie</td>
-</tr>
-</table>
-<h3>Groups</h3>
-<table border="1">
-<tr>
-<td>Group name</td>
-<td>Members</td>
-</tr>
-<tr>
-<td>Server Admins</td>
-<td>alice, bob</td>
-</tr>
-<tr>
-<td>Tech. Services</td>
-<td>charlie</td>
-</tr>
-</table>
-<h3>Passwords</h3>
-<table border="1">
-<tr>
-<td>Password</td>
-<td>Groups<br>
-(read only)</td>
-<td>Groups<br>
-(modify)</td>
-<td>Users<br>
-(read only)</td>
-<td>Users<br>
-(modify)</td>
-</tr>
-<tr>
-<td>root on svr01</td>
-<td>&nbsp;</td>
-<td>Server Admins</td>
-<td>&nbsp;</td>
-<td>&nbsp;</td>
-</tr>
-<tr>
-<td>nagios on svr01</td>
-<td>Tech Services</td>
-<td>Server Admins</td>
-<td>&nbsp;</td>
-<td>&nbsp;</td>
-</tr>
-<tr style='mso-yfti-irow:3;mso-yfti-lastrow:yes'>
-<td>DOMAIN\Administrator on winsvr1</td>
-<td>Server Admins</td>
-<td>&nbsp;</td>
-<td>&nbsp;</td>
-<td>bob</td>
-</tr>
-</table>
-<h2>Installation</h2>
-<p>You will need to run your own Java Servlet Engine (e.g <a href="http://tomcat.apache.org/">Apache Tomcat</a>) to deploy the
-EPS. The must support Java 21 or above, the Java Servlet specification version 2.4 and above, and Java Server Pages (JSPs)
-version 1.2 and above.</p>
-<p>To connect to your database of choice you will need to install a JDBC driver for it in your chosen servlet engine. For
-Apache Tomcat you can do this via the following process;</p>
-<ol>
-<li>Download the appropriate Type 4 JDBC driver from your database vendor.</li>
-<li>Ensure the EPS is not running.</li>
-<li>Copy the driver files into the lib directory within the jetty directory inside your EPS installation directory.</li>
-<li>Start the EPS.</li>
-</ol>
-<p>You should then configure the connection to the database from the Database option available on the left hand menu when you
-log in as an administrator.</p>
-<p>If you choose to use an alternative application server you should consult your application server vendor for instructions on
-how to install JDBC drivers.</p>
-<h2>Default user details</h2>
-<p>After installation the only user available has the user name <i>admin</i> and the password <i>admin</i>.</p>
-<p>We recommend that you change the password for this user as soon as you log into the system.</p>
-<h2>Page Layout</h2>
-<p>All EPS pages have the same design, an example of which is shown below;</p>
-<p><img src="image002.gif" alt="EPS Screenshot"></p>
-<p>There are four main areas to any EPS page;</p>
-<ol>
-<li>The account bar at the top of the page which contains information and options relating to the user currently logged
-in.</li>
-<li>The page title shown in the area with the dark blue background below the account bar.</li>
-<li>The action menu of the left of the page showing the actions available to the user</li>
-<li>The main area where the information is shown.</li>
-</ol>
-<p>The options on the action menu will change depending on type of user logged in. The example above shows all of the options
-available to a full administrator.</p>
-<h2>The password hierarchy</h2>
-<p>The password hierarchy allows passwords to be categorised into folders, and each folder may contain passwords and
-sub-folders that contain further folders and passwords without limit. The hierarchy can be viewed by clicking on the
-<i>View/Edit</i> option under the <i>Passwords</i> heading from the menu.</p>
-<p>The password hierarchy has a separate set of permissions that allow administrators to control access to passwords based on
-their location in the hierarchy. The hierarchy permissions take precedence over individual permissions when denying access to
-passwords, therefore if a password <i>User @ System</i> is stored in a folder X, and a user has access read rights to the
-password, but does not have access rights to the folder, the user will not be able to see the password, and any searches will
-not include the password. It should be noted that permissions can not be set for the top level folder because it is the
-starting place for all users when the log in.</p>
-<h2>Editing the password hierarchy</h2>
-<p>EPS administrators can modify the password hierarchy by clicking on the Edit Hierarchy link when viewing the password
-hierarchy. Clicking on this link allows administrators to edit the location of passwords and set hierarchy permissions for
-users and/or groups.</p>
-<p>Whilst editing the hierarchy you can add new folders to the current level, copy, deep copy, cut, or delete sub-folders and
-passwords, or navigate through the hierarchy in order to make modifications elsewhere.</p>
-<p>Copy will only create copies of things you have selected; <i>Deep copy</i> will create copies of the things you have
-selected as well as anything contained in the folders you have selected. For example if you have a folder called X and within
-it there is a password Y, if you <i>copy</i> X to another location you will get an empty copy of X. If you <i>deep copy</i> X
-to another location you will get a copy of X containing a copy of Y.</p>
-<p>Administrators can also set the user and group permissions whilst editing the hierarchy by clicking on the User Permissions
-tab or Group Permissions tab, and setting the appropriate rights for the users alter the user and group permissions. Please
-note that user permissions will take precedence over group permissions, therefore if you deny access to a group.</p>
-<h2>Importing data from files</h2>
-<p>Users, groups, passwords, and the permissions linking them can be imported from text files using the Import options
-available from the menu. All import files must start with a single line containing the letters EPS.</p>
-<p>The users file consists of a series of lines, each containing a user name, full name, email address, and optionally the user
-type and a password separated by commas. For example, importing a file containing the following three entries;</p>
-<pre>alice, Alice Smith, alice@carbonsecurity.co.uk
-bob, Bob Bloggs, bob@carbonsecurity.co.uk, N, block
-charlie, Charlie Jones, charlie@carbonsecurity.co.uk, P</pre>
-<p>Creates a user called <i>alice</i> who is a normal user and whose password will be generated by the EPS, a user called
-<i>bob</i> who is also a normal user and whose password is <i>block</i>, and a user called <i>charlie</i> who is a password
-administrator and whose password is created by the EPS.</p>
-<p>If an SMTP Server has been set in the configuration screen and the email address for an imported user isn't blank the user
-will be sent an email informing them that an account has been created for them.</p>
-<p>Group files consist of the name of the group, a comma, and then a list of users separated by commas. For example, a file
-containing the following two entries;</p>
-<pre>group1,alice,bob
-group2,alice,charlie</pre>
-<p>creates two groups called <i>group1</i> and <i>group2</i>, and puts <i>alice</i> in both <i>group1</i> and <i>group2</i>,
-puts <i>bob</i> in <i>group1</i> only, and <i>charlie</i> in <i>group2</i> only.</p>
-<p>Passwords and permissions can be imported using the following format for each line;</p>
-<p>System Name, User name, Password, Notes, Audit Policy, Record History</p>
-<p>This can optionally be followed by a comma-separated list of custom fields. The custom fields must be of the following
-format;</p>
-<pre>CF:name=value</pre>
-<p>Followed by a comma-separated list of permissions. Each permission consists of a U or G to represent if the permission is
-for a User or Group, then a V or M to represent if that user or group should be allowed to view or modify the password, a
-colon, and then the name of the user or group.</p>
-<p>The <i>Audit Policy</i> can be set to <i>full</i> for to log and send alerts for accesses, <i>log</i> to only log the
-access, or <i>none</i> to do nothing. If the Record History section can be either set to true to record all historical versions
-of the password, or false to only retain the current version.</p>
-<p>For example a file containing the following two entries;</p>
-<pre>
-system1, username1, pwd1, some notes, full, true, UV:alice, UM:bob
-system1, username2, pwd2, notes, none, false, GM:group1, UV:charlie</pre>
-<p>Will create two passwords both of which will be for system<i>1</i> with the following characteristics;</p>
-<p>The first line creates an entry with the user name <i>username1</i> and the password <i>pwd1</i>, the user <i>alice</i> will
-be able to view the password, and the user <i>bob</i> will be able to modify the password. When users access the password the
-access will be fully audited (resulting in the access being logged and an alert sent), and all historical versions of the
-password will be recorded.</p>
-<p>The second line will create an entry with the user name <i>username2</i>, and the password <i>pwd2</i>. The group called
-<i>group1</i> will be able to modify the password and the user <i>charlie</i> will be able to view the password. Accesses to
-this password will not cause a log message or alert to be generated, and the EPS will not store historical versions of the
-password.</p>
-<p>When you import passwords they will be placed into the password hierarchy at the location you had most recently viewed.</p>
-<p>All of the import features will display a page which allows you to select the file you wish to import, and will present you
-with a report once the information has been imported.</p>
-<h2>Password creation</h2>
-<p>To create passwords select the <i>Create</i> option from the <i>Passwords</i> menu. A page will be displayed which allows
-you to enter all of the information relevant to a password. Once you have entered all of the information requested click the
-Create button. You will then be taken to a page that will allow you to set which users and groups have access to the newly
-created password.</p>
-<p>Passwords can have the <i>Restricted Access</i> feature enabled which will stop any user accessing the password without
-approval from one or more other users. When enabling restricted access on a password you <b>must</b> ensure that you create
-enough restricted access approvers. If you create a password that requires 2 RA approvers to approve access, and you only have
-1 user defined as a restricted access approver, no-one will be able to access the password. Restricted Access applies to <b>all
-users</b>, this means that even administrators will not be able to view a password without approval if restricted access is
-enabled for it.</p>
-<p>The Restricted Access also allows approvers to block a request to view a password using the <i>Blockers required</i> field.
-If 3 approvers have been defined, and the password has the <i>Blockers required</i> field set to 1, if any of the approvers
-denies the users request to view the password the users request will be denied.</p>
-<p>It is possible to specify a set of custom fields to be included in new passwords by selecting the <i>Custom Fields</i>
-option under the System title from the menu on the left of the page.</p>
-<h2>Password deletion</h2>
-<p>Passwords should be deleted through the hierarchy editor. You can select the box to the left of the password or passwords
-you wish to delete, then choose <i>Delete Selected</i> from the <i>Action</i> drop down menu and click <i>Go</i>. Passwords are
-not recoverable after deletion; so do not delete passwords which you may need at a later point in time.</p>
-<h2>Password modification</h2>
-<p>You can modify a password by selecting it from either the password hierarchy, the results of a search, or any other location
-where you can view a password. Selecting the <i>Edit Details</i> option from the screen on which the password displayed will
-take you to a screen that will allow you to edit all of the details of the password.</p>
-<h2>Password restrictions</h2>
-<p>This option allows administrators to create various policies controlling the characters that must be present in passwords.
-An administrator can create any number of policies, and each policy can be associated with one or more passwords. The
-restriction policy is set by administrators when the create or edit a password.</p>
-<h2>Edit password access controls</h2>
-<p>Altering access to a password can be performed after selecting the Alter Access option when viewing a password has created
-the password. A page will be displayed with allows you to update the type of access that groups and users are allowed. For each
-user and group you wish to change you will need to select the appropriate access rights and then click the <i>Update group
-access</i> or <i>Update user access</i> button accordingly.</p>
-<h2>Personal Password Folder</h2>
-<p>Each user has a personal password storage area that contains password that only they can view. Clicking on the
-<i>Personal</i> option under the Passwords title in the menu on the left of the page will access this area.</p>
-<h2>Outstanding Restricted Access Requests</h2>
-<p>The <i>RA Requests</i> option in the menu on the left shows the user any restricted access requests they have not approved
-or denied.</p>
-<h2>User creation</h2>
-<p>To create users manually you should select the <i>Create</i> option from the <i>Users</i> menu. You should enter the details
-requested in the spaces provided and click the Create button. Upon clicking the button you will either be shown any problems
-with the details supplied, or, if the creation of the user is successful, you will be taken to a screen allowing you to alter
-the users status, type, and group memberships.</p>
-<h2>User deletion</h2>
-<p>Users can be deleted from the system by selecting the <i>Delete</i> option under the <i>Users</i> heading. To delete a user
-(or group of users) you should check the box to the left of the user name and then click the <i>Delete Users</i> button, and
-then confirm the deletion.</p>
-<h2>User modification</h2>
-<p>To edit a user select the <i>View/Edit</i> option from the <i>Users</i> menu, a page will be displayed offering you a list
-of all the users available in your installation of the EPS. Click on the user you wish to alter and you will be taken to the
-user-editing screen.</p>
-<p>The user type affects how a user can interact with the EPS. An <i>EPS Administrator</i> has full access to all of the
-administration functions of the EPS. A <i>Password Administrator</i> only has the ability to create passwords and alter the
-access other users have to any passwords to which the password administrator has modification rights. A <i>Normal User</i> can
-only perform the actions available to them via the password access control system.</p>
-<p>Altering the groups a user belongs to is performed by clicking on the group name. If the group is listed under the heading
-<i>Current Membership</i> the user is already a member of that group and clicking on the group name will remove them from the
-group. If a group is listed under the heading <i>Available Groups</i> then the user is not a member and clicking on the group
-name will make them a member of that group.</p>
-<p>Login restrictions are based around Network Zones (which are defined by clicking on the <i>Network Zones</i> option in the
-<i>System</i> menu). The defined network zones are displayed and the administrator can select either <i>Treat as unknown</i>,
-<i>Allow</i>, or <i>Deny</i>. If <i>Treat zone as unknown</i> is selected the setting for <i>Allow users to log in from unknown
-network zones</i> in the Configuration page will determine if the user can log in from that zone or not.</p>
-<h2>User authentication</h2>
-<p>Users login passwords can be checked against external systems, but the EPS must maintain a copy of their password in order
-to allow the password access controls to function properly.</p>
-<p>If you wish to user an external system to authenticate a user you should select <i>Authentication</i> from the <i>Users</i>
-menu, which will take you to a page showing any authentication sources that have already been defined. You may edit any of
-these, or you may create a new authentication source by clicking on the <i>Create New Source</i> link.</p>
-<p>The available types of authentication source will be shown to you if you decide to create a new authentication source, you
-should select the most appropriate and enter the information requested. Please note that some authentication sources may
-require modifications to your external authentication systems, any modifications necessary will be shown on the page relating
-to that authentication source.</p>
-<p>Once you have created your authentication source you can edit the user you wish to associated with the source and select the
-name of the source from the drop down list beside the words <i>Authenticated by</i>, you should then click on <i>Update
-Details</i> to store the change in authentication source.</p>
-<p>If a user changes their password in the external authentication source and log into the EPS without changing their EPS
-password they will be asked to synchronize the two. Once the synchronization has taken place they will be allowed to continue
-as normal.</p>
-<h2>Group creation</h2>
-<p>Groups can be created manually using the <i>Create</i> option on the <i>Groups</i> menu. Once you have entered the name of
-the group you wish to create in the box provided you should click the Create button, which will take you to the screen that
-allows you to select which users should be part of the group.</p>
-<h2>Group deletion</h2>
-<p>Groups can be deleted using the <i>Delete</i> option under the <i>Groups</i> heading of the action menu.</p>
-<p>Deleting a group will erase all of the access permissions any member of the group had to any of the passwords, you should
-therefore ensure that you are not removing a group whose access rules are relied upon for your daily operations.</p>
-<h2>Group modification</h2>
-<p>You may alter which users belong to a group after the group has been created by selecting the <i>View/Edit</i> option on the
-<i>Groups</i> menu.</p>
-<p>If users are listed under the <i>Non-Members</i> heading they may be added to the group by clicking on their user name,
-similarly if a user needs to be removed from a group their user name will appear under the <i>Current Members</i> heading and
-the user name can be clicked on to remove them from the group.</p>
-<h2>Audit logs</h2>
-<p>The EPS maintains a log of accesses to passwords (where the password is set to be audited), user manipulation, and group
-modification. The recorded actions can be viewed using the <i>View</i> option from the <i>Events</i> menu. When you select this
-option a page will be displayed showing the time and date of each audit event along with the user involved, a summary of the
-password involved (if there was one), the action which was performed, and, if available, a tamper stamp status.</p>
-<p>Some events cannot have tamper stamps associated with them due to the action not involving a logged in user (such as failed
-login attempts). Where a tamper stamp is available it will show as <i>Untampered</i> if an audit log entry has been verified as
-not being altered outside of the EPS. If an entry appears as <i>Tampered</i> then a third party has attempted to modify the
-entry, and it should be treated with suspicion.</p>
-<p>The event log can be filtered by date ranges or to a specific user. These filters are shown at the top of the log, and once
-changed you must click the <i>Update view</i> button to show the newly filtered entries.</p>
-<p>The audit events can be exported by selecting <i>CSV File</i> in the drop down box beside <i>Output To :</i>.</p>
-<h2>Audit alerts</h2>
-<p>The EPS has the ability to send an Email containing details of any audited event via an SMTP Email Server. To set-up audit
-alerts select the <i>Settings</i> option from the <i>Events</i> menu.</p>
-<p>There are several types of alert which can be sent via email, you should select which types of events you wish to be sent
-alerts about, enter the email address you wish alerts to go to, and whether or not you want to send an Email to the user
-involved in any actions when they are recorded in the event log.</p>
-<p>Once you have set these options you should click <i>Update settings</i> to store these values.</p>
-<p>If the EPS is unable to send an alert for any reason it will store the error message in the audit logs.</p>
-<h2>Configuration options</h2>
-<p>Selecting <i>Configuration</i> from the <i>System</i> menu will allow you to alter various options related to the EPS's
-operation. We recommend administrators visit this page in order to verify the settings comply with their existing security
-policies and procedures. The available settings are as follows;</p>
-<h3>Appearance</h3>
-<p><i>URL for your logo (optional)</i></p>
-<p>This option allows you to specify the URL of an image that will be displayed in the top right hand corner of all of the EPS
-web pages.</p>
-<h3>Email Settings</h3>
-<p><i>SMTP Host</i></p>
-<p>This should be set to the host name of a server through which all email notifications should be routed. This includes
-notifications of restricted access requests, so it is vital that you set this if you wish to use restricted access passwords
-effectively. The server must be able to accept emails using the SMTP protocol, and should be able to deliver email to all of
-the email addresses you have associated with your users.</p>
-<p><i>Emails will appear to be from</i></p>
-<p>This option should be set to the address that you wish any restricted access notifications or audit alerts to come from. You
-should remember that users may reply to these emails and thus you may want to make this the address of a monitored list.</p>
-<h3>User Logins and Sessions</h3>
-<p><i>Maximum failed login attempts before an account is locked</i></p>
-<p>This is the number of times a user may incorrectly enter their password before the system will deactivate their account.</p>
-<p><i>Allow users to log in from unknown network zones</i></p>
-<p>This can be used to stop users logging in from a network zone which not been defined using the Network Zones. Please Note;
-Setting this to No will stop the <i>admin</i> user from logging in. Only set this to No if you have already created another EPS
-administrator user.</p>
-<p><i>Maximum time a user can be inactive before being automatically logged out</i></p>
-<p>This sets the maximum time in minutes a user can be inactive before the system will require them to re-login.</p>
-<p><i>Default Authentication Source</i></p>
-<p>This sets the default authentication source for new users created either via a browser or imported.</p>
-<h3>Password Hierarchy</h3>
-<p><i>Hide folders containing no user accessible passwords</i></p>
-<p>This setting allows you to show or hide empty folders in the password hierarchy.</p>
-<p><i>Default Hierarchy Access Rule</i></p>
-<p>This option allows you to allow or deny access to folders within the password hierarchy for users who do not have explicit
-rights to the folder.</p>
-<p><i>Allow password administrators to edit the hierarchy</i></p>
-<p>Setting this to Yes will allow users designated as password administrators to edit and create the folders in the password
-hierarchy</p>
-<h3>Password Display</h3>
-<p><i>Restricted access request lifetime</i></p>
-<p>This specifies the maximum amount of time (in minutes) between when the user entering a reason for wishing to view a
-restricted access password, and when they can view it. All requests must be approved, and the user must view the password
-within this time. Once the access has been approved the user will have access to the password for the specified period of
-time.</p>
-<p><i>RA approvers can vote on their own requests.</i></p>
-<p>This option allows restricted access request users to vote when they try to access passwords they are restricted access
-request approver for.</p>
-<p><i>Require a reason for a viewing password</i></p>
-<p>This specifies if users viewing non-restricted access passwords should be forced to enter a reason for viewing the
-password.</p>
-<p><i>Hide system list when editing or creating passwords</i></p>
-<p>When set to <i>Yes</i> all users not be shown a list of already existing systems in the password creation and editing
-pages.</p>
-<p><i>Passwords are initially</i></p>
-<p>This determines if a password is initially shown or hidden when the user views the password. Showing and hiding passwords
-requires JavaScript to be enabled on the users browser.</p>
-<p><i>Passwords shown as</i></p>
-<p>This specified if passwords should be displayed as images or text.</p>
-<p><i>Maximum time password is on screen</i></p>
-<p>If JavaScript is enabled on the users browser this option will remove the password from the users view after the specified
-period of time.</p>
-<p><i>Allow the use of the browser back button to review a password</i></p>
-<p>This specifies if the user should be allowed to click their browsers back button to return to viewing a password after they
-have moved to another page.</p>
-<p><i>Allow password administrators to view password audit events</i></p>
-<p>If set to Yes this option allows password administrators to view a passwords event history.</p>
-<h3>Password Editing</h3>
-<p><i>Maximum number of days in the future an expiry date can be</i></p>
-<p>This sets a hard limit for the number of days in the future an expiry date can be.</p>
-<p><i>Hide password during creation and editing</i></p>
-<p>If set to yes all passwords will replaced with asterisks when entering them in the password creation or editing screen, if
-set to no the passwords will be shown in clear text.</p>
-<p><i>Reject use of historical expiry dates</i></p>
-<p>If set to Yes users will not be able to enter dates in the past for the expiry date of a password.</p>
-<h3>Password Retention and Auditing</h3>
-<p><i>Password History Retention</i></p>
-<p>This specified whether or not a user creating or editing a password is allowed to set the history retention policy for a
-password. If this option is set to <i>Choose when password is created</i> the user will be allowed to set the retention
-policy.</p>
-<p><i>Password Auditing Level</i></p>
-<p>This option specified if a user creating or editing a password can set the auditing policy for passwords. If set to
-<i>Configurable</i> the user will be allowed to set the auditing policy.</p>
-<h3>Miscellaneous Options</h3>
-<p><i>Separator for reports</i></p>
-<p>This option sets the separator for the fields of any report generated by the EPS.</p>
-<h2>Database configuration</h2>
-<p>Selecting the <i>Database</i> option from the <i>System</i> menu will allow you to alter the access details for the database
-storing the passwords in the password safe. Please note that if you change the JDBC URL the information in the current database
-will <b>NOT</b> be transferred automatically to the new database and you will need to log in again using details valid for the
-new database.</p>
-<h2>Systems details</h2>
-<p>Selecting the <i>Details</i> option from the <i>System</i> menu will take you to a screen that lists several pieces of
-information which relate to the environment in which the EPS is running. If you wish to report a problem with your installation
-of the EPS you should include this information to help us reproduce the issue.</p>
-<h2>Integration modules</h2>
-<p>The <i>Integration</i> option under the <i>System</i> menu allows administrators to install integration modules and develop
-scripts that in turn allow the EPS to alter the passwords of remote systems. Each module may have one or many scripts
-associated with it which can be assigned to passwords.</p>
-<p>For details about the scripting language used by a particular module please consult the relevant manual or information sheet
-for the module. For details on developing integration modules please see Appendix A.</p>
-<h2>Network zones</h2>
-<p>The <i>Network Zones</i> option under the <i>System</i> menu allows an administrator to define, edit, and delete IP address
-ranges which can be applied to users to control which networks a user can log in from. Network zones can be specified in IPv4
-or IPv6 depending on your network infrastructure.</p>
-<p>Selecting the <i>All Passwords</i> option from the <i>Reports</i> menu will allow you to download the details of all
-passwords stored in the system. Please note the passwords will <b>NOT</b> be encrypted and this feature should only be used
-when you wish to create a human readable copy of your passwords that will be stored in a safe location.</p>
-<p>Selecting the <i>User Access</i> option from the <i>Reports</i> menu will allow you to download a comma-separated value
-(csv) file that contains details of the passwords users and groups have access to. The CSV file can be imported into many
-popular applications (such as Microsoft Excel or OpenOffice Calc).</p>
-<h2>Tips</h2>
-<p>The following are some pieces of information you may find useful whilst using the EPS</p>
-<ul>
-<li>The default inactivity before a user is automatically logged out is 30 minutes. After 25 minutes if the user has JavaScript
-enabled on their browser the background of the current page will change colour.</li>
-<li>The EPS places no special requirements on the database it uses. Any backup tool capable of correctly backing up and
-restoring a database from you database software can be used to backup and restore the information stored in the EPS.</li>
-<li>The password, group, and user data is only stored in the database, therefore moving the EPS between servers can be
-performed by transferring the database to an appropriate location and/or installing the EPS from scratch on the new
-machine.</li>
-</ul>
-<hr>
-<h1>Appendix A - Developing integration modules</h1>
-<p>It is possible to implement custom integration modules which allow the EPS to change the password on remote systems. The
-modules must implement the Java interface uk.co.argosytelcrest.passwordsafe.integration.PasswordChanger, and must be available
-to the EPS via the class path set by the application server.</p>
-<p>The <i>PasswordChanger</i> interface requires the following methods to be implemented;</p>
-<pre>public void install(java.sql.Connection conn) throws Exception;
-public void uninstall(java.sql.Connection conn) throws Exception;
-public List getProperties();
-public void changePassword( java.sql.Connection conn, java.util.Map pluginProperties, java.util.Map passwordProperties, String script )throws RemoteException, IOException;
-public void rollbackChange( java.sql.Connection conn, java.util.Map pluginProperties, java.util.Map passwordProperties, String script ) throws RemoteException, IOException;</pre>
-<p>The <i>java.sql.Connection</i> object passed to the relevant methods provides a connection to the EPS database. We recommend
-that any tables you create begin with a prefix that clearly identifies them (e.g. <i>myldap_table</i>).</p>
-<p>The pluginProperties <i>Map</i> passed to the <i>changePassword</i> and <i>rollbackChange</i> methods contains the settings
-the user has specified for any module specific parameters. The map key is the internal name for your module property, and the
-value is a String containing the value the user has set for this password.</p>
-<p>The passwordProperties <i>Map</i> passed to the <i>changePassword</i> and <i>rollbackChange</i> methods contains values
-specific to the password being changed. These are;</p>
-<dl>
-<dt>username</dt>
-<dd>The user name associated with this password.</dd>
-<dt>old_password</dt>
-<dd>The original value for the password.</dd>
-<dt>new_password</dt>
-<dd>The value the password should be changed to.</dd>
-<dt>system</dt>
-<dd>The system on which the change should take place.</dd>
-</dl>
-<p>The script <i>String</i> passed to the <i>changePassword</i> and <i>rollbackChange</i> methods contains the script to be
-executed for this password.</p>
-<p>The <i>getProperties</i> method returns a <i>List</i> of <a href=
-"https://github.com/carbonsecurity/enterprisepasswordsafe/blob/master/src/main/java/com/enterprisepasswordsafe/engine/integration/PasswordChangerProperty.java">
-PasswordChangerProperty</a> objects which contain the details of the properties specific to the integration module. The
-<i>PasswordChangerProperty</i> objects should be constructed using the following constructor;</p>
-<pre>
-public PasswordChangerProperty( String internalName, String displayName, String description, String defaultValue)</pre>
-<p>Where <i>internalName</i> is the name that will be used for the parameter when the pluginProperties Map is constructed,
-<i>displayName</i> is the name shown to the user when they are asked to set the values which will be held in the
-pluginProperties Map, <i>description</i> is an optional description which is currently not used, and <i>defaultValue</i> should
-contain a sensible default for the property</p>
-<hr>
-<h1>Appendix B - External API</h1>
-<p>The EPS allows users to search for, fetch, and update passwords via an HTTP API. All parameters must be passed using HTTP
-POST, and all results will be returned in the body of the response.</p>
-<h2>Common Parameters</h2>
-<p>The parameters used by all of the calls are as follows;</p>
-<dl>
-<dt>username</dt>
-<dd>The name of the user the request should be audited under.</dd>
-<dt>password</dt>
-<dd>The users password.</dd>
-</dl>
-<h2>Search for a password or passwords</h2>
-<h3>URL</h3>
-<p>http://[servername]/passwordsafe/api/FindIds</p>
-<h3>Additional Parameters;</h3>
-<dl>
-<dt>searchUsername</dt>
-<dd>The username of the password required.</dd>
-<dt>searchSystem</dt>
-<dd>The system the password is on.</dd>
-</dl>
-<h3>Response</h3>
-<p>The response will contain the id or ids of the passwords with the given username in the given system.</p>
-<h2>Get a password</h2>
-<h3>URL</h3>
-<p>http://[servername]/passwordsafe/api/GetPassword</p>
-<h3>Additional Parameters</h3>
-<dl>
-<dt>id</dt>
-<dd>The id of the password to fetch.</dd>
-</dl>
-<h3>Response</h3>
-<p>The password. The response will <b>only</b> contain the text from the password field.</p>
-<h2>Update a password</h2>
-<h3>URL</h3>
-<p>http://[servername]/passwordsafe/api/UpdatePassword</p>
-<h3>Additional Parameters</h3>
-<dl>
-<dt>id</dt>
-<dd>The ID of the password to update.</dd>
-<dt>newPassword</dt>
-<dd>The value to set the password field to.</dd>
-</dl>
-<h3>Response</h3>
-<p>The password. This response should always match the value set in newPassword.</p>
+<body>
+<a class="skip-link" href="#manual-content">Skip to manual content</a>
+<header class="document-header">
+    <div class="header-inner">
+        <p class="eyebrow">Enterprise software · Operations guide</p>
+        <h1>Enterprise Password Safe</h1>
+        <p class="header-subtitle">Administrator and user manual for the current web application, including deployment, password administration, auditing and integration.</p>
+        <p class="header-meta">Document purpose: deployment, day-to-day administration and reference</p>
+    </div>
+</header>
+<div class="layout">
+<nav class="toc" aria-label="Manual contents">
+    <p class="toc-title">Contents</p>
+    <ol>
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#installation">Installation and deployment</a></li>
+        <li><a href="#access-planning">Access planning</a></li>
+        <li><a href="#interface">Using the interface</a></li>
+        <li><a href="#passwords">Passwords and hierarchy</a></li>
+        <li><a href="#imports-exports">Importing and exporting</a></li>
+        <li><a href="#users-groups">Users, groups and authentication</a></li>
+        <li><a href="#audit">Audit, alerts and restricted access</a></li>
+        <li><a href="#configuration">Configuration reference</a></li>
+        <li><a href="#operations">System operations</a></li>
+        <li><a href="#appendix-a">Appendix A · Integration modules</a></li>
+        <li><a href="#appendix-b">Appendix B · External API</a></li>
+        <li><a href="#licensing">Licensing</a></li>
+    </ol>
+</nav>
+<main class="content" id="manual-content">
+
+<section id="overview" aria-labelledby="overview-title">
+    <p class="section-kicker">01 · Overview</p>
+    <h2 id="overview-title">Overview</h2>
+    <p class="lead">Enterprise Password Safe (EPS) provides a centralised password repository and maintains an audit trail of access to stored passwords.</p>
+    <p>EPS includes security-enhancing features such as:</p>
+    <ul class="feature-list">
+        <li><strong>Restricted access:</strong> passwords can require approval from other users before they are viewed.</li>
+        <li><strong>Encryption chain:</strong> a key derived from a user's password protects the user's AES key; user and group keys together protect the RSA key pair associated with each password.</li>
+        <li><strong>Controlled encryption:</strong> password data encryption is performed in application memory so password data is not deliberately transmitted or stored in an unencrypted form by the application.</li>
+        <li><strong>SMTP email alerts:</strong> administrators can be notified when audited passwords are accessed.</li>
+    </ul>
+    <div class="callout warning">
+        <p><strong>Protect exported and API data.</strong> CSV reports and the raw API can return passwords in plaintext. Use HTTPS, restrict access to these functions, and store any exported file in an appropriately secured location.</p>
+    </div>
+</section>
+
+<section id="installation" aria-labelledby="installation-title">
+    <p class="section-kicker">02 · Deployment</p>
+    <h2 id="installation-title">Installation and deployment</h2>
+    <h3>Prerequisites</h3>
+    <ul>
+        <li>Java 21 or later and Bazel or Bazelisk 7 or later for building from source.</li>
+        <li>A Servlet 4.0-compatible container, such as Tomcat 9, for a container deployment.</li>
+        <li>The appropriate JDBC driver made available to the EPS container or application classloader.</li>
+    </ul>
+    <h3>Build a deployable WAR</h3>
+    <pre><code>bazel build //src/main/webapp:eps_full_war</code></pre>
+    <p>The resulting archive is <code>bazel-bin/src/main/webapp/enterprisepasswordsafe.war</code>. Deploy it to a Servlet 4.0-compatible container such as Tomcat 9. The WAR contains the application classes and runtime dependencies; the container provides the Servlet and JSP APIs.</p>
+    <h3>Run the standalone application</h3>
+    <pre><code>bazel run //:run</code></pre>
+    <p>The standalone runner starts embedded Tomcat and, when no external database environment variables are set, an embedded Apache Derby database under <code>.standalone/</code>. The default address is <code>http://localhost:8080/</code>. Set <code>EPS_STANDALONE_PORT</code> to use a different port.</p>
+    <h3>Docker deployment</h3>
+    <p>To build and start the supplied Tomcat 9 image, run:</p>
+    <pre><code>bin/build_and_start_docker_image.sh</code></pre>
+    <p>The Docker deployment listens on <code>http://localhost:8888/</code>.</p>
+    <h3>Database and JDBC configuration</h3>
+    <p>For an external database, configure the following environment variables before starting EPS:</p>
+    <div class="table-wrap">
+    <table>
+        <caption>Database connection environment variables</caption>
+        <thead><tr><th scope="col">Variable</th><th scope="col">Purpose</th></tr></thead>
+        <tbody>
+            <tr><td><code>EPS_DATABASE_TYPE</code></td><td>Database type, for example <code>Apache Derby</code>, <code>MySQL</code>, <code>Oracle</code>, <code>PostgreSQL</code> or <code>SQL Server</code>.</td></tr>
+            <tr><td><code>EPS_JDBC_DRIVER_CLASS</code></td><td>JDBC driver class used to connect to the database.</td></tr>
+            <tr><td><code>EPS_JDBC_URL</code></td><td>JDBC connection URL.</td></tr>
+            <tr><td><code>EPS_DATABASE_USERNAME</code></td><td>Database username.</td></tr>
+            <tr><td><code>EPS_DATABASE_PASSWORD</code></td><td>Database password.</td></tr>
+        </tbody>
+    </table>
+    </div>
+    <p>Install the JDBC driver so that it is visible to the EPS container classloader. For Tomcat, follow the container vendor's driver-installation procedure. The database connection can also be reviewed through <strong>System → Database</strong> after an administrator logs in.</p>
+    <div class="callout danger">
+        <p><strong>Changing the JDBC URL does not copy data.</strong> The information in the current database is not transferred automatically to a new database. Back up and migrate the database explicitly, then log in using details valid for the new database.</p>
+    </div>
+    <h3>Default user details</h3>
+    <p>After a fresh installation, the initial username is <strong>admin</strong> and the initial password is <strong>admin</strong>. Change this password immediately after the first login and before assigning the account to operational use.</p>
+</section>
+
+<section id="access-planning" aria-labelledby="access-planning-title">
+    <p class="section-kicker">03 · Planning</p>
+    <h2 id="access-planning-title">Access planning</h2>
+    <p>Before creating users and assigning rights, prepare a spreadsheet with three parts: a user list, a group list and a password list. The following illustrative matrices show the information to record.</p>
+    <h3>Users</h3>
+    <div class="table-wrap">
+    <table>
+        <caption>Example user list</caption>
+        <thead><tr><th scope="col">Username</th></tr></thead>
+        <tbody>
+            <tr><td><code>alice</code></td></tr>
+            <tr><td><code>bob</code></td></tr>
+            <tr><td><code>charlie</code></td></tr>
+        </tbody>
+    </table>
+    </div>
+    <h3>Groups</h3>
+    <div class="table-wrap">
+    <table>
+        <caption>Example group list and members</caption>
+        <thead><tr><th scope="col">Group name</th><th scope="col">Members</th></tr></thead>
+        <tbody>
+            <tr><td>Server Admins</td><td>alice, bob</td></tr>
+            <tr><td>Tech. Services</td><td>charlie</td></tr>
+        </tbody>
+    </table>
+    </div>
+    <h3>Passwords and permissions</h3>
+    <p>For each password, record which groups and individual users may view it, and which may modify it. Include permissions outside group membership explicitly.</p>
+    <div class="table-wrap">
+    <table>
+        <caption>Example password access matrix</caption>
+        <thead><tr><th scope="col">Password</th><th scope="col">Groups (read only)</th><th scope="col">Groups (modify)</th><th scope="col">Users (read only)</th><th scope="col">Users (modify)</th></tr></thead>
+        <tbody>
+            <tr><td>root on svr01</td><td>—</td><td>Server Admins</td><td>—</td><td>—</td></tr>
+            <tr><td>nagios on svr01</td><td>Tech Services</td><td>Server Admins</td><td>—</td><td>—</td></tr>
+            <tr><td>DOMAIN\Administrator on winsvr1</td><td>Server Admins</td><td>—</td><td>—</td><td>bob</td></tr>
+        </tbody>
+    </table>
+    </div>
+    <p class="muted">These matrices are planning aids, not import files. Use the import formats in <a href="#imports-exports">Importing and exporting</a> when importing data.</p>
+</section>
+
+<section id="interface" aria-labelledby="interface-title">
+    <p class="section-kicker">04 · Interface</p>
+    <h2 id="interface-title">Using the interface</h2>
+    <p>Current decorated pages use a top navigation bar rather than a left-hand action menu. The bar contains the EPS brand, role-dependent navigation, <strong>Profile</strong> and <strong>Logout</strong>. Administrators see <strong>Passwords</strong> and <strong>System</strong> drop-down menus; other roles see only the functions available to them.</p>
+    <p>Below the navigation are status or development notices, the page title, the main content area and a footer. The login page uses the same branded shell without the authenticated navigation menus.</p>
+    <figure>
+        <img src="eps-login.png" width="1440" height="1060" alt="Current EPS sign-in page with username and password fields">
+        <figcaption><strong>Figure 1.</strong> The current sign-in page. Enter the assigned username and password, then select <strong>Login</strong>.</figcaption>
+    </figure>
+    <figure>
+        <img src="eps-explorer.png" width="1440" height="1060" alt="Current EPS password hierarchy page with top navigation">
+        <figcaption><strong>Figure 2.</strong> The password hierarchy, available from <strong>Passwords → View/Edit</strong>. The navigation shown is the administrator view.</figcaption>
+    </figure>
+    <div class="figure-grid">
+        <figure>
+            <img src="eps-users.png" width="1440" height="1060" alt="Current EPS user administration page">
+            <figcaption><strong>Figure 3.</strong> User administration, available from <strong>System → Users</strong>.</figcaption>
+        </figure>
+        <figure>
+            <img src="eps-event-log.png" width="1440" height="1060" alt="Current EPS event log page">
+            <figcaption><strong>Figure 4.</strong> The event log, available from <strong>Passwords → Reports → Event Log</strong>.</figcaption>
+        </figure>
+    </div>
+    <p class="muted">The screenshots were captured from the current standalone application using a fresh test database. They contain no operational password values.</p>
+</section>
+
+<section id="passwords" aria-labelledby="passwords-title">
+    <p class="section-kicker">05 · Password administration</p>
+    <h2 id="passwords-title">Passwords and hierarchy</h2>
+    <h3>The password hierarchy</h3>
+    <p>The hierarchy categorises passwords into folders. Each folder can contain passwords and subfolders, with no fixed nesting limit. Open it using <strong>Passwords → View/Edit</strong>.</p>
+    <p>Hierarchy permissions control access based on a password's location. They take precedence over individual permissions when denying access. For example, if a user can read a password but cannot access its folder, the password is hidden and excluded from searches. Permissions cannot be set for the top-level folder because it is the starting point for all users.</p>
+    <p>Permission precedence is configurable. Under <strong>System → Configuration → Permissions</strong>, select whether <strong>User Permissions</strong> or <strong>Group Permissions</strong> should be consulted first. The <strong>Default access rule</strong> controls access for users without an explicit folder rule. Review both settings when planning access.</p>
+    <h3>Editing the hierarchy</h3>
+    <p>EPS administrators can select <strong>Edit Hierarchy</strong> while viewing the hierarchy. This allows folders and passwords to be moved and hierarchy permissions to be changed.</p>
+    <ul>
+        <li>Add folders at the current level, or copy, deep copy, cut and delete selected folders and passwords.</li>
+        <li><strong>Copy</strong> creates copies of the selected items only. For example, copying a folder that contains a password creates an empty folder copy.</li>
+        <li><strong>Deep copy</strong> also copies items contained in the selected folders.</li>
+        <li>Use the <strong>User Permissions</strong> and <strong>Group Permissions</strong> tabs to set the appropriate rights. Consider the configured precedence and any deny rules before saving.</li>
+    </ul>
+    <h3>Creating, viewing and modifying passwords</h3>
+    <p>Select <strong>Passwords → Create</strong> to enter the password details. After creation, use the access-control screen to assign user and group rights. To change an existing password, open it from the hierarchy or search results and select <strong>Edit Details</strong>.</p>
+    <p>To change access after a password has been created, select <strong>Alter Access</strong> while viewing it. Choose the appropriate rights for each user or group, then select <strong>Update group access</strong> or <strong>Update user access</strong>.</p>
+    <h3>Restricted access</h3>
+    <p>Restricted access requires approval from one or more other users before a password can be viewed. It applies to <strong>all users, including administrators</strong>.</p>
+    <div class="callout warning">
+        <p>Ensure enough restricted-access approvers are defined. If a password requires two approvals but only one approver is defined, no one can obtain access. Approvers can also deny a request using the <strong>Blockers required</strong> setting; if any required blocker denies the request, access is denied.</p>
+    </div>
+    <p>Define the fields available to new passwords through <strong>System → Custom Fields</strong>.</p>
+    <h3>Password restrictions</h3>
+    <p>Administrators can create password restriction policies that control required characters. Associate a policy with one or more passwords when creating or editing them. The current menu path is <strong>Passwords → Types</strong>.</p>
+    <h3>Deleting passwords</h3>
+    <p>Delete passwords through the hierarchy editor. Select the boxes beside the passwords, choose <strong>Delete Selected</strong> from the <strong>Action</strong> menu and select <strong>Go</strong>. Deleted passwords are not recoverable through this function, so confirm that they are no longer required.</p>
+    <h3>Personal passwords</h3>
+    <p>Each user has a personal password storage area that only they can view. Open it using <strong>Passwords → Personal</strong>.</p>
+</section>
+
+<section id="imports-exports" aria-labelledby="imports-exports-title">
+    <p class="section-kicker">06 · Data interchange</p>
+    <h2 id="imports-exports-title">Importing and exporting</h2>
+    <h3>CSV import files</h3>
+    <p>Users, groups, passwords and their permissions can be imported from CSV files using the import options in the current navigation. Files use RFC 4180-style CSV records; quote a field when it contains a comma or other special character. <strong>Do not add an <code>EPS</code> header line; every row is imported as data.</strong> The import result page reports successful entries and errors.</p>
+    <h4>Users</h4>
+    <p>Each row contains <code>Username, Full Name, Email[, User Type[, Password]]</code>. The optional user type is <code>N</code> for a normal user, <code>P</code> for a password administrator, or <code>E</code> for an EPS administrator. If the type is omitted, the user is normal. If the password is omitted, EPS generates one and requires a password change at the next login.</p>
+    <pre><code>alice, Alice Smith, alice@example.com
+bob, Bob Bloggs, bob@example.com, N, block
+charlie, Charlie Jones, charlie@example.com, P</code></pre>
+    <div class="callout danger">
+        <p><strong>Credential email warning.</strong> When SMTP is configured and the imported user has an email address, EPS sends the username and login password in the account-creation email. Use a secure mail service and consider importing users without email addresses when credential email is not acceptable.</p>
+    </div>
+    <h4>Groups</h4>
+    <p>Each row contains the group name followed by the usernames of its members:</p>
+    <pre><code>group1,alice,bob
+group2,alice,charlie</code></pre>
+    <p>The users must already exist. The example creates <code>group1</code> with <code>alice</code> and <code>bob</code>, and <code>group2</code> with <code>alice</code> and <code>charlie</code>.</p>
+    <h4>Passwords and permissions</h4>
+    <p>Each row starts with <code>Location, Username, Password</code>. Optional positional fields are <code>Notes, Auditing, Record History</code>, followed by custom fields and permissions:</p>
+    <ul>
+        <li><code>Auditing</code> is <code>full</code> to log and send alerts, <code>log</code> to log only, or <code>none</code> to do nothing. The default is <code>full</code>.</li>
+        <li><code>Record History</code> is <code>true</code> or <code>false</code>. The default is <code>true</code>.</li>
+        <li>A custom field uses <code>CF:name=value</code>.</li>
+        <li>A user permission uses <code>UV:username</code> for view or <code>UM:username</code> for view and modify.</li>
+        <li>A group permission uses <code>GV:group</code> for view or <code>GM:group</code> for view and modify.</li>
+    </ul>
+    <p>Include earlier positional fields when supplying later ones. For example:</p>
+    <pre><code>svr01, root, example-only, Example record, full, true, UV:alice, UM:bob, GM:Server Admins
+svr02, service, example-only-2, Example record, none, false, GV:Tech Services</code></pre>
+    <p>When importing through the web interface, passwords are placed at the hierarchy location most recently viewed. The raw API import described in Appendix B places them at the root node.</p>
+    <h3>Reports and exports</h3>
+    <p>Use <strong>Passwords → Reports → All Passwords</strong> to download a CSV file containing the username, plaintext password, location, notes and status for non-personal passwords visible to the exporting user. <strong>Personal passwords are excluded.</strong></p>
+    <div class="callout danger">
+        <p><strong>All Passwords contains plaintext credentials.</strong> Use this report only when a human-readable copy is required, and protect the resulting file accordingly.</p>
+    </div>
+    <p><strong>Passwords → Reports → User Access</strong> downloads a CSV file describing the password access available to users and groups. It can be opened in spreadsheet applications. The field separator is controlled by <strong>System → Configuration → Miscellaneous → Separator for reports</strong>.</p>
+</section>
+
+<section id="users-groups" aria-labelledby="users-groups-title">
+    <p class="section-kicker">07 · Identity administration</p>
+    <h2 id="users-groups-title">Users, groups and authentication</h2>
+    <h3>User types</h3>
+    <div class="table-wrap">
+    <table>
+        <caption>EPS roles and their main capabilities</caption>
+        <thead><tr><th scope="col">User type</th><th scope="col">Capabilities</th></tr></thead>
+        <tbody>
+            <tr><td>EPS Administrator</td><td>Full access to administration functions.</td></tr>
+            <tr><td>Password Administrator</td><td>Create passwords and alter access to passwords for which the administrator has modification rights, subject to configuration.</td></tr>
+            <tr><td>Normal User</td><td>Perform actions available through the password access-control system.</td></tr>
+        </tbody>
+    </table>
+    </div>
+    <h3>Creating and editing users</h3>
+    <p>Select <strong>System → Users</strong>. Use the create function to enter a user's details, then review status, type and group memberships after creation. To edit an existing user, select the user from the list.</p>
+    <p>Group membership is changed by selecting a group name. A group under <strong>Current Membership</strong> is already assigned; selecting it removes the user. A group under <strong>Available Groups</strong> can be added by selecting it.</p>
+    <h3>Deleting users</h3>
+    <p>Select <strong>System → Users</strong>, choose the delete function, select the users to remove and confirm the deletion. Review their group memberships and password access before confirming.</p>
+    <h3>Login restrictions and network zones</h3>
+    <p>Login restrictions are based on network zones defined under <strong>System → Network Zones</strong>. Zones can contain IPv4 or IPv6 address ranges. For each zone, select <strong>Treat as unknown</strong>, <strong>Allow</strong> or <strong>Deny</strong>. If a zone is treated as unknown, the <strong>Allow users to log in from unknown network zones</strong> configuration setting determines access.</p>
+    <h3>External authentication</h3>
+    <p>User login passwords can be checked against an external system, but EPS must retain its own password copy so that password access controls can function. Open <strong>System → External Authentication</strong> to view, edit or create authentication sources.</p>
+    <p>Select the appropriate source when creating a new one and follow the instructions shown for that source; some sources require changes to the external system. To associate a user, edit the user and select the source beside <strong>Authenticated by</strong>, then select <strong>Update Details</strong>.</p>
+    <p>If the external password changes and the user logs in without changing the EPS password, EPS asks the user to synchronise the two before continuing.</p>
+    <h3>Groups</h3>
+    <p>Create a group using <strong>System → Groups</strong>, enter its name and then select its members. To change membership later, open the group from the same menu. Users under <strong>Non-Members</strong> can be added; users under <strong>Current Members</strong> can be removed.</p>
+    <div class="callout warning">
+        <p>Deleting a group removes the access permissions that its members had through that group. Confirm that no operational access rules depend on the group before deleting it.</p>
+    </div>
+</section>
+
+<section id="audit" aria-labelledby="audit-title">
+    <p class="section-kicker">08 · Assurance</p>
+    <h2 id="audit-title">Audit, alerts and restricted access</h2>
+    <h3>Event log</h3>
+    <p>EPS records audited password access, user manipulation and group modification. Open <strong>Passwords → Reports → Event Log</strong> to view the date, time, user, password summary where applicable, action and, when available, tamper-stamp status.</p>
+    <p>Some events, such as failed login attempts, cannot have a tamper stamp because they do not involve a logged-in user. <strong>Untampered</strong> means the entry has been verified as not altered outside EPS; <strong>Tampered</strong> indicates a possible unauthorised modification and should be investigated.</p>
+    <p>Filter the log by date range or user and select <strong>Update view</strong> to apply the filters. Select <strong>CSV File</strong> beside <strong>Output To</strong> to export the events.</p>
+    <h3>Audit alerts</h3>
+    <p>Open <strong>System → Event Log Settings</strong> to configure SMTP email alerts. Select the event types to report, enter the recipient address and choose whether the user involved should also receive an email. Select <strong>Update settings</strong> to save.</p>
+    <p>The SMTP host and sender address are configured under <strong>System → Configuration → Email Settings</strong>. If an alert cannot be sent, EPS records the error in the audit log.</p>
+    <h3>Outstanding restricted-access requests</h3>
+    <p><strong>Passwords → RA Requests</strong> shows restricted-access requests awaiting the current user's approval or denial. Approvers can approve or block requests according to the password's restricted-access policy.</p>
+    <p>The <strong>Restricted access request lifetime</strong> setting controls how long an approved request remains usable. The <strong>Base URL for restricted access request voting</strong> and <strong>RA approvers can self-vote</strong> settings control voting links and whether approvers may vote on their own requests.</p>
+</section>
+
+<section id="configuration" aria-labelledby="configuration-title">
+    <p class="section-kicker">09 · Reference</p>
+    <h2 id="configuration-title">Configuration reference</h2>
+    <p>Select <strong>System → Configuration</strong> to review settings against organisational security policy. Changes are saved with <strong>Update settings</strong>.</p>
+    <h3>Email settings</h3>
+    <div class="table-wrap">
+    <table class="settings-table">
+        <thead><tr><th scope="col">Setting</th><th scope="col">Purpose</th></tr></thead>
+        <tbody>
+            <tr><td>SMTP Host</td><td>Host used to route audit alerts and restricted-access notifications. It must accept SMTP and deliver to the configured recipients.</td></tr>
+            <tr><td>From Address</td><td>Sender address for notifications. Use a monitored mailbox if users may reply.</td></tr>
+        </tbody>
+    </table>
+    </div>
+    <h3>User logins and sessions</h3>
+    <div class="table-wrap">
+    <table class="settings-table">
+        <thead><tr><th scope="col">Setting</th><th scope="col">Purpose</th></tr></thead>
+        <tbody>
+            <tr><td>Maximum failed login attempts before an account is locked</td><td>Number of incorrect password attempts allowed before the account is deactivated.</td></tr>
+            <tr><td>Allow users to log in from unknown network zones</td><td>Controls access from zones not explicitly defined. Setting this to <strong>No</strong> can lock out the <code>admin</code> user; ensure another administrator exists first.</td></tr>
+            <tr><td>Maximum time a user can be inactive before being automatically logged out</td><td>Inactivity timeout in minutes.</td></tr>
+            <tr><td>Default Authentication Source</td><td>Source assigned to new users created through the browser or imported.</td></tr>
+        </tbody>
+    </table>
+    </div>
+    <h3>Permissions and password hierarchy</h3>
+    <div class="table-wrap">
+    <table class="settings-table">
+        <thead><tr><th scope="col">Setting</th><th scope="col">Purpose</th></tr></thead>
+        <tbody>
+            <tr><td>Permission Precedence</td><td>Choose <strong>User Permissions</strong> or <strong>Group Permissions</strong> as the preferred access-rule store.</td></tr>
+            <tr><td>Hide folders containing no user accessible passwords</td><td>Show or hide folders that have no passwords accessible to the current user.</td></tr>
+            <tr><td>Default Hierarchy Access Rule</td><td>Allow or deny folder access for users without an explicit rule.</td></tr>
+            <tr><td>Allow password administrators to edit the hierarchy</td><td>Controls whether password administrators can create and edit hierarchy folders.</td></tr>
+        </tbody>
+    </table>
+    </div>
+    <h3>Password display and restricted access</h3>
+    <div class="table-wrap">
+    <table class="settings-table">
+        <thead><tr><th scope="col">Setting</th><th scope="col">Purpose</th></tr></thead>
+        <tbody>
+            <tr><td>Restricted access request lifetime</td><td>Maximum time in minutes between requesting access and viewing an approved restricted-access password.</td></tr>
+            <tr><td>Base URL for restricted access request voting</td><td>Base URL used for restricted-access request voting links.</td></tr>
+            <tr><td>RA approvers can vote on their own requests</td><td>Controls whether an approver can vote on a request they submitted.</td></tr>
+            <tr><td>Require a reason for viewing a password</td><td>Requires a reason when viewing passwords, including non-restricted passwords.</td></tr>
+            <tr><td>Hide system list when editing or creating passwords</td><td>Hides the list of known locations from users creating or editing passwords.</td></tr>
+            <tr><td>Passwords are initially</td><td>Choose whether passwords are initially visible or hidden. This requires JavaScript in the browser.</td></tr>
+            <tr><td>Passwords shown as</td><td>Choose text or image display.</td></tr>
+            <tr><td>Maximum time password is on screen</td><td>Removes the password from view after the specified period when JavaScript is enabled.</td></tr>
+            <tr><td>Allow the use of the browser back button to review a password</td><td>Controls whether the browser back button can return to a password view.</td></tr>
+            <tr><td>Allow password administrators to view password audit events</td><td>Controls password-administrator access to password event history.</td></tr>
+        </tbody>
+    </table>
+    </div>
+    <h3>Password editing, retention and auditing</h3>
+    <div class="table-wrap">
+    <table class="settings-table">
+        <thead><tr><th scope="col">Setting</th><th scope="col">Purpose</th></tr></thead>
+        <tbody>
+            <tr><td>Maximum number of days in the future an expiry date can be</td><td>Sets a future expiry limit. A value of <code>0</code> means no limit.</td></tr>
+            <tr><td>Hide password during creation and editing</td><td>When <strong>Yes</strong>, passwords are replaced with asterisks while being entered; when <strong>No</strong>, they are shown in clear text.</td></tr>
+            <tr><td>Reject use of historical expiry dates</td><td>When <strong>Yes</strong>, dates in the past are rejected for password expiry.</td></tr>
+            <tr><td>Password History Retention</td><td>Choose <strong>Choose when password is created</strong>, <strong>Always</strong> or <strong>Never</strong>.</td></tr>
+            <tr><td>Password Auditing Level</td><td>Choose <strong>Configurable</strong>, <strong>Always Alert and Log</strong>, <strong>Always Log</strong> or <strong>Do nothing</strong>.</td></tr>
+            <tr><td>Separator for reports</td><td>Field separator used in generated reports.</td></tr>
+        </tbody>
+    </table>
+    </div>
+</section>
+
+<section id="operations" aria-labelledby="operations-title">
+    <p class="section-kicker">10 · Operations</p>
+    <h2 id="operations-title">System operations</h2>
+    <h3>Database configuration</h3>
+    <p>Select <strong>System → Database</strong> to review the JDBC connection details. Changing the URL does not migrate data; see <a href="#installation">Installation and deployment</a> before making a change.</p>
+    <h3>About this installation</h3>
+    <p>Select <strong>System → About This Installation</strong> to view environment and version information. Include this information when reporting a problem so that the installation can be reproduced or diagnosed.</p>
+    <h3>Integration modules</h3>
+    <p><strong>System → Integration Modules</strong> allows administrators to install modules and configure scripts that change passwords on remote systems. Each module can have multiple scripts assigned to passwords. Consult the module documentation for its scripting language; developer requirements are in <a href="#appendix-a">Appendix A</a>.</p>
+    <h3>Network zones</h3>
+    <p>Use <strong>System → Network Zones</strong> to define, edit and delete IPv4 or IPv6 ranges used for login restrictions.</p>
+    <h3>Operational tips</h3>
+    <ul>
+        <li>The default inactivity timeout is 30 minutes. Review this setting against session-security policy.</li>
+        <li>Use a backup tool supported by the database software to back up and restore EPS data. Supported database types include Apache Derby, DB2, HSQLDB, MySQL, Oracle, PostgreSQL and SQL Server; <code>Other</code> uses the generic database abstraction fallback.</li>
+        <li>User, group and password data is stored in the configured database. Moving EPS to another server requires transferring the database or reinstalling and restoring it on the new machine.</li>
+        <li>Review the event log regularly and investigate entries marked <strong>Tampered</strong>.</li>
+    </ul>
+</section>
+
+<section id="appendix-a" aria-labelledby="appendix-a-title">
+    <p class="section-kicker">Appendix A · Developer reference</p>
+    <h2 id="appendix-a-title">Developing integration modules</h2>
+    <p>Integration modules allow EPS to change passwords on remote systems. A module must implement <code>com.enterprisepasswordsafe.engine.integration.PasswordChanger</code>, be available on the EPS classpath and have a public no-argument constructor. Install it by its fully qualified class name through <strong>System → Integration Modules</strong>.</p>
+    <p>The current interface declares the following methods:</p>
+    <pre><code>void install(Connection conn);
+void uninstall(Connection conn);
+List&lt;PasswordChangerProperty&gt; getProperties();
+void changePassword(Connection conn,
+                    Map&lt;String, String&gt; pluginProperties,
+                    Map&lt;String, String&gt; passwordProperties,
+                    String script);
+void rollbackChange(Connection conn,
+                    Map&lt;String, String&gt; pluginProperties,
+                    Map&lt;String, String&gt; passwordProperties,
+                    String script);</code></pre>
+    <p>The <code>java.sql.Connection</code> passed to these methods provides a connection to the EPS database. Prefix any tables created by a module with a name that clearly identifies the module, for example <code>myldap_table</code>.</p>
+    <p>The <code>pluginProperties</code> map passed to <code>changePassword</code> and <code>rollbackChange</code> contains module settings. Its keys are the internal names of the module properties and its values are the strings configured for this password.</p>
+    <p>The <code>passwordProperties</code> map contains the following values:</p>
+    <dl>
+        <dt><code>username</code></dt><dd>The username associated with the password.</dd>
+        <dt><code>old_password</code></dt><dd>The original password value.</dd>
+        <dt><code>new_password</code></dt><dd>The value to which the password should be changed.</dd>
+        <dt><code>system</code></dt><dd>The system on which the change should take place.</dd>
+    </dl>
+    <p>The <code>script</code> string contains the script to be executed for this password.</p>
+    <p><code>getProperties</code> returns a list of <a href="../src/main/java/com/enterprisepasswordsafe/engine/integration/PasswordChangerProperty.java"><code>PasswordChangerProperty</code></a> objects. Construct each object with the following four-string constructor:</p>
+    <pre><code>public PasswordChangerProperty(String internalName,
+                               String displayName,
+                               String description,
+                               String defaultValue)</code></pre>
+    <p><code>internalName</code> is the key used in <code>pluginProperties</code>, <code>displayName</code> is shown when the value is requested, <code>description</code> is optional, and <code>defaultValue</code> should contain a sensible default.</p>
+</section>
+
+<section id="appendix-b" aria-labelledby="appendix-b-title">
+    <p class="section-kicker">Appendix B · Developer reference</p>
+    <h2 id="appendix-b-title">External API</h2>
+    <p>EPS provides an HTTP API for searching, retrieving, creating and updating passwords. All calls must use HTTP <strong>POST</strong>. The API authenticates each request itself; it does not rely on the browser session used by the UI.</p>
+    <div class="callout warning">
+        <p>Credentials are supplied as request parameters and password responses are plaintext. Use HTTPS and apply appropriate network and application access controls.</p>
+    </div>
+    <h3>URLs and common parameters</h3>
+    <p>Endpoint paths are relative to the deployment context. For a root-context standalone deployment, use <code>http://[host][:port]/api/Endpoint</code>. For example, the standalone default is <code>http://localhost:8080/api/FindIds</code>; the Docker example uses <code>http://localhost:8888/api/FindIds</code>. A deployment using another context path must include that path.</p>
+    <div class="table-wrap">
+    <table>
+        <caption>Parameters required by every API call</caption>
+        <thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+        <tbody>
+            <tr><td><code>username</code></td><td>Username under which the request is authenticated and audited.</td></tr>
+            <tr><td><code>password</code></td><td>Password for that EPS user.</td></tr>
+        </tbody>
+    </table>
+    </div>
+    <h3>Endpoints</h3>
+    <div class="table-wrap">
+    <table class="api-table">
+        <caption>Raw API operations</caption>
+        <thead><tr><th scope="col">Endpoint</th><th scope="col">Additional parameters</th><th scope="col">Successful response</th></tr></thead>
+        <tbody>
+            <tr><td><code>/api/FindIds</code></td><td><code>searchUsername</code>, <code>searchSystem</code></td><td>Comma-separated IDs of passwords matching the username and location/system search.</td></tr>
+            <tr><td><code>/api/GetPassword</code></td><td><code>id</code></td><td>The password value as plain text.</td></tr>
+            <tr><td><code>/api/CreatePassword</code></td><td><code>passwordData</code></td><td>CSV password records are imported at the root hierarchy node; no response body is written on success.</td></tr>
+            <tr><td><code>/api/UpdatePassword</code></td><td><code>id</code>, <code>newPassword</code></td><td>The updated password value as plain text.</td></tr>
+        </tbody>
+    </table>
+    </div>
+    <p>For <code>CreatePassword</code>, <code>passwordData</code> contains the CSV records described in <a href="#imports-exports">Importing and exporting</a>: location, username and password, followed by the optional notes, auditing, history, custom-field and permission fields. Each record is imported at the root node.</p>
+    <p>Successful API responses use <code>text/plain; charset=UTF-8</code>. GET requests and authentication or processing failures return HTTP <strong>400</strong>.</p>
+</section>
+
+<section id="licensing" aria-labelledby="licensing-title">
+    <p class="section-kicker">Appendix C · Legal</p>
+    <h2 id="licensing-title">Licensing</h2>
+    <p><strong>Copyright (c) 2001-2027 Al Sutton</strong></p>
+    <p>Permission to use, copy, modify, and distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.</p>
+    <p>THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.</p>
+</section>
+
+</main>
+</div>
+<footer class="document-footer">
+    <div class="footer-inner">
+        <p>Enterprise Password Safe · Administrator and User Manual</p>
+        <p>Current interface and deployment reference · Copyright (c) 2001-2027 Al Sutton</p>
+    </div>
+</footer>
 </body>
 </html>
