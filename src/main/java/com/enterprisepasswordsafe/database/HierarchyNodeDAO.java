@@ -77,7 +77,7 @@ public final class HierarchyNodeDAO
      */
 
     private static final String GET_NODE_ID_FOR_CHILD_OBJECT_ID_SQL =
-            "SELECT node_id FROM hierarchy WHERE parent_id = ? AND name = ? AND type = " + HierarchyNode.OBJECT_NODE;
+            "SELECT " + NODE_FIELDS + " FROM hierarchy WHERE parent_id = ? AND name = ? AND type = " + HierarchyNode.OBJECT_NODE;
 
     /**
      * The SQL statement to get the valid object node children for a given

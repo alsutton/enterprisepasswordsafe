@@ -72,7 +72,7 @@ public final class CreatePassword extends HttpServlet {
         if( userClassifier.isPriviledgedUser(theUser) ) {
             return;
         }
-        if( node.getType() == HierarchyNode.USER_CONTAINER_NODE && !node.getNodeId().equals(theUser.getId())) {
+        if( node.getType() == HierarchyNode.USER_CONTAINER_NODE && !theUser.getId().equals(node.getName())) {
             throw new ServletException("You can not create passwords in that area.");
         }
     }
