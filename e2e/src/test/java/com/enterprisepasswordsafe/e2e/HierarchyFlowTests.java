@@ -40,6 +40,7 @@ public final class HierarchyFlowTests extends E2ETestBase {
     private static final String FOLDER_ERROR = "The node could not be added due to an error.";
     private static final String PERMISSIONS_UPDATED = "Permissions updated.";
     private static final String DEFAULTS_UPDATED = "The default permissions have been updated";
+    private static final String PASSWORD_CREATED = "The password was successfully created.";
     private static final Pattern NODE_ID = Pattern.compile("[?&]nodeId=([^&]+)");
 
     @Test
@@ -109,6 +110,51 @@ public final class HierarchyFlowTests extends E2ETestBase {
         form = page.getFormByName("permset");
         assertSelected(form, user.id + "_perms", "0");
         assertHiddenValue(form, user.id + "_orig", "0");
+    }
+
+    @Test
+    public void allowedFolderAndInheritedPasswordAccessAreVisibleToAffectedUser() throws Exception {
+        browser.loginAsAdmin();
+        final UserFixture user = createUser();
+        final String folderName = unique("HierarchyFolder");
+        final Folder folder = createFolder(ROOT, folderName);
+        final String passwordName = unique("HierarchyPasswordUser");
+        final String secret = unique("HSecret");
+
+        openNode(folder.id);
+        HtmlPage page = browser.getHtml("/subadmin/NodePasswordDefaults");
+        HtmlForm form = page.getFormByName("defaultsset");
+        EpsBrowser.setRadio(form, "uperm_" + user.id, "1");
+        page = browser.submit(form);
+        assertStatus(page, DEFAULTS_UPDATED);
+
+        openNode(folder.id);
+        page = browser.getHtml("/system/CreatePassword");
+        form = page.getFormByName("editform");
+        form.getInputByName("username").setValueAttribute(passwordName);
+        form.getInputByName("location_text").setValueAttribute(unique("HLocation"));
+        form.getInputByName("password_1").setValueAttribute(secret);
+        form.getInputByName("password_2").setValueAttribute(secret);
+        final HtmlPage created = browser.submit(form);
+        assertStatus(created, PASSWORD_CREATED);
+
+        openNode(folder.id);
+        page = browser.getHtml("/subadmin/NodeUserPermissions");
+        form = page.getFormByName("permset");
+        EpsBrowser.setRadio(form, user.id + "_perms", "2");
+        page = browser.submit(form);
+        assertStatus(page, PERMISSIONS_UPDATED);
+
+        browser.getHtml("/Logout");
+        browser.login(user.username, user.password);
+        final HtmlPage explorer = browser.getHtml("/system/Explorer");
+        assertEquals(200, explorer.getWebResponse().getStatusCode());
+        final HtmlAnchor folderLink = explorer.getAnchorByText(folderName);
+        assertNotNull(folderLink, "The allowed folder must be visible to the affected user");
+        final HtmlPage folderPage = folderLink.click();
+        assertEquals(200, folderPage.getWebResponse().getStatusCode());
+        assertNotNull(folderPage.getAnchorByText(passwordName),
+                "The inherited read default must expose the password to the affected user");
     }
 
     @Test

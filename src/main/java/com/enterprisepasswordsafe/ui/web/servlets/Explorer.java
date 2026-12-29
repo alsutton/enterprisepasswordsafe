@@ -99,6 +99,9 @@ public final class Explorer extends HttpServlet {
 		    return node;
         }
 
+        if(hnarDAO.getAccessibilityForUser(node, user) != HierarchyNodeAccessRuleDAO.ACCESIBILITY_DENIED) {
+            return node;
+        }
         ServletUtils.getInstance().generateErrorMessage(request, "You are not allowed access to the folder "+
                 "you requested. You have been diverted to a folder you can access.");
         for(HierarchyNode thisNode : hierarchyTools.getParentage(node)) {
