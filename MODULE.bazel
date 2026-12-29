@@ -58,6 +58,9 @@ maven.install(
         # JupiterClassRunner to execute Jupiter tests (rules_java's bundled
         # java_test runner only supports JUnit 4). Version matches Jupiter 5.7.0.
         "org.junit.platform:junit-platform-launcher:1.7.0",
+        # Command-line merger/report generator used only by the coverage
+        # target. Keep this version aligned with rules_java's JaCoCo agent.
+        "org.jacoco:org.jacoco.cli:0.8.14",
         "org.mariadb.jdbc:mariadb-java-client:2.6.2",
         "org.mockito:mockito-core:5.11.0",
         "org.mockito:mockito-junit-jupiter:5.11.0",

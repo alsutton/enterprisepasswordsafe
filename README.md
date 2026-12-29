@@ -136,4 +136,4 @@ Pull requests are welcome. If you're planning to implement a new feature or work
 
 #### Code Metrics
 [![Maintainability](https://api.codeclimate.com/v1/badges/6b1eb77eaef47517d783/maintainability)](https://codeclimate.com/github/alsutton/enterprisepasswordsafe/maintainability)
-[![Test Coverage](https://api.codeclimate.com/v1/badges/6b1eb77eaef47517d783/test_coverage)](https://codeclimate.com/github/alsutton/enterprisepasswordsafe/test_coverage)
+[![Test Coverage](https://qlty.sh/gh/alsutton/projects/enterprisepasswordsafe/coverage.svg)](https://qlty.sh/gh/alsutton/projects/enterprisepasswordsafe)
