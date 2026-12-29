@@ -62,4 +62,5 @@ def e2e_jupiter_tests(test_srcs):
             # //:run carries the complete WAR in its data runfiles. The
             # framework launches it from this test's runfiles working directory.
             data = ["//:run"],
+            size = 'small',
         )
