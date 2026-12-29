@@ -44,7 +44,7 @@ public final class Logout extends HttpServlet {
 	public void doGet(final HttpServletRequest request,
     		final HttpServletResponse response) throws IOException {
     	SecurityUtils.clearLoggedInUserDetails(request);
-    	response.sendRedirect(request.getContextPath());
+    	response.sendRedirect(request.getContextPath() + "/Login");
     }
 
     @Override
