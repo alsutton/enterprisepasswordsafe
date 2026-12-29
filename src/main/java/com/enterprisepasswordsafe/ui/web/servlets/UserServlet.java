@@ -113,6 +113,10 @@ public final class UserServlet extends HttpServlet {
             } catch(EPSUIException e) {
                 ServletUtils.getInstance().generateErrorMessage(request, e.getMessage());
                 addDataNeededForEditPage(request);
+                String userId = request.getParameter("userId");
+                if (userId != null && !userId.isEmpty()) {
+                    addUserInformation(request, userId);
+                }
                 request.getRequestDispatcher("/admin/edit_user.jsp").forward(request, response);
                 return;
             }
@@ -214,7 +218,7 @@ public final class UserServlet extends HttpServlet {
         Map<String, Object> memberships = MembershipDAO.getInstance().getMemberships(id);
         request.setAttribute("group_membership_map", memberships);
         request.setAttribute("restrictions_map", UserIPZoneRestrictionDAO.getInstance().getRulesForUser(id));
-        request.setAttribute("user_level", userClassifier.getUserLevelFrom(memberships));
+        request.setAttribute("user_level", userClassifier.getUserLevelFor(user).name());
         request.setAttribute("non_viewing", userClassifier.isNonViewingUser(user));
 
         String authSourceId = (user.getAuthSource() == null) ? AuthenticationSource.DEFAULT_SOURCE_ID : user.getAuthSource();
@@ -258,7 +262,7 @@ public final class UserServlet extends HttpServlet {
         throws SQLException, GeneralSecurityException, UnsupportedEncodingException {
 
         MembershipDAO mDAO = MembershipDAO.getInstance();
-        for(Group group : GroupDAO.getInstance().getAll() ) {
+        for(Group group : GroupDAO.getInstance().getNonSystem() ) {
             String groupId = group.getId();
             String flag = request.getParameter(GROUP_MEMBERSHIP_PERAMETER_PREFIX+groupId);
             boolean membershipRequested = (flag != null && !flag.isEmpty());
