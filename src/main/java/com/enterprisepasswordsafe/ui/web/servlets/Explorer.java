@@ -145,7 +145,8 @@ public final class Explorer extends HttpServlet {
                 hierarchyTools.getChildrenValidForUser(node, user,
                         ((Boolean)request.getAttribute(INCLUDE_EMPTY_ATTRIBUTE)), null, objectComparator);
         if(userClassifier.isNonViewingUser(user)) {
-            children = ImmutableHierarchyNodeChildren.copyOf(children).withObjects((Password) null);
+            children = ImmutableHierarchyNodeChildren.copyOf(children)
+                    .withObjects(java.util.Collections.emptySet());
         }
         return children;
     }
