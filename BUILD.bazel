@@ -40,6 +40,15 @@ java_library(
     visibility = ["//visibility:public"],
 )
 
+# JaCoCo command-line tool used to merge Bazel's per-test execution data and
+# produce the XML report consumed by the coverage uploader. This is a build
+# tool only and is not included in the application WAR.
+java_binary(
+    name = "jacoco_cli",
+    main_class = "org.jacoco.cli.internal.Main",
+    runtime_deps = ["@maven//:org_jacoco_org_jacoco_cli"],
+)
+
 # ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------
