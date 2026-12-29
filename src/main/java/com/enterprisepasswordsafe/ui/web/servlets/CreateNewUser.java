@@ -18,8 +18,6 @@ package com.enterprisepasswordsafe.ui.web.servlets;
 
 import com.enterprisepasswordsafe.database.User;
 import com.enterprisepasswordsafe.database.UserDAO;
-import com.enterprisepasswordsafe.database.derived.AbstractUserSummary;
-import com.enterprisepasswordsafe.database.derived.ImmutableUserSummary;
 import com.enterprisepasswordsafe.ui.web.utils.SecurityUtils;
 import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
 
@@ -82,12 +80,7 @@ public final class CreateNewUser extends BaseServlet {
 	        }
 
 	        User thisUser = SecurityUtils.getRemoteUser(request);
-	        User newUser =
-					uDAO.createUser(
-							thisUser,
-							ImmutableUserSummary.builder().name(username).fullName(fullname).build(),
-							password1,
-							email);
+	        User newUser = uDAO.createUser(thisUser, username, fullname, password1, email);
 
 	        ServletUtils.getInstance().generateMessage(request, "The user was successfully created.");
 			redirectTo(request, response, "/admin/User?userId="+newUser.getId());
