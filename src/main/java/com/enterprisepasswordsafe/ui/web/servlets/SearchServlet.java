@@ -31,6 +31,7 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Predicate;
 
 public class SearchServlet extends BaseServlet {
@@ -56,7 +57,11 @@ public class SearchServlet extends BaseServlet {
             PasswordSearchAction search = new PasswordSearchAction(thisUser, getSearchTests(request));
 
             HierarchyNode node = null;
-            String searchAll = request.getParameter("searchall");
+            String searchAll = request.getParameter("searchAll");
+            if (searchAll == null) {
+                // Retain compatibility with clients using the old spelling.
+                searchAll = request.getParameter("searchall");
+            }
 
             HierarchyNodeDAO hnDAO = HierarchyNodeDAO.getInstance();
             if( searchAll == null || searchAll.length() == 0 ) {
@@ -118,7 +123,8 @@ public class SearchServlet extends BaseServlet {
     }
 
     private boolean isNonNullAndContains(String actual, String search) {
-        return actual != null && actual.toLowerCase().contains(search);
+        return actual != null && search != null
+                && actual.toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT));
     }
 
     public String getServletInfo() {
