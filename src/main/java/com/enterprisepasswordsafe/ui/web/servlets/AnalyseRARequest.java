@@ -45,6 +45,12 @@ public final class AnalyseRARequest extends HttpServlet {
     }
 
     @Override
+    protected void doGet( final HttpServletRequest request, final HttpServletResponse response)
+        throws IOException, ServletException {
+        doPost(request, response);
+    }
+
+    @Override
     protected void doPost( final HttpServletRequest request, final HttpServletResponse response)
     	throws IOException, ServletException {
         User thisUser = SecurityUtils.getRemoteUser(request);
@@ -67,7 +73,7 @@ public final class AnalyseRARequest extends HttpServlet {
 	    	request.setAttribute("requester", theUser.getUserName());
 	    	request.setAttribute("rarId", raRequest.getRequestId());
 	    	request.setAttribute("reason", raRequest.getReason());
-	    	request.setAttribute("current.state", state);
+        request.setAttribute("state", state);
 
 	    	AccessControledObject aco;
 

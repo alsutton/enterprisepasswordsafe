@@ -60,6 +60,7 @@ public final class SubmitRAVote extends HttpServlet {
 
 	    	final String vote = request.getParameter("rar_vote");
 	    	alDAO.setApprovalStateForUser(raRequest, thisUser, vote);
+        request.setAttribute("rar_vote", vote);
 	    	request.getRequestDispatcher("/system/ra_vote_accepted.jsp").forward(request, response);
         } catch(SQLException sqle) {
         	throw new ServletException("You can not submit your vote at the current time.", sqle);
