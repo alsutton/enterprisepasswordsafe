@@ -100,6 +100,26 @@ public class RoleFilterTests {
     }
 
     @Test
+    public void testDeniesSessionWithoutAdminFlagOnAdminAreaFilter() throws Exception {
+        // Issue #286: /admin/ViewSystem (and the rest of /admin/*) is
+        // guarded by the RoleFilter instance requiring user_is_admin. A
+        // session without that flag must be denied with 403 before the
+        // chain — and therefore before the servlet touches any database
+        // metadata — runs.
+        final HttpServletRequest request = mock(HttpServletRequest.class);
+        final HttpServletResponse response = mock(HttpServletResponse.class);
+        final FilterChain chain = mock(FilterChain.class);
+        final HttpSession session = mock(HttpSession.class);
+        when(request.getSession()).thenReturn(session);
+        when(session.getAttribute("user_is_admin")).thenReturn(null);
+
+        filterRequiring("user_is_admin", "admin").doFilter(request, response, chain);
+
+        verify(chain, never()).doFilter(any(), any());
+        verify(response).sendError(HttpServletResponse.SC_FORBIDDEN);
+    }
+
+    @Test
     public void testInitFailsFastWithoutRequiredInitParams() {
         final FilterConfig noParams = mock(FilterConfig.class);
         when(noParams.getInitParameter(any())).thenReturn(null);
