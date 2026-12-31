@@ -231,6 +231,69 @@ public class IntegrationModuleConfigurationDAOTests extends EmbeddedDatabaseTest
 
     //------------------------
 
+    /**
+     * Regression coverage for issue #368: {@code getProperties(script,
+     * null)} dereferenced the null password before running any SQL, so an
+     * NPE fired regardless of stored configuration and integration scripts
+     * could never resolve their properties.
+     */
+
+    @Test
+    public void testGetPropertiesWithNullPasswordReturnsDefaults()
+            throws Exception {
+        IntegrationModuleScript script = createScript();
+        IntegrationModuleConfigurationDAO imcDAO = IntegrationModuleConfigurationDAO.getInstance();
+
+        imcDAO.store(script, null, "prop1", "default1");
+        imcDAO.store(script, null, "common", "fromDefaults");
+
+        // Before the fix this threw a NullPointerException.
+        Map<String, String> properties = imcDAO.getProperties(script, null);
+
+        Assertions.assertEquals("default1", properties.get("prop1"));
+        Assertions.assertEquals("fromDefaults", properties.get("common"));
+        Assertions.assertFalse(properties.containsKey("passwordOnly"));
+    }
+
+    @Test
+    public void testGetPropertiesWithNullPasswordAndNoStoredConfigurationDoesNotThrow()
+            throws Exception {
+        IntegrationModuleScript script = createScript();
+
+        // The NPE fired before any SQL ran, so it happened even with no
+        // stored configuration at all.
+        Map<String, String> properties =
+                IntegrationModuleConfigurationDAO.getInstance().getProperties(script, null);
+
+        Assertions.assertTrue(properties.isEmpty());
+    }
+
+    @Test
+    public void testGetPropertiesMergesPasswordSpecificOverridesOverDefaults()
+            throws Exception {
+        User adminUser = getAdminUser();
+        IntegrationModuleScript script = createScript();
+        IntegrationModuleConfigurationDAO imcDAO = IntegrationModuleConfigurationDAO.getInstance();
+
+        imcDAO.store(script, null, "prop1", "default1");
+        imcDAO.store(script, null, "common", "fromDefaults");
+
+        String passwordId = createPassword();
+        Password password = PasswordDAO.getInstance().getById(adminUser, passwordId);
+
+        imcDAO.store(script, passwordId, "passwordOnly", "specific");
+        imcDAO.store(script, passwordId, "common", "fromPassword");
+
+        Map<String, String> properties = imcDAO.getProperties(script, password);
+
+        // Defaults are visible...
+        Assertions.assertEquals("default1", properties.get("prop1"));
+        // ...password-specific settings override them...
+        Assertions.assertEquals("fromPassword", properties.get("common"));
+        // ...and password-specific-only settings are added.
+        Assertions.assertEquals("specific", properties.get("passwordOnly"));
+    }
+
     private IntegrationModuleScript createScript()
             throws SQLException, UnsupportedEncodingException {
         return createScript(uniqueId());

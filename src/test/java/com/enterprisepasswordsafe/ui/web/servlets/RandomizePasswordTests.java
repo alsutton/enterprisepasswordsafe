@@ -105,13 +105,12 @@ import static org.mockito.Mockito.when;
  * re-thrown as {@code ServletException("There was a problem talking to the
  * system holding the password.", cause)}. A missing password is rejected with
  * a controlled {@code ServletException} rather than being dereferenced.</li>
- * <li>The integration-script path is unreachable while a script is attached
- * to the password: {@link IntegrationModuleConfigurationDAO#getProperties}
- * always throws {@link NullPointerException} (its non-null-password branch
- * recurses with a null password and {@code addPasswordSpecificProperties}
- * dereferences it), so the configured {@link PasswordChanger} never runs,
- * the password is never updated and nothing is audited. This is tracked
- * separately in issue #368.</li>
+ * <li>With a script attached to the password, the configured
+ * {@link PasswordChanger} runs before the database update and receives the
+ * username, location, old and new password properties. (Historically this
+ * path was unreachable because {@link IntegrationModuleConfigurationDAO#getProperties}
+ * dereferenced a null password and threw a {@link NullPointerException};
+ * issue #368 fixed the DAO.)</li>
  * <li>The servlet disables auto-commit before integration-script, password
  * update and audit work. {@link DatabaseCleanupFilter} commits that
  * transaction when the request completes normally and rolls it back when the
@@ -415,7 +414,7 @@ public class RandomizePasswordTests {
     //------------------------
 
     @Test
-    public void integrationScriptForPasswordFailsWithNpeBeforeTheChangerRuns() throws Exception {
+    public void integrationScriptForPasswordRunsBeforeThePasswordIsUpdated() throws Exception {
         User admin = adminUser();
         String runId = uniqueRunId();
         String passwordId = PasswordTestUtils.createPassword(runId, admin);
@@ -434,30 +433,45 @@ public class RandomizePasswordTests {
 
         logInAs(admin);
         when(request.getParameter("id")).thenReturn(passwordId);
+        when(request.getSession(true)).thenReturn(session);
+        when(request.getRequestDispatcher(ServletPaths.getExplorerPath())).thenReturn(dispatcher);
 
-        ServletException ex = assertThrows(ServletException.class,
-                () -> doPost());
+        // The generator is mocked so the new password is deterministic and
+        // the properties handed to the script are directly observable.
+        try (MockedStatic<PasswordGenerator> generators = mockStatic(PasswordGenerator.class)) {
+            PasswordGenerator generator = mock(PasswordGenerator.class);
+            generators.when(PasswordGenerator::getInstance).thenReturn(generator);
+            when(generator.generate(any(PasswordRestriction.class), eq(true)))
+                    .thenReturn("Scripted#1");
 
-        // CHARACTERISATION (production bug, deliberately not fixed here):
-        // issue #278 asked for the integration script to receive the
-        // username, location, old and new password properties and to run
-        // before the database update. That path is unreachable:
-        // IntegrationModuleConfigurationDAO.getProperties() always throws
-        // NullPointerException — its non-null-password branch recurses with a
-        // null password, and addPasswordSpecificProperties() dereferences
-        // password.getId(). So the script never runs, the password is never
-        // updated, nothing is audited, and the caller only sees the generic
-        // servlet error wrapping the NPE.
-        assertEquals("There was a problem talking to the system holding the password.",
-                ex.getMessage());
-        assertInstanceOf(NullPointerException.class, ex.getCause());
+            doPost();
 
-        assertTrue(CHANGER_CALLS.isEmpty(),
-                "The PasswordChanger must not have run, got: " + CHANGER_CALLS);
-        Password stored = PasswordDAO.getInstance().getById(admin, passwordId);
-        assertEquals(oldPassword, stored.getPassword());
-        assertEquals(auditBaseline, eventLogMessages(passwordId));
-        verify(dispatcher, never()).forward(any(), any());
+            // Issue #368 fixed: getProperties(script, password) no longer
+            // throws, so the integration script runs before the database
+            // update — issue #278's expectation that the script receives the
+            // username, location, old and new password properties.
+            assertEquals(List.of("changePassword"), CHANGER_CALLS,
+                    "The PasswordChanger must have run exactly once, got: " + CHANGER_CALLS);
+            assertEquals(1, PASSWORD_PROPERTIES_SEEN.size());
+            Map<String, String> seen = PASSWORD_PROPERTIES_SEEN.get(0);
+            assertEquals("u" + runId, seen.get(PasswordChanger.USERNAME_PROPERTY));
+            assertEquals("l" + runId, seen.get(PasswordChanger.SYSTEM));
+            assertEquals(oldPassword, seen.get(PasswordChanger.OLD_PASSWORD));
+            assertEquals("Scripted#1", seen.get(PasswordChanger.NEW_PASSWORD));
+
+            // The randomisation then completes: the new password is stored,
+            // audited and the request forwarded to Explorer.
+            Password stored = PasswordDAO.getInstance().getById(admin, passwordId);
+            assertEquals("Scripted#1", stored.getPassword());
+            List<String> messages = eventLogMessages(passwordId);
+            assertEquals(auditBaseline.size() + 2, messages.size(),
+                    "The randomization must add the update's audit entry and the servlet's own, got: "
+                            + messages);
+            assertTrue(messages.contains("Randomized the password."));
+            verify(session).setAttribute(BaseServlet.MESSAGE_ATTRIBUTE,
+                    "The password has been changed.");
+            verify(dispatcher).forward(request, response);
+        }
     }
 
     @Test

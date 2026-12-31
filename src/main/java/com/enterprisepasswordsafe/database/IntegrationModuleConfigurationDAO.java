@@ -116,27 +116,23 @@ public final class IntegrationModuleConfigurationDAO
 
     public Map<String,String> getProperties(final IntegrationModuleScript script, final Password password)
     	throws SQLException {
-    	// If we're not dealing with the module defaults
-    	// we need to obtain them first.
-        Map<String,String> properties;
-        String passwordId;
-        if( password == null ) {
-        	properties = new HashMap<>();
-        	passwordId = ALL_PASSWORDS_MARKER;
-        } else {
-        	properties = getProperties( script, null );
-        	passwordId = password.getId();
+    	// The module defaults are stored under the all-passwords marker;
+    	// any password-specific settings override them. A null password
+    	// means "no password-specific properties" — it must not be
+    	// dereferenced.
+        Map<String,String> properties = getPropertiesForPasswordId(script, ALL_PASSWORDS_MARKER);
+        if( password != null ) {
+            properties.putAll(getPropertiesForPasswordId(script, password.getId()));
         }
-        addPasswordSpecificProperties(script, password, properties);
         return properties;
     }
 
-    private void addPasswordSpecificProperties(final IntegrationModuleScript script, final Password password,
-											   final Map<String,String> properties)
+    private Map<String,String> getPropertiesForPasswordId(final IntegrationModuleScript script, final String passwordId)
 			throws SQLException {
+		Map<String,String> properties = new HashMap<>();
 		try(PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(GET_SQL)) {
 			ps.setString(1, script.getId());
-			ps.setString(2,   password.getId());
+			ps.setString(2,   passwordId);
 			try(ResultSet rs = ps.executeQuery()) {
 				while( rs.next() ) {
 					final String propertyName = rs.getString(1);
@@ -145,6 +141,7 @@ public final class IntegrationModuleConfigurationDAO
 				}
 			}
 		}
+		return properties;
 	}
 
     public void deleteProperty( final IntegrationModuleScript script, String passwordId, final String propertyName)

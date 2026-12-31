@@ -42,9 +42,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -61,19 +59,16 @@ import static org.mockito.Mockito.when;
  * {@link EditIMScriptBase.ScriptProperties}, and the propagation of
  * configuration-DAO and password-changer reflection failures.
  *
- * <p><strong>KNOWN PRODUCTION BUG (documented in PRs #311/#346):</strong>
- * {@link EditIMScriptBase#getCurrentPropertySettings} passes a
- * {@code null} password to
- * {@link IntegrationModuleConfigurationDAO#getProperties}. That method
- * unconditionally calls {@code addPasswordSpecificProperties(script,
- * password, properties)}, which dereferences {@code password.getId()} — so
- * {@code getProperties(script, null)} always throws a
- * {@link NullPointerException}, before any SQL runs, regardless of stored
- * configuration. The real end-to-end behaviour is therefore characterised by
- * the two embedded-database tests below, while the mock-based tests stub the
- * configuration DAO so that {@code EditIMScriptBase}'s own logic (the parts
- * this class actually owns) can be exercised. The production code is
- * deliberately NOT fixed here; see the PR body for issue #292.</p>
+ * <p>Historically {@link IntegrationModuleConfigurationDAO#getProperties}
+ * dereferenced a {@code null} password and always threw a
+ * {@link NullPointerException}, which made
+ * {@link EditIMScriptBase#getCurrentPropertySettings} unusable with the
+ * real DAOs (documented in PRs #311/#346). Issue #368 fixed the DAO: a null
+ * password now selects the module defaults stored under the all-passwords
+ * marker. The two embedded-database tests below exercise that fixed
+ * end-to-end behaviour against the real DAOs, while the mock-based tests
+ * stub the configuration DAO so that {@code EditIMScriptBase}'s own logic
+ * (the parts this class actually owns) can be exercised.</p>
  */
 public class EditIMScriptBaseTests {
 
@@ -159,13 +154,13 @@ public class EditIMScriptBaseTests {
     }
 
     // -----------------------------------------------------------------------
-    // Characterisation of the real (buggy) end-to-end behaviour against the
-    // embedded database. See the class javadoc: getProperties(script, null)
-    // always NPEs because the null password is dereferenced.
+    // End-to-end behaviour of the real DAOs against the embedded database.
+    // Issue #368 is fixed: getProperties(script, null) returns the stored
+    // module defaults instead of dereferencing the null password.
     // -----------------------------------------------------------------------
 
     @Test
-    public void realDaosThrowNpeFromGetCurrentPropertySettingsEvenWithStoredConfiguration()
+    public void realDaosReturnStoredConfigurationToGetCurrentPropertySettings()
             throws Exception {
         String runId = uniqueRunId();
         IntegrationModule module = installModule("npe-module-" + runId);
@@ -174,36 +169,28 @@ public class EditIMScriptBaseTests {
         IntegrationModuleScriptDAO.getInstance().store(script);
 
         // Store configuration through the DAO so there IS stored data for the
-        // script — the NPE must happen regardless, proving the failure is the
-        // unconditional null-password dereference and not "missing data".
+        // script: a null password stores under the all-passwords marker, i.e.
+        // the module defaults.
         IntegrationModuleConfigurationDAO.getInstance().store(script, null, "username", "stored-user");
 
         HttpServletRequest request = mock(HttpServletRequest.class);
 
-        // PRODUCTION BUG (see class javadoc / PRs #311 and #346):
-        // EditIMScriptBase.getCurrentPropertySettings passes a null password
-        // to IntegrationModuleConfigurationDAO.getProperties(script, null),
-        // which calls addPasswordSpecificProperties(script, null, properties);
-        // that method dereferences password.getId() before any SQL runs, so a
-        // NullPointerException is thrown unconditionally. This test
-        // characterises that actual behaviour; the production code is not
-        // fixed here.
-        NullPointerException npe = assertThrows(NullPointerException.class,
-                () -> servlet.getCurrentPropertySettings(request, module, script));
+        // Issue #368 fixed: getProperties(script, null) returns the stored
+        // module defaults instead of dereferencing the null password, so
+        // getCurrentPropertySettings resolves the stored value for the
+        // changer's "username" property (whose default is "svc-account").
+        Set<EditIMScriptBase.ScriptProperties> settings =
+                servlet.getCurrentPropertySettings(request, module, script);
 
-        // Pin the NPE to the known culprit frame so the characterisation
-        // breaks loudly if the bug is (silently) moved or fixed.
-        boolean thrownFromAddPasswordSpecificProperties =
-                Arrays.stream(npe.getStackTrace()).anyMatch(frame ->
-                        IntegrationModuleConfigurationDAO.class.getName().equals(frame.getClassName())
-                                && "addPasswordSpecificProperties".equals(frame.getMethodName()));
-        assertTrue(thrownFromAddPasswordSpecificProperties,
-                "Expected the NPE from IntegrationModuleConfigurationDAO.addPasswordSpecificProperties, "
-                        + "stack was: " + Arrays.toString(npe.getStackTrace()));
+        assertEquals(1, settings.size());
+        EditIMScriptBase.ScriptProperties username = settings.iterator().next();
+        assertEquals("username", username.getInternalName());
+        assertEquals("stored-user", username.getCurrentValue(),
+                "The stored configuration should override the property default");
     }
 
     @Test
-    public void realDaosPopulateModuleAndScriptobjButNotPropertiesBeforeThrowingNpe()
+    public void realDaosPopulateModuleScriptobjAndPropertiesAttributes()
             throws Exception {
         String runId = uniqueRunId();
         IntegrationModule module = installModule("npe-handle-module-" + runId);
@@ -213,14 +200,13 @@ public class EditIMScriptBaseTests {
 
         HttpServletRequest request = mock(HttpServletRequest.class);
 
-        // The same production bug propagates out of handleRequest. Note the
-        // ordering inside handleRequest: "module" and "scriptobj" are set as
-        // request attributes first, and "properties" is only set from the
-        // return value of getCurrentPropertySettings — so when the NPE fires
-        // the first two attributes are populated but "properties" never is.
-        NullPointerException npe = assertThrows(NullPointerException.class,
-                () -> servlet.handleRequest(request, script));
-        assertNotNull(npe);
+        // Issue #368 fixed: handleRequest now completes against the real
+        // DAOs. Note the ordering inside handleRequest: "module" and
+        // "scriptobj" are set as request attributes first, and "properties"
+        // is set from the return value of getCurrentPropertySettings — with
+        // no stored configuration the changer's property falls back to its
+        // default ("svc-account").
+        servlet.handleRequest(request, script);
 
         // handleRequest loads the module through the DAO by the script's
         // module id, so the captured attribute is a freshly loaded instance
@@ -229,7 +215,15 @@ public class EditIMScriptBaseTests {
         verify(request).setAttribute(eq("module"), moduleCaptor.capture());
         assertEquals(module.getId(), ((IntegrationModule) moduleCaptor.getValue()).getId());
         verify(request).setAttribute("scriptobj", script);
-        verify(request, never()).setAttribute(eq("properties"), any());
+
+        ArgumentCaptor<Object> propertiesCaptor = ArgumentCaptor.forClass(Object.class);
+        verify(request).setAttribute(eq("properties"), propertiesCaptor.capture());
+        @SuppressWarnings("unchecked")
+        Set<EditIMScriptBase.ScriptProperties> properties =
+                (Set<EditIMScriptBase.ScriptProperties>) propertiesCaptor.getValue();
+        assertEquals(1, properties.size());
+        assertEquals("svc-account", properties.iterator().next().getCurrentValue(),
+                "Without stored configuration the property default applies");
     }
 
     // -----------------------------------------------------------------------
