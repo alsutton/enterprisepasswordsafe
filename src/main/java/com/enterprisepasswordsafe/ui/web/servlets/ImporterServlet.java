@@ -102,15 +102,28 @@ public abstract class ImporterServlet extends BaseServlet {
 
         try (StringReader reader = new StringReader(data)) {
             try (CSVParser parser = new CSVParser(reader, CSVFormat.RFC4180.withEscape('\\'))) {
-                for (CSVRecord record : parser) {
-                    try {
-                        importEntry(request, importingUser, parentNode, record);
-                        importStatus.increaseImportCount();
-                    } catch (Exception ex) {
-                        String errorText = getErrorMessage(importStatus, ex);
-                        super.log(errorText, ex);
-                        importStatus.addError(errorText);
+                try {
+                    for (CSVRecord record : parser) {
+                        try {
+                            importEntry(request, importingUser, parentNode, record);
+                            importStatus.increaseImportCount();
+                        } catch (Exception ex) {
+                            String errorText = getErrorMessage(importStatus, ex);
+                            super.log(errorText, ex);
+                            importStatus.addError(errorText);
+                        }
                     }
+                } catch (RuntimeException ex) {
+                    // Malformed CSV (for instance an unterminated
+                    // quote) makes commons-csv throw unchecked
+                    // exceptions mid-iteration. Record the failure
+                    // against the import so the results page still
+                    // reports everything imported before it, instead
+                    // of the exception escaping the error handling and
+                    // losing the whole import report (issue #379).
+                    String errorText = getErrorMessage(importStatus, ex);
+                    super.log(errorText, ex);
+                    importStatus.addError(errorText);
                 }
             }
         }

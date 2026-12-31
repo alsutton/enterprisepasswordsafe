@@ -445,33 +445,77 @@ public class ImporterServletTests {
     }
 
     /**
-     * Issue test 3c — CHARACTERISATION OF A PRODUCTION BUG: malformed
-     * CSV is not handled. commons-csv throws an unchecked
+     * Regression coverage for issue #379: malformed CSV used to escape the
+     * error handling — commons-csv throws an unchecked
      * {@link IllegalStateException} while the parser is being iterated,
-     * which escapes both the per-entry error handling in
+     * which bypassed both the per-entry error handling in
      * {@code ImporterServlet.importFile} and the
      * {@code FileUploadException | IOException} catch around the upload
-     * loop, so neither an error is recorded nor the results page
-     * reached. (In production {@code BaseServlet.service}'s catch-all
-     * turns this into a redirect carrying only a session error message —
-     * the import statistics are lost and any records parsed before the
-     * malformed one are silently reported as nothing imported.)
+     * loop, so neither an error was recorded nor the results page reached
+     * (in production {@code BaseServlet.service}'s catch-all turned this
+     * into a redirect carrying only a session error message, losing the
+     * import statistics). The parser loop is now wrapped: the failure is
+     * recorded as an import error and the results page is reached.
      */
     @Test
-    public void malformedCsvEscapesTheErrorHandlingWithoutRecordingAnErrorOrForwarding()
+    public void malformedCsvIsRecordedAsAnErrorAndTheResultsPageIsReached()
             throws Exception {
         User importingUser = mock(User.class);
         RecordingImporter importer = new RecordingImporter();
         // An unterminated quoted field: the CSV parser cannot recover.
         stubMultipartRequest(multipartBody("500,alice,\"unterminated\n700,bob,other"), importingUser);
+        RequestDispatcher dispatcher = stubResultsForward();
+        ServletContext servletContext = initImporterWithContainerLogging(importer);
 
-        assertThrows(IllegalStateException.class, () -> importer.doPost(request, response));
+        importer.doPost(request, response);
 
-        // No results were published and no forward (or redirect) happened.
-        verify(request, never()).setAttribute(eq(BaseServlet.COUNT), any());
-        verify(request, never()).setAttribute(eq(BaseServlet.ERROR_TEXT_LIST), any());
-        verify(request, never()).setAttribute(eq("errorCount"), any());
-        verify(request, never()).getRequestDispatcher(anyString());
+        // The parser failure was recorded against the import...
+        List<String> errors = capturedErrorList(request);
+        assertEquals(1, errors.size());
+        assertTrue(errors.get(0).startsWith("Error on entry #0: "),
+                "The recorded error should name the entry, got: " + errors.get(0));
+        assertTrue(errors.get(0).contains("EOF reached before encapsulated token finished"),
+                "The parser failure should be named in the recorded error, got: "
+                        + errors.get(0));
+        verify(request).setAttribute(BaseServlet.COUNT, 0);
+        verify(request).setAttribute("errorCount", "1");
+        // ...and it was logged through the container logger.
+        verify(servletContext).log(contains("Error on entry #0: "), any(Throwable.class));
+        verify(dispatcher).forward(request, response);
+        verify(response, never()).sendRedirect(anyString());
+    }
+
+    /**
+     * Regression coverage for issue #379: records parsed before the
+     * malformed one must still be counted in the import report — they used
+     * to be silently lost when the unchecked exception escaped the
+     * iteration.
+     */
+    @Test
+    public void malformedCsvStillCountsRecordsParsedBeforeIt()
+            throws Exception {
+        User importingUser = mock(User.class);
+        RecordingImporter importer = new RecordingImporter();
+        // The first record is well-formed; the second opens a quoted
+        // field that is never closed.
+        stubMultipartRequest(multipartBody("500,alice,secret\n700,bob,\"unterminated\n"),
+                importingUser);
+        RequestDispatcher dispatcher = stubResultsForward();
+        initImporterWithContainerLogging(importer);
+
+        importer.doPost(request, response);
+
+        // The record before the malformed one was imported and counted...
+        assertEquals(1, importer.entries.size());
+        verify(request).setAttribute(BaseServlet.COUNT, 1);
+
+        // ...and the parse failure was recorded against the import.
+        List<String> errors = capturedErrorList(request);
+        assertEquals(1, errors.size());
+        assertTrue(errors.get(0).startsWith("Error on entry #1: "),
+                "The recorded error should name the entry, got: " + errors.get(0));
+        verify(request).setAttribute("errorCount", "1");
+        verify(dispatcher).forward(request, response);
         verify(response, never()).sendRedirect(anyString());
     }
 
