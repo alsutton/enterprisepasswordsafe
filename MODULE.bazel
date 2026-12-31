@@ -20,6 +20,10 @@ bazel_dep(name = "rules_jvm_external", version = "7.3")
 # Packaging rules used to assemble the web application archive.
 bazel_dep(name = "rules_pkg", version = "1.0.1")
 
+# Shell rules (sh_binary), used by the //:docker_image target. Bazel 9 no
+# longer provides sh_binary natively, so it comes from rules_shell.
+bazel_dep(name = "rules_shell", version = "0.10.0")
+
 maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
 
 maven.install(

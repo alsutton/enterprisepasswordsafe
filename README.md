@@ -115,15 +115,35 @@ Please ensure that you install any appropriate libraries to support the JDBC Dri
 
 ## Running the EPS
 
-The code can be deployed using Docker by running the following commands;
+The EPS can be deployed with Docker using the top-level Bazel target. The
+image is built from a hermetically staged context — the repository
+`Dockerfile` and the deployable WAR produced by
+`//src/main/webapp:eps_full_war` — so its contents are fully determined by
+the build:
 
 ```bash
-$ bin/build_and_start_docker_image.sh
+$ bazel run //:docker_image            # builds eps:latest
+$ docker run -it --rm -p 8888:8080 eps:latest
 ```
 
-which builds the deployable WAR with Bazel, stages it at `build/libs/enterprisepasswordsafe.war`, builds the Docker image (a Tomcat 9 container on JDK 21) and runs the EPS on the URL `http://localhost:8888/`.
+An optional first argument overrides the image tag
+(`bazel run //:docker_image -- eps:mytag`).
 
-(Equivalently: `bazel build //src/main/webapp:eps_full_war`, copy the resulting `enterprisepasswordsafe.war` to `build/libs/`, then `docker build -t eps:latest .` and `docker run -it --rm -p 8888:8080 eps:latest`.)
+The image (Tomcat 9 on JDK 21) bundles everything needed to stand up a test
+system: the complete web application plus the embedded Apache Derby and
+MariaDB/MySQL JDBC drivers. By default it runs against an embedded Derby
+database under `/eps-db`, seeded on first start with the default groups and
+the `admin`/`admin` user.
+
+The database is configured at runtime through the environment variables
+documented in [Configuration](#configuration); override them to point the
+container at an external database instead — the JDBC driver for the external
+database must be present in the WAR's `WEB-INF/lib`. Mount a volume at
+`/eps-db` (e.g. `-v eps-db:/eps-db`) to keep the embedded database between
+container restarts.
+
+`bin/build_and_start_docker_image.sh` builds the image with the Bazel target
+and starts it on `http://localhost:8888/`.
 
 ### Contributions
 

@@ -1,5 +1,6 @@
 # BUILD file for the Enterprise Password Safe Java codebase
 load("@rules_java//java:defs.bzl", "java_binary", "java_library")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//:tests.bzl", "TEST_DEPS", "TEST_SUPPORT_SRCS", "eps_jupiter_tests")
 
 # Main library
@@ -117,4 +118,27 @@ java_binary(
         # the JSP tag-library descriptors under WEB-INF/lib.
         "//src/main/webapp:eps_full_war",
     ],
+)
+
+# ---------------------------------------------------------------------------
+# Docker image
+# ---------------------------------------------------------------------------
+#
+# `bazel run //:docker_image` builds the EPS Docker image: Tomcat 9 on JDK
+# 21 serving the deployable WAR, configured at runtime through the EPS_*
+# environment variables (see the Dockerfile and the README). The build
+# context is staged hermetically from Bazel outputs only (the repository
+# Dockerfile and //src/main/webapp:eps_full_war), so the image contents are
+# fully determined by the build. An optional first argument after `--`
+# overrides the image tag (default: eps:latest).
+sh_binary(
+    name = "docker_image",
+    srcs = ["//tools:docker_image.sh"],
+    data = [
+        "Dockerfile",
+        # The complete deployable WAR, including classes, dependency jars
+        # and the JSP tag-library descriptors under WEB-INF/lib.
+        "//src/main/webapp:eps_full_war",
+    ],
+    visibility = ["//visibility:public"],
 )
