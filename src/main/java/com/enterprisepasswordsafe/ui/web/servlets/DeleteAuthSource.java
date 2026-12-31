@@ -43,6 +43,12 @@ public final class DeleteAuthSource extends BaseServlet {
             throws IOException, ServletException {
 
         String id = request.getParameter("id");
+        // getById(null) deliberately returns the synthetic default source.
+        // Reject missing and blank IDs here so they cannot become a delete request.
+        if (id == null || id.isBlank()) {
+            throw new ServletException("The specified authentication source was not found.");
+        }
+
         try {
 	        AuthenticationSource source = AuthenticationSourceDAO.getInstance().getById(id);
 	        if( source == null ) {
@@ -50,7 +56,10 @@ public final class DeleteAuthSource extends BaseServlet {
 	        }
 
 	        String defaultSource = ConfigurationDAO.getValue(ConfigurationOption.DEFAULT_AUTHENTICATION_SOURCE_ID);
-	        if( defaultSource != null && defaultSource.equals(id)) {
+            // The synthetic default has no database rows to delete, regardless
+            // of which source is currently configured as the default.
+	        if( AuthenticationSource.DEFAULT_SOURCE_ID.equals(source.getSourceId())
+                    || (defaultSource != null && defaultSource.equals(source.getSourceId()))) {
 	        	throw new ServletException("The source can not be deleted because it is currently the default source.");
 	        }
 
