@@ -75,9 +75,10 @@ import static org.mockito.Mockito.when;
  * than a human-readable default name; the user is expected to rename it
  * on the form before storing. The padding is slightly inconsistent at the
  * nine-to-ten field boundary (index 9 produces {@code custom_fn010}).</li>
- * <li>The success message reads "The custom fields have been updated"
- * even when a field was just added, and the SQLException wrapper message
- * contains the production typo "can not" (pinned verbatim).</li>
+ * <li>The success message distinguishes an add from an edit: adding uses
+ * "The custom fields have been added", while storing changes uses
+ * "The custom fields have been updated". SQL failures use the corrected
+ * "cannot" wording.</li>
  * <li>Only the first unused slot is cleared. If the previous configuration
  * was longer than the posted form, stale entries beyond that slot are
  * left in the configuration table — they are orphaned but harmless,
@@ -208,7 +209,7 @@ public class StoreCustomFieldsTests {
         assertNull(storedValue("custom_fv1"));
 
         verify(session).setAttribute(BaseServlet.MESSAGE_ATTRIBUTE,
-                "The custom fields have been updated");
+                "The custom fields have been added");
         verify(response).sendRedirect("/eps/admin/CustomFields");
     }
 
@@ -243,6 +244,8 @@ public class StoreCustomFieldsTests {
                 "The slot after the appended row must be cleared");
         assertNull(storedValue("custom_fv3"));
 
+        verify(session).setAttribute(BaseServlet.MESSAGE_ATTRIBUTE,
+                "The custom fields have been added");
         verify(response).sendRedirect("/eps/admin/CustomFields");
     }
 
@@ -268,6 +271,33 @@ public class StoreCustomFieldsTests {
         assertEquals("Owner", storedValue("custom_fn0"));
         assertEquals("alice", storedValue("custom_fv0"));
         assertNull(storedValue("custom_fn1"));
+
+        verify(session).setAttribute(BaseServlet.MESSAGE_ATTRIBUTE,
+                "The custom fields have been updated");
+        verify(response).sendRedirect("/eps/system/Explorer");
+    }
+
+    /**
+     * A normal edit must retain every surviving row and use the updated
+     * success message rather than the add-specific message.
+     */
+    @Test
+    public void editActionStoresMultipleChangedRowsAndUsesUpdatedMessage() throws Exception {
+        givenRow(0, "Owner", "bob", null);
+        givenRow(1, "Department", "research", null);
+        when(request.getParameter("fn_2")).thenReturn(null);
+        when(request.getParameter("action")).thenReturn("store");
+        when(request.getContextPath()).thenReturn("/eps");
+        when(request.getSession(true)).thenReturn(session);
+
+        new StoreCustomFields().doPost(request, response);
+
+        assertEquals("Owner", storedValue("custom_fn0"));
+        assertEquals("bob", storedValue("custom_fv0"));
+        assertEquals("Department", storedValue("custom_fn1"));
+        assertEquals("research", storedValue("custom_fv1"));
+        assertNull(storedValue("custom_fn2"));
+        assertNull(storedValue("custom_fv2"));
 
         verify(session).setAttribute(BaseServlet.MESSAGE_ATTRIBUTE,
                 "The custom fields have been updated");
@@ -317,8 +347,8 @@ public class StoreCustomFieldsTests {
 
     /**
      * A SQLException from ConfigurationDAO must be wrapped in a
-     * ServletException (message pinned verbatim, including the production
-     * typo "can not") with no success message and no redirect.
+     * ServletException with the corrected "cannot" message, no success
+     * message and no redirect.
      */
     @Test
     public void sqlExceptionIsWrappedInServletExceptionWithoutMessageOrRedirect() throws Exception {
@@ -335,9 +365,9 @@ public class StoreCustomFieldsTests {
             ServletException ex = assertThrows(ServletException.class,
                     () -> new StoreCustomFields().doPost(request, response));
 
-            assertEquals("The custom fields can not be altered at this time.",
+            assertEquals("The custom fields cannot be altered at this time.",
                     ex.getMessage(),
-                    "The production typo 'can not' must be pinned verbatim");
+                    "The exception message must use the corrected spelling");
             assertSame(sqlException, ex.getCause());
         }
 
