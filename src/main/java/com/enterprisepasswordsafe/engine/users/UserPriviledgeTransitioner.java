@@ -59,8 +59,11 @@ public class UserPriviledgeTransitioner {
 
     public void makeSubadmin(final User adminUser, final Group adminGroup, final User theUser)
             throws SQLException, IOException, GeneralSecurityException {
-        // Check the user is not already a password admin
-        if (userClassifier.isSubadministrator(theUser)) {
+        // A subadmin only needs no further changes. If the user also has full
+        // admin rights, continue so the admin membership is removed rather
+        // than silently treating the demotion as a no-op.
+        if (userClassifier.isSubadministrator(theUser)
+                && !userClassifier.isAdministrator(theUser)) {
             return;
         }
 
