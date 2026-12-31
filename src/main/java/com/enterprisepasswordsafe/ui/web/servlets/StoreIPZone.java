@@ -55,7 +55,15 @@ public final class StoreIPZone extends HttpServlet {
 	        }
 
 	        String ipVersionString = request.getParameter("ip.version");
-	        int ipVersion = Integer.parseInt(ipVersionString);
+	        if( ipVersionString == null || ipVersionString.length() == 0 ) {
+	            throw new ServletException( "An IP version must be specified." );
+	        }
+	        int ipVersion;
+	        try {
+	        	ipVersion = Integer.parseInt(ipVersionString);
+	        } catch(NumberFormatException nfe) {
+	        	throw new ServletException( "The IP version must be a number." );
+	        }
 
 	        String startIp, endIp;
 	        if( ipVersion == 4 ) {
@@ -72,6 +80,9 @@ public final class StoreIPZone extends HttpServlet {
 	        String id = request.getParameter("zoneid");
 	        if( id != null && id.length() > 0 ) {
 	        	IPZone thisZone = ipzDAO.getById(id);
+	        	if( thisZone == null ) {
+	        		throw new ServletException("The IP zone no longer exists.");
+	        	}
 	            thisZone.setName(zoneName);
 	            thisZone.setIpVersion(ipVersion);
 	            thisZone.setStartIp(startIp);
@@ -81,10 +92,13 @@ public final class StoreIPZone extends HttpServlet {
 	        	ipzDAO.create(zoneName, ipVersion, startIp, endIp);
 	        }
 
-	        ServletUtils.getInstance().generateMessage(request, "The zone has been updated.");
+	        ServletUtils.getInstance().generateMessage(request,
+	        		id != null && id.length() > 0
+	        				? "The zone has been updated."
+	        				: "The zone has been created.");
 	        response.sendRedirect(request.getContextPath()+"/admin/EditIPZones");
         } catch(ParseException pe) {
-            throw new ServletException("The zone count not be created", pe);
+            throw new ServletException("The IP zone could not be saved.", pe);
     	} catch(SQLException sqle) {
     		throw new ServletException("The IP zone could not be created.", sqle);
     	}
@@ -102,6 +116,9 @@ public final class StoreIPZone extends HttpServlet {
     private String getIPv4String(HttpServletRequest request, String field)
         throws ParseException {
         String representation = request.getParameter(field);
+        if(representation == null || representation.length() == 0) {
+            throw new ParseException("An IPv4 address must be specified.", 0);
+        }
         StringTokenizer stringTokenizer = new StringTokenizer(representation, ".");
         if(stringTokenizer.countTokens() != 4) {
             throw new ParseException("Incorrect number of values for an IPv4 address", 0);
@@ -109,7 +126,15 @@ public final class StoreIPZone extends HttpServlet {
 
         StringBuilder result = new StringBuilder(12);
         while(stringTokenizer.hasMoreTokens()) {
-            int value = Integer.parseInt(stringTokenizer.nextToken());
+            int value;
+            try {
+                value = Integer.parseInt(stringTokenizer.nextToken());
+            } catch(NumberFormatException nfe) {
+                throw new ParseException("IPv4 address octets must be numbers.", 0);
+            }
+            if(value < 0 || value > 255) {
+                throw new ParseException("IPv4 address octets must be between 0 and 255.", 0);
+            }
             IPZone.addToBuffer(result, value);
         }
     	return result.toString();
@@ -124,8 +149,12 @@ public final class StoreIPZone extends HttpServlet {
      * @return The string representation.
      */
 
-    private String getIPv6String(HttpServletRequest request, String field) {
+    private String getIPv6String(HttpServletRequest request, String field)
+            throws ParseException {
         String value = request.getParameter(field);
+        if(value == null || value.length() == 0) {
+            throw new ParseException("An IPv6 address must be specified.", 0);
+        }
 
         if(!value.contains("::")) {
             return mergeSections(value);
@@ -173,7 +202,7 @@ public final class StoreIPZone extends HttpServlet {
      * @return The merged value
      */
 
-    private String mergeSections(final String value) {
+    private String mergeSections(final String value) throws ParseException {
         StringBuilder result = new StringBuilder();
         StringTokenizer stringTokenizer = new StringTokenizer(value, ":");
         while(stringTokenizer.hasMoreTokens()) {
@@ -189,8 +218,17 @@ public final class StoreIPZone extends HttpServlet {
      * @param value The value to convert.
      */
 
-    private void addExpandedIPv6Value(final StringBuilder builder, final String value) {
-        int section = Integer.parseInt(value, 16);
+    private void addExpandedIPv6Value(final StringBuilder builder, final String value)
+            throws ParseException {
+        int section;
+        try {
+            section = Integer.parseInt(value, 16);
+        } catch(NumberFormatException nfe) {
+            throw new ParseException("IPv6 address sections must be hexadecimal numbers.", 0);
+        }
+        if(section < 0 || section > 0xffff) {
+            throw new ParseException("IPv6 address sections must be at most four hexadecimal digits.", 0);
+        }
         IPZone.addToBuffer(builder, (section&0xff00)>>8);
         IPZone.addToBuffer(builder, (section&0x00ff)   );
     }

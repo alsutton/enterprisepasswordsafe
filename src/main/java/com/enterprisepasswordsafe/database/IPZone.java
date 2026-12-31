@@ -227,20 +227,26 @@ public class IPZone {
      */
 
     private String convertToIPv6Address(String original) {
-        if(original.length() < 48) {
+        if(original == null || original.length() < 48) {
             return "Bad Address";
 
         }
 
     	StringBuilder result = new StringBuilder(48);
-        for(int i = 0; i < 48 ; i+=6) {
-            String	sectionOne = original.substring(i, i+3),
-                    sectionTwo = original.substring(i+3, i+6);
+        try {
+            for(int i = 0; i < 48 ; i+=6) {
+                String	sectionOne = original.substring(i, i+3),
+                        sectionTwo = original.substring(i+3, i+6);
 
-            int sectionValue = (Integer.parseInt(sectionOne) << 8) +
-                                Integer.parseInt(sectionTwo);
-            result.append(Integer.toHexString(sectionValue));
-            result.append(':');
+                int sectionValue = (Integer.parseInt(sectionOne) << 8) +
+                                    Integer.parseInt(sectionTwo);
+                result.append(Integer.toHexString(sectionValue));
+                result.append(':');
+            }
+        } catch(NumberFormatException nfe) {
+            // Corrupt database value: render it as bad rather than
+            // letting the exception escape into JSP rendering.
+            return "Bad Address";
         }
         result.deleteCharAt(result.length()-1);
         return result.toString();
@@ -315,7 +321,17 @@ public class IPZone {
     			("Your JVM does not represent IPv4 Addresses correctly ("+original+")");
     	}
     	while(strTok.hasMoreTokens()) {
-    		int elementValue = Integer.parseInt(strTok.nextToken());
+    		int elementValue;
+    		try {
+    			elementValue = Integer.parseInt(strTok.nextToken());
+    		} catch(NumberFormatException nfe) {
+    			throw new GeneralSecurityException("Invalid IPv4 address ("+original+")");
+    		}
+    		if(elementValue < 0 || elementValue > 255) {
+    			// The database representation is three decimal digits per
+    			// octet; out-of-range values would overflow the layout.
+    			throw new GeneralSecurityException("IPv4 address octets must be between 0 and 255 ("+original+")");
+    		}
     		addToBuffer(dbString, elementValue);
     	}
 
