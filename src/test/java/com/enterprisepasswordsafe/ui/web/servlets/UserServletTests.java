@@ -111,9 +111,8 @@ import static org.mockito.Mockito.when;
  * as a NullPointerException wrapped in a ServletException.</li>
  * <li>Promoting a user that is already an admin is a no-op: no duplicate
  * memberships and no new event log entry (the transitioner early-returns).
- * Symmetrically, "demoting" a full admin with user_type=P is also a no-op,
- * because makeAdmin() grants the subadmin group too and makeSubadmin()
- * early-returns for existing subadmins.</li>
+ * Demoting a full admin with user_type=P removes the admin membership while
+ * retaining the required subadmin membership.</li>
  * <li>Failed logins are only reset when the user was previously disabled;
  * re-enabling an already-enabled user leaves the counter alone.</li>
  * <li>doPost() wraps everything in a ServletException; a user row without an
@@ -584,16 +583,58 @@ public class UserServletTests {
     }
 
     /**
-     * Characterisation (production quirk): demoting a FULL admin with
-     * user_type=P does nothing. UserPriviledgeTransitioner.makeAdmin()
-     * grants the subadmin group membership as well as the admin one, and
-     * makeSubadmin() early-returns for anyone already a subadmin - so the
-     * admin membership survives the "demotion" untouched.
+     * A full admin also belongs to the subadmin group. Requesting subadmin
+     * must remove only the full admin membership and retain subadmin access.
      */
     @Test
-    public void postDemotionOfFullAdminIsANoOp() throws Exception {
-        User target = createUser("stayadmin-" + runId(), "Password1!");
+    public void postDemotesFullAdminToSubadmin() throws Exception {
+        User target = createUser("demoteadmin-" + runId(), "Password1!");
         makeTargetAdmin(target);
+        Group ordinaryGroup = createGroup(adminUser(), "Demotion group");
+        MembershipDAO.getInstance().create(adminUser(), target, ordinaryGroup.getId());
+
+        stubSessionAndCsrf(adminUser());
+        params.put("userId", target.getId());
+        params.put("user_type", UserServlet.USER_TYPE_SUBADMIN);
+        params.put("user_enabled", "Y");
+        params.put("group_" + ordinaryGroup.getId(), "true");
+        stubSuccessfulUpdatePath();
+
+        servlet().doPost(request, response);
+
+        assertTrue(!MembershipDAO.getInstance().isMemberOf(target.getId(), Group.ADMIN_GROUP_ID),
+                "the full admin membership must be removed");
+        assertTrue(MembershipDAO.getInstance().isMemberOf(target.getId(), Group.SUBADMIN_GROUP_ID),
+                "the required subadmin membership must be retained");
+        assertTrue(MembershipDAO.getInstance().isMemberOf(target.getId(), ordinaryGroup.getId()),
+                "an unrelated group membership must be preserved");
+        verify(response).sendRedirect(CONTEXT_PATH + "/admin/User?userId=" + target.getId());
+    }
+
+    @Test
+    public void postDemotesSubadminToNormal() throws Exception {
+        User target = createUser("demosubadmin-" + runId(), "Password1!");
+        makeTargetSubadmin(target);
+
+        stubSessionAndCsrf(adminUser());
+        params.put("userId", target.getId());
+        params.put("user_type", UserServlet.USER_TYPE_NORMAL);
+        params.put("user_enabled", "Y");
+        stubSuccessfulUpdatePath();
+
+        servlet().doPost(request, response);
+
+        assertTrue(!MembershipDAO.getInstance().isMemberOf(target.getId(), Group.ADMIN_GROUP_ID));
+        assertTrue(!MembershipDAO.getInstance().isMemberOf(target.getId(), Group.SUBADMIN_GROUP_ID),
+                "demoting a subadmin to normal must remove subadmin access");
+        verify(response).sendRedirect(CONTEXT_PATH + "/admin/User?userId=" + target.getId());
+    }
+
+    @Test
+    public void postRepeatedSubadminPromotionIsANoOp() throws Exception {
+        User target = createUser("alsubadmin-" + runId(), "Password1!");
+        makeTargetSubadmin(target);
+        int eventsBefore = countEvents("%was given password administrator rights%");
 
         stubSessionAndCsrf(adminUser());
         params.put("userId", target.getId());
@@ -603,9 +644,10 @@ public class UserServletTests {
 
         servlet().doPost(request, response);
 
-        assertTrue(MembershipDAO.getInstance().isMemberOf(target.getId(), Group.ADMIN_GROUP_ID),
-                "the admin membership must survive the attempted demotion");
+        assertTrue(!MembershipDAO.getInstance().isMemberOf(target.getId(), Group.ADMIN_GROUP_ID));
         assertTrue(MembershipDAO.getInstance().isMemberOf(target.getId(), Group.SUBADMIN_GROUP_ID));
+        assertEquals(eventsBefore, countEvents("%was given password administrator rights%"),
+                "a repeated subadmin promotion must not log another event");
         verify(response).sendRedirect(CONTEXT_PATH + "/admin/User?userId=" + target.getId());
     }
 
@@ -1031,6 +1073,12 @@ public class UserServletTests {
         User admin = adminUser();
         Group adminGroup = GroupDAO.getInstance().getAdminGroup(admin);
         new UserPriviledgeTransitioner().makeAdmin(admin, adminGroup, target);
+    }
+
+    private void makeTargetSubadmin(final User target) throws Exception {
+        User admin = adminUser();
+        Group adminGroup = GroupDAO.getInstance().getAdminGroup(admin);
+        new UserPriviledgeTransitioner().makeSubadmin(admin, adminGroup, target);
     }
 
     private void stubSessionAndCsrf(final User remoteUser) {
