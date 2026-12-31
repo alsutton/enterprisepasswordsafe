@@ -51,7 +51,7 @@ public class DefaultCustomFieldMaipulationTests extends EPSTestBase {
     	response = TestUtils.submit(form,"action","addButton");
 
     	TestUtils.checkForNoErrors(response);
-    	TestUtils.checkStatusMessage(response, "The custom fields have been updated");
+	TestUtils.checkStatusMessage(response, "The custom fields have been added");
     	TestUtils.checkPageTitle(response, "Default custom fields");
 
     	form = response.getFormByName("customfields");

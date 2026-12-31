@@ -39,6 +39,7 @@ public final class StoreCustomFields extends HttpServlet {
             throws ServletException, IOException {
     	try {
 	    	String action = request.getParameter("action");
+		final boolean addAction = "add".equals(action);
 
 	    	int i = 0;
 	    	int counter = 0;
@@ -58,7 +59,7 @@ public final class StoreCustomFields extends HttpServlet {
 	    		i++;
 	    	}
 
-	    	if( action != null && action.equals("add") ) {
+		if( addAction ) {
 	    		StringBuilder fieldNameBuffer = new StringBuilder("custom_fn");
 	    		if( i < 10 ) {
 	    			fieldNameBuffer.append('0');
@@ -72,14 +73,15 @@ public final class StoreCustomFields extends HttpServlet {
 	    	cDAO.set("custom_fn"+i, null);
 	    	cDAO.set("custom_fv"+i, null);
 
-			ServletUtils.getInstance().generateMessage(request, "The custom fields have been updated");
-			if( action != null && action.equals("add") ) {
+			ServletUtils.getInstance().generateMessage(request,
+					addAction ? "The custom fields have been added" : "The custom fields have been updated");
+			if( addAction ) {
 				response.sendRedirect(request.getContextPath()+"/admin/CustomFields");
 			} else {
 				response.sendRedirect(request.getContextPath()+ServletPaths.getExplorerPath());
 			}
 	    } catch(SQLException sqle) {
-	    	throw new ServletException("The custom fields can not be altered at this time.", sqle);
+		throw new ServletException("The custom fields cannot be altered at this time.", sqle);
 	    }
     }
 
