@@ -452,16 +452,17 @@ public class WelcomeTests {
             environment.stubPasswordRestriction(null);
             environment.stubAdministratorMembership(false);
             environment.stubHasExpiringPasswords(true);
+            when(request.getContextPath()).thenReturn("/eps");
             stubRedirectEncoding();
 
             environment.servlet.doGet(request, response);
 
-            // NOTE: unlike the forced-change and Explorer redirects, this
-            // redirect does not prepend the servlet context path (Welcome
-            // passes EXPIRING_PASSWORDS_PAGE to encodeRedirectURL directly).
-            // The behaviour is characterised as-is here; the inconsistency is
-            // flagged in the PR description rather than fixed by this test.
-            verify(response).sendRedirect("encoded:" + EXPIRING_PASSWORDS_PAGE);
+            // Regression coverage for issue #384: this redirect prepends the
+            // servlet context path, like the forced-change and Explorer
+            // redirects. The old code passed EXPIRING_PASSWORDS_PAGE to
+            // encodeRedirectURL directly, so under a non-root deployment the
+            // redirect pointed at the server root instead of the application.
+            verify(response).sendRedirect("encoded:/eps" + EXPIRING_PASSWORDS_PAGE);
         });
     }
 
