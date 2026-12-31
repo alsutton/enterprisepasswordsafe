@@ -18,6 +18,7 @@ package com.enterprisepasswordsafe.database.schema;
 
 import com.enterprisepasswordsafe.database.*;
 import com.enterprisepasswordsafe.engine.Repositories;
+import com.enterprisepasswordsafe.engine.users.UserClassifier;
 
 import java.io.UnsupportedEncodingException;
 import java.security.GeneralSecurityException;
@@ -142,7 +143,7 @@ public class SchemaVersion {
 
         gDAO.write(new Group(Group.NON_VIEWING_GROUP_ID, "Non-viewing Users", true));
 
-        User adminUser = new User("admin", "admin", "EPS Administrator", "unknown");
+        User adminUser = new User(UserClassifier.ADMIN_USER_ID, "admin", "admin", "EPS Administrator", "unknown");
 		UserDAO.getInstance().write(adminUser, epsAdminGroup, "admin");
 
 		MembershipDAO mDAO = MembershipDAO.getInstance();

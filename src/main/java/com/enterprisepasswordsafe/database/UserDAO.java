@@ -69,6 +69,15 @@ public final class UserDAO extends StoredObjectManipulator<User>
             + "   AND (appusers.disabled is null OR appusers.disabled = 'N')";
 
     /**
+     * The SQL statement to get a user by name, including disabled users.
+     * This is intended for login auditing, where the caller must distinguish
+     * a disabled account from an unknown account.
+     */
+
+    private static final String GET_BY_NAME_INCLUDING_DISABLED_SQL =
+            "SELECT " + USER_FIELDS + " FROM application_users appusers WHERE appusers.user_name = ?";
+
+    /**
      * The SQL statement to get all users.
      */
 
@@ -171,6 +180,24 @@ public final class UserDAO extends StoredObjectManipulator<User>
 	User newInstance(ResultSet rs)
             throws SQLException {
 	    return new User(rs, 1);
+    }
+
+    /**
+     * Gets a user by name without filtering disabled accounts.
+     *
+     * <p>This lookup is deliberately separate from {@link #getByName(String)}:
+     * the latter is used by general user lookups and must continue to return
+     * enabled users only. The login servlet uses this method solely so it can
+     * write the intended disabled-user audit event while returning the same
+     * generic login error as for an unknown user.</p>
+     *
+     * @param name The user name to find.
+     * @return The user, including a disabled user, or null if no row exists.
+     * @throws SQLException If the database query fails.
+     */
+    public User getByNameIncludingDisabled(final String name)
+            throws SQLException {
+        return fetchObjectIfExists(GET_BY_NAME_INCLUDING_DISABLED_SQL, name);
     }
 
     /**

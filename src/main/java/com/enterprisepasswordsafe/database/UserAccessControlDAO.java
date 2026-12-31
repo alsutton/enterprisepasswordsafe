@@ -20,6 +20,7 @@ import com.enterprisepasswordsafe.database.schema.AccessControlDAOInterface;
 import com.enterprisepasswordsafe.engine.AccessControlDecryptor;
 import com.enterprisepasswordsafe.engine.accesscontrol.PasswordPermission;
 import com.enterprisepasswordsafe.engine.accesscontrol.UserAccessControl;
+import com.enterprisepasswordsafe.engine.users.UserClassifier;
 import com.enterprisepasswordsafe.engine.utils.KeyUtils;
 
 import javax.crypto.BadPaddingException;
@@ -245,6 +246,13 @@ public final class UserAccessControlDAO
         List<SummaryActor> actors = new ArrayList<>();
         for(User thisUser : UserDAO.getInstance().getAll()) {
             actors.add(new SummaryActor(thisUser.getId(), thisUser.getUserName()));
+        }
+        // The general user list excludes the reserved master admin. Access
+        // summaries must still include that actor, now that the seed uses
+        // the reserved ID.
+        User masterAdmin = UserDAO.getInstance().getById(UserClassifier.ADMIN_USER_ID);
+        if (masterAdmin != null) {
+            actors.add(new SummaryActor(masterAdmin.getId(), masterAdmin.getUserName()));
         }
 
         return getSummaries(item, actors,
