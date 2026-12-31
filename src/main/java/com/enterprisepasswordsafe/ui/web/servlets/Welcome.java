@@ -116,7 +116,10 @@ public final class Welcome extends BaseServlet {
 
 	    	// If not check for expiring passwords.
 	        if (PasswordDAO.getInstance().hasExpiringPasswords(thisUser)) {
-	        	response.sendRedirect(response.encodeRedirectURL(EXPIRING_PASSWORDS_PAGE));
+	        	// Prepend the servlet context path like the forced-change and
+	        	// Explorer redirects do, so the redirect works under non-root
+	        	// deployments too (issue #384).
+	        	response.sendRedirect(response.encodeRedirectURL(request.getContextPath()+EXPIRING_PASSWORDS_PAGE));
 	            return;
 	        }
 
