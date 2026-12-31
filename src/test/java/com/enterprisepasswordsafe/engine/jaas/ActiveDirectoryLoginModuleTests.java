@@ -122,6 +122,25 @@ public class ActiveDirectoryLoginModuleTests {
         assertFalse(module.loginOK);
     }
 
+    @Test
+    public void login_missingOrNullDomainControllerIsConfigurationError() {
+        ActiveDirectoryLoginModule missingController = newModule(Map.of(),
+                callbackHandler(USERNAME, PASSWORD));
+        LoginException missing = assertThrows(LoginException.class, missingController::login);
+        assertEquals("Missing required LDAP configuration option: ad.domaincontroller",
+                missing.getMessage());
+        assertFalse(missingController.loginOK);
+
+        Map<String, String> nullControllerOptions = new LinkedHashMap<>(standardOptions());
+        nullControllerOptions.put(BaseActiveDirectoryLoginModule.DOMAIN_CONTROLLER_PARAMETERNAME, null);
+        ActiveDirectoryLoginModule nullController = newModule(nullControllerOptions,
+                callbackHandler(USERNAME, PASSWORD));
+        LoginException nullFailure = assertThrows(LoginException.class, nullController::login);
+        assertEquals("Missing required LDAP configuration option: ad.domaincontroller",
+                nullFailure.getMessage());
+        assertFalse(nullController.loginOK);
+    }
+
     // ----------------------------------------------------------------------
     // 2. Search base construction
     // ----------------------------------------------------------------------
@@ -256,15 +275,15 @@ public class ActiveDirectoryLoginModuleTests {
         assertTrue(attempt.module().loginOK);
         assertEquals(3, secondBinds.contexts().size());
         assertEquals(1, secondBinds.searches().size());
-        // The first candidate was tried, refused, and then the second one.
+        // The first candidate was refused during construction, and the
+        // second one was accepted and closed.
         assertEquals(List.of(firstUserDn + ", " + SEARCH_BASE, secondUserDn + ", " + SEARCH_BASE),
                 secondBinds.bindsAttempted());
         verify(secondBinds.context(0)).close();
-        verify(secondBinds.context(1)).close();
         verify(secondBinds.context(2)).close();
 
-        // (c) Every candidate DN is refused: the login fails, but every
-        //     context is still closed.
+        // (c) Every candidate DN is refused: the login fails and the search
+        //     context is closed; refused bind contexts were never created.
         FakeDirectory allRefused = new FakeDirectory()
                 .withMatches(user(firstUserDn), user(secondUserDn))
                 .rejectBindFor(firstUserDn + ", " + SEARCH_BASE)
@@ -273,8 +292,6 @@ public class ActiveDirectoryLoginModuleTests {
         assertRejected(attempt);
         assertEquals(3, allRefused.contexts().size());
         verify(allRefused.context(0)).close();
-        verify(allRefused.context(1)).close();
-        verify(allRefused.context(2)).close();
 
         // (d) A JNDI failure during the search is reported as a failed login
         //     rather than escaping as a NamingException.
@@ -286,9 +303,8 @@ public class ActiveDirectoryLoginModuleTests {
         assertEquals(1, searchFails.contexts().size());
         verify(searchFails.context(0)).close();
 
-        // (e) A failure while tearing down the search context is also
-        //     reported as a failed login rather than escaping as a
-        //     NamingException.
+        // (e) A failure while tearing down the search context without a
+        //     successful bind is still a failed login, with loginOK false.
         FakeDirectory teardownFails = new FakeDirectory()
                 .failSearchContextTeardown(new CommunicationException("cannot close the context"));
         attempt = login(options, teardownFails);
@@ -303,6 +319,30 @@ public class ActiveDirectoryLoginModuleTests {
         attempt = login(options, bindContextFails);
         assertRejected(attempt);
         assertEquals(3, bindContextFails.contexts().size());
+    }
+
+    @Test
+    public void login_closeFailureAfterSuccessfulBindPreservesSuccess() throws Exception {
+        String userDn = "cn=Joe Bloggs," + SEARCH_BASE;
+
+        // Failure to close the bind context must not undo the successful bind.
+        FakeDirectory bindTeardownFails = new FakeDirectory()
+                .withMatches(user(userDn))
+                .failBindContextTeardown(new CommunicationException("cannot close bind context"));
+        LoginAttempt bindAttempt = login(optionsWithUsersOu(USERS_OU), bindTeardownFails);
+        assertNull(bindAttempt.failure());
+        assertTrue(bindAttempt.module().loginOK);
+        verify(bindTeardownFails.context(1)).close();
+
+        // The same rule applies to the anonymous search context's finally
+        // block after a successful bind.
+        FakeDirectory searchTeardownFails = new FakeDirectory()
+                .withMatches(user(userDn))
+                .failSearchContextTeardown(new CommunicationException("cannot close search context"));
+        LoginAttempt searchAttempt = login(optionsWithUsersOu(USERS_OU), searchTeardownFails);
+        assertNull(searchAttempt.failure());
+        assertTrue(searchAttempt.module().loginOK);
+        verify(searchTeardownFails.context(0)).close();
     }
 
     // ----------------------------------------------------------------------
@@ -450,18 +490,22 @@ public class ActiveDirectoryLoginModuleTests {
             Object principal = environment.get(Context.SECURITY_PRINCIPAL);
             if (principal != null) {
                 // attemptBind() sets the principal, so this context is a user
-                // bind rather than the anonymous search context. Closing the
-                // context is the only thing the module does with it, so a
-                // refused bind is modelled by close() blowing up - which is
-                // exactly what a rejected LDAP bind looks like to
-                // canBindToServer().
+                // bind rather than the anonymous search context, so a
+                // refused bind is modelled by construction failing - which is
+                // how JNDI reports rejected LDAP credentials.
                 directory.bindsAttempted.add(principal.toString());
                 boolean refused = directory.bindFailure != null
                         || directory.rejectedPrincipals.contains(principal.toString());
                 if (refused) {
-                    doThrow(directory.bindFailure != null
-                            ? directory.bindFailure
-                            : new AuthenticationException("Invalid credentials")).when(mock).close();
+                    // JNDI reports rejected credentials while constructing the
+                    // context, not from a later close() call.
+                    if (directory.bindFailure != null) {
+                        throw directory.bindFailure;
+                    }
+                    throw new AuthenticationException("Invalid credentials");
+                }
+                if (directory.bindContextCloseFailure != null) {
+                    doThrow(directory.bindContextCloseFailure).when(mock).close();
                 }
                 return;
             }
@@ -502,6 +546,7 @@ public class ActiveDirectoryLoginModuleTests {
         private NamingException searchFailure;
         private NamingException searchContextCloseFailure;
         private NamingException bindFailure;
+        private NamingException bindContextCloseFailure;
 
         FakeDirectory withMatches(SearchResult... newMatches) {
             matches.addAll(Arrays.asList(newMatches));
@@ -525,6 +570,11 @@ public class ActiveDirectoryLoginModuleTests {
 
         FakeDirectory failEveryBind(NamingException failure) {
             bindFailure = failure;
+            return this;
+        }
+
+        FakeDirectory failBindContextTeardown(NamingException failure) {
+            bindContextCloseFailure = failure;
             return this;
         }
 

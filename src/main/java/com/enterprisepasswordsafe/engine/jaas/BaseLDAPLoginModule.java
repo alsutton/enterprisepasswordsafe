@@ -6,6 +6,7 @@ import javax.naming.directory.DirContext;
 import javax.naming.directory.InitialDirContext;
 import javax.security.auth.Subject;
 import javax.security.auth.callback.CallbackHandler;
+import javax.security.auth.login.LoginException;
 import java.util.Hashtable;
 import java.util.Map;
 import java.util.logging.Level;
@@ -85,6 +86,7 @@ abstract class BaseLDAPLoginModule extends BaseLoginModule{
             loginOK = true;
             return true;
         } catch (Exception ex) {
+            loginOK = false;
             Logger.getAnonymousLogger().log(Level.WARNING, "Failed to bind with " + dn, ex);
         }
         return false;
@@ -95,24 +97,50 @@ abstract class BaseLDAPLoginModule extends BaseLoginModule{
         env.put(Context.SECURITY_PRINCIPAL, dn);
         env.put(Context.SECURITY_CREDENTIALS, password);
         DirContext ctx = new InitialDirContext(env);
-        ctx.close();
+        closeContext(ctx);
     }
 
-    Hashtable<String,Object> getNoAuthEnvironment(final Object url) {
+    /**
+     * Closes a JNDI context without allowing cleanup to change the result of
+     * authentication. A successfully constructed LDAP context has already
+     * completed the bind; a failure while closing it must not turn that
+     * successful bind into a failed JAAS login (or mask an earlier failure).
+     */
+    void closeContext(final DirContext context) {
+        try {
+            context.close();
+        } catch (Exception ex) {
+            Logger.getLogger(BaseLDAPLoginModule.class.getName())
+                    .log(Level.WARNING, "Failed to close LDAP context", ex);
+        }
+    }
+
+    Hashtable<String,Object> getNoAuthEnvironment(final Object url) throws LoginException {
         Hashtable<String,Object> env = new Hashtable<>();
         env.put(Context.INITIAL_CONTEXT_FACTORY,"com.sun.jndi.ldap.LdapCtxFactory");
-        env.put(Context.PROVIDER_URL, url);
+        env.put(Context.PROVIDER_URL, requireProviderUrl(url, "url"));
         return env;
     }
 
-    Hashtable<String,Object> getSimpleAuthEnvironment() {
-        Hashtable<String,Object> env = getNoAuthEnvironment(options.get("url"));
-        env.put(Context.SECURITY_AUTHENTICATION, "simple");
-        return env;
+    /**
+     * Validates a required LDAP URL before it is put into a JNDI hashtable.
+     * Hashtable rejects null values with an NPE, which is not useful to an
+     * administrator diagnosing a login-module configuration problem.
+     */
+    String requireProviderUrl(final Object url, final String optionName) throws LoginException {
+        if (url == null || url.toString().isBlank()) {
+            throw new LoginException("Missing required LDAP configuration option: " + optionName);
+        }
+        return url.toString();
+    }
+
+    Hashtable<String,Object> getSimpleAuthEnvironment() throws LoginException {
+        Object url = options == null ? null : options.get("url");
+        return getSimpleAuthEnvironment(url);
     }
 
 
-    Hashtable<String,Object> getSimpleAuthEnvironment(String url) {
+    Hashtable<String,Object> getSimpleAuthEnvironment(final Object url) throws LoginException {
         Hashtable<String,Object> env = getNoAuthEnvironment(url);
         env.put(Context.SECURITY_AUTHENTICATION, "simple");
         return env;

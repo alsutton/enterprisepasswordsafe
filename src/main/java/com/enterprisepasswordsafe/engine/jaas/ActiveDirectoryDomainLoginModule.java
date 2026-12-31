@@ -65,7 +65,7 @@ public final class ActiveDirectoryDomainLoginModule
 				loginOK = true;
 				return true;
 			} finally {
-				context.close();
+				closeContext(context);
 			}
 		} catch (NamingException e) {
 			Logger.getLogger(ActiveDirectoryDomainLoginModule.class.getName()).
