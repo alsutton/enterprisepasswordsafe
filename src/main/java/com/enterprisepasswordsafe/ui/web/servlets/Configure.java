@@ -77,7 +77,7 @@ public final class Configure extends HttpServlet {
 
             request.getRequestDispatcher("/admin/configure.jsp").forward(request, response);
         } catch(SQLException sqle) {
-            throw new ServletException("The settings could not be retreived due to an error.", sqle);
+            throw new ServletException("The settings could not be retrieved due to an error.", sqle);
         }
     }
 

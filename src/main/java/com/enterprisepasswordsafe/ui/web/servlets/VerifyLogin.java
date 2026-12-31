@@ -192,6 +192,6 @@ public final class VerifyLogin extends LoginAuthenticationServlet {
 
     @Override
 	public String getServletInfo() {
-        return "Servlet to delete a group from the system";
+        return "Verifies the user's login credentials";
     }
 }

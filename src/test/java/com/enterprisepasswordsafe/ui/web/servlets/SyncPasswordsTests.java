@@ -110,9 +110,6 @@ import static org.mockito.Mockito.when;
  * re-wrapping it. The servlet therefore uses its friendly bad-credentials
  * message and does not expose the exception class or details. See
  * {@link #wrongExternalPasswordIsReportedAsBadCredentials()}.</li>
- * <li>The generic error message reads "The was a problem attempting to
- * synchronize your passwords." — the production typo "The was" is pinned
- * verbatim, even though {@code doPost()} never surfaces it.</li>
  * </ul>
  */
 @ExtendWith(MockitoExtension.class)
@@ -551,15 +548,15 @@ public class SyncPasswordsTests {
     }
 
     /**
-     * Characterisation: the generic message contains the production typo
-     * "The was a problem..." — {@code doPost()} never surfaces it (it only
-     * uses the three specific messages), but it is part of the servlet's
-     * contract and is pinned here so a fix has to be deliberate.
+     * The generic error message is part of the servlet's contract even
+     * though {@code doPost()} never surfaces it (it only uses the three
+     * specific messages); it is checked here so the wording stays
+     * well-formed.
      */
     @Test
-    public void getGenericErrorMessageIsPinnedVerbatim() {
+    public void getGenericErrorMessageDescribesTheSynchronizationFailure() {
         SyncPasswords servlet = new SyncPasswords();
-        assertEquals("The was a problem attempting to synchronize your passwords.",
+        assertEquals("There was a problem attempting to synchronize your passwords.",
                 servlet.getGenericErrorMessage());
         assertEquals(ERROR_PAGE, servlet.getErrorPage());
     }

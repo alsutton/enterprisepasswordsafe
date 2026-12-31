@@ -39,7 +39,7 @@ public final class CustomFields extends HttpServlet {
     	try {
 			new CustomFieldPopulator().populateRequestWithDefaultCustomFields(request);
 	    } catch(SQLException sqle) {
-	    	throw new ServletException("The custom fields can not be altered at this time.", sqle);
+		throw new ServletException("The custom fields cannot be altered at this time.", sqle);
 	    }
         request.getRequestDispatcher("/admin/configure_custom_fields.jsp").forward(request, response);
     }

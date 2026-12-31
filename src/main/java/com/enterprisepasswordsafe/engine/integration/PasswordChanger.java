@@ -51,7 +51,7 @@ public interface PasswordChanger {
 	String SYSTEM = "system";
 	
 	/**
-	 * Change a specific passsword.
+	 * Change a specific password.
 	 * 
 	 * @param conn The connection to the database.
 	 * @param pluginProperties The properties configured by the EPS administrator.

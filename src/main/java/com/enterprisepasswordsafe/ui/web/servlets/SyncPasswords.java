@@ -54,7 +54,7 @@ public final class SyncPasswords extends LoginAuthenticationServlet {
      * The generic error message for this servlet.
      */
 
-    private static final String GENERIC_ERROR_MESSAGE = "The was a problem attempting to synchronize your passwords.";
+    private static final String GENERIC_ERROR_MESSAGE = "There was a problem attempting to synchronize your passwords.";
 
     /**
      * The next page to send the user to.

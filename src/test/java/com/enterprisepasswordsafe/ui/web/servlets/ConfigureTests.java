@@ -263,8 +263,8 @@ public class ConfigureTests {
 
     /**
      * A SQLException while reading the configuration must be wrapped in a
-     * ServletException with the exact (typo-preserving) message and the
-     * original exception as the cause; no forward may happen.
+     * ServletException with the exact message and the original exception as
+     * the cause; no forward may happen.
      */
     @Test
     public void getWrapsConfigurationReadFailuresInAServletException() throws Exception {
@@ -278,7 +278,7 @@ public class ConfigureTests {
             ServletException thrown = assertThrows(ServletException.class,
                     () -> new Configure().doGet(request, response));
 
-            assertEquals("The settings could not be retreived due to an error.",
+            assertEquals("The settings could not be retrieved due to an error.",
                     thrown.getMessage());
             assertSame(failure, thrown.getCause());
         }

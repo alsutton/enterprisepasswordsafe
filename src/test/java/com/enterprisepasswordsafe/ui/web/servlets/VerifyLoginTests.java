@@ -517,12 +517,13 @@ public class VerifyLoginTests {
     }
 
     /**
-     * Characterisation: the servlet info string is a copy-and-paste leftover
-     * from a group servlet, not anything about login.
+     * The servlet info string must describe this servlet (it verifies the
+     * submitted login credentials), not a copy-and-paste leftover from some
+     * other servlet.
      */
     @Test
-    public void getServletInfoIsCharacterisedAsTheGroupDeletionLeftover() {
-        assertEquals("Servlet to delete a group from the system", servlet.getServletInfo());
+    public void getServletInfoDescribesLoginVerification() {
+        assertEquals("Verifies the user's login credentials", servlet.getServletInfo());
     }
 
     //------------------------
