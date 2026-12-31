@@ -161,23 +161,17 @@ public class ViewPasswordImageTests {
     }
 
     /**
-     * Characterisation of a real defect: a user who holds no access control
-     * at all over an <em>existing</em> password does not get a 403. The
-     * {@code ac == null} check in {@code doGet} runs <em>after</em> the
-     * password has already been loaded and decrypted, so decrypting with a
-     * null access control throws, the exception is swallowed by the
-     * catch-all, and the client is left with a 200 that has no body and no
-     * content type — an image that silently fails to render.
-     *
-     * <p>
-     * Only the missing-ID and unknown-ID cases above are turned into a 403,
-     * because those short-circuit inside the DAO before any decryption is
-     * attempted. This test pins the current behaviour so the fix (moving
-     * the null check ahead of the password load) is a visible change.
-     * </p>
+     * Regression coverage for issue #377: a user who holds no access control
+     * at all over an <em>existing</em> password used not to get a 403 — the
+     * {@code ac == null} check in {@code doGet} ran <em>after</em> the
+     * password had already been loaded and decrypted, so decrypting with a
+     * null access control threw, the exception was swallowed by the
+     * catch-all, and the client was left with a 200 that had no body and no
+     * content type. The null check now runs ahead of the password load, so
+     * the request is rejected with a 403 before any decryption is attempted.
      */
     @Test
-    public void passwordWithoutAnyAccessControlForTheUserFailsSilently() throws Exception {
+    public void passwordWithoutAnyAccessControlForTheUserIsForbidden() throws Exception {
         String passwordId = PasswordTestUtils.createPassword(runId, adminUser());
         User ordinaryUser = createOrdinaryUser();
         givenLoggedUserIn(ordinaryUser);
@@ -189,9 +183,7 @@ public class ViewPasswordImageTests {
 
         servlet.doGet(request, response);
 
-        // The 403 the servlet intends to send is never reached: the null
-        // access control blows up during decryption first.
-        verify(response, never()).sendError(ArgumentMatchers.anyInt());
+        verify(response).sendError(HttpServletResponse.SC_FORBIDDEN);
         verify(response, never()).setContentType(anyString());
         assertNoImageWasWritten();
     }
@@ -400,14 +392,14 @@ public class ViewPasswordImageTests {
     }
 
     /**
-     * Characterisation of a real defect: a timestamp that is not a number
-     * makes {@code Long.parseLong} throw inside the try block. The exception
-     * is caught and only logged, so the client gets a 200 with no body and
-     * no content type instead of a 4xx. There is no "controlled client
-     * error" for malformed input today.
+     * Regression coverage for issue #377: a timestamp that is not a number
+     * used to make {@code Long.parseLong} throw inside the try block, with
+     * the exception caught and only logged, so the client got a 200 with no
+     * body and no content type instead of a 4xx. The malformed value is now
+     * reported as a 400 with an explanatory message.
      */
     @Test
-    public void aMalformedTimestampFailsSilentlyWithoutAClientError() throws Exception {
+    public void aMalformedTimestampIsRejectedWithABadRequest() throws Exception {
         User admin = adminUser();
         String passwordId = PasswordTestUtils.createPassword(runId, admin);
         givenLoggedUserIn(admin);
@@ -417,18 +409,20 @@ public class ViewPasswordImageTests {
 
         servlet.doGet(request, response);
 
-        verify(response, never()).sendError(ArgumentMatchers.anyInt());
+        verify(response).sendError(HttpServletResponse.SC_BAD_REQUEST,
+                "The date/time parameter must be a number.");
         verify(response, never()).setContentType(anyString());
         assertNoImageWasWritten();
     }
 
     /**
-     * Characterisation of the same defect for a historical lookup that finds
-     * nothing: the DAO returns null, the dereference throws, and the client
-     * again gets an empty 200 rather than a 404.
+     * Regression coverage for issue #377: a historical lookup that finds
+     * nothing used to dereference the null password and leak the exception
+     * into the catch-all, giving the client an empty 200 rather than a 404.
+     * The missing historical entry is now reported as a 404.
      */
     @Test
-    public void aMissingHistoricalPasswordFailsSilentlyWithoutAClientError() throws Exception {
+    public void aMissingHistoricalPasswordIsRejectedWithANotFound() throws Exception {
         User admin = adminUser();
         String passwordId = PasswordTestUtils.createPassword(runId, admin);
         givenLoggedUserIn(admin);
@@ -446,7 +440,7 @@ public class ViewPasswordImageTests {
             servlet.doGet(request, response);
         }
 
-        verify(response, never()).sendError(ArgumentMatchers.anyInt());
+        verify(response).sendError(HttpServletResponse.SC_NOT_FOUND);
         verify(response, never()).setContentType(anyString());
         assertNoImageWasWritten();
         // The timestamp attribute is recorded before the lookup result is
@@ -455,13 +449,14 @@ public class ViewPasswordImageTests {
     }
 
     /**
-     * Characterisation: a DAO failure (here, the database refusing the
-     * lookup) is caught by the servlet's catch-all and merely logged. The
-     * caller sees a 200 with no body — no status, no content type — rather
-     * than an error it could react to.
+     * Regression coverage for issue #377: a DAO failure (here, the database
+     * refusing the lookup) used to be caught by the servlet's catch-all and
+     * merely logged, so the caller saw a 200 with no body — no status, no
+     * content type — rather than an error it could react to. Genuine
+     * server-side failures are now reported as a 500.
      */
     @Test
-    public void aFailingPasswordDaoFailsSilentlyWithoutAClientError() throws Exception {
+    public void aFailingPasswordDaoIsReportedAsAnInternalServerError() throws Exception {
         User admin = adminUser();
         String passwordId = PasswordTestUtils.createPassword(runId, admin);
         givenLoggedUserIn(admin);
@@ -478,8 +473,27 @@ public class ViewPasswordImageTests {
             servlet.doGet(request, response);
         }
 
-        verify(response, never()).sendError(ArgumentMatchers.anyInt());
+        verify(response).sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         verify(response, never()).setContentType(anyString());
+        assertNoImageWasWritten();
+    }
+
+    /**
+     * Regression coverage for issue #377: a request with no logged-in user
+     * raises a ServletException from the access-control lookup, which used
+     * to be swallowed into a silent empty 200. It is now reported as a 403
+     * carrying the servlet's message.
+     */
+    @Test
+    public void aRequestWithoutALoggedInUserIsForbidden() throws Exception {
+        givenLoggedUserIn(null);
+        when(request.getParameter(SharedParameterNames.PASSWORD_ID_PARAMETER))
+                .thenReturn("some-password-id");
+
+        servlet.doGet(request, response);
+
+        verify(response).sendError(HttpServletResponse.SC_FORBIDDEN,
+                "Please log in again to continue using the EPS");
         assertNoImageWasWritten();
     }
 
