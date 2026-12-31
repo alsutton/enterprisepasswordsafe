@@ -25,7 +25,9 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Test cases for the {@link PasswordProcessor}, which hands every password
@@ -162,6 +164,41 @@ public class PasswordProcessorTests extends EmbeddedDatabaseTestBase {
                 "The valid password should have been processed");
         Assertions.assertEquals("u" + runId + "-valid", action.find(validPasswordId).getUsername(),
                 "The processed password should carry its decrypted contents");
+    }
+
+    /**
+     * Regression coverage for issue #372: passwords rebuilt from the
+     * encrypted blob default to {@link Password#TYPE_SYSTEM} because the
+     * blob does not carry the type, so the all-passwords CSV export's
+     * {@code TYPE_PERSONAL} skip never fired and personal passwords leaked
+     * into the admin export. The processor must restore the type from the
+     * {@code ptype} column.
+     */
+
+    @Test
+    public void testProcessAllPasswordsRebuildsTheStoredPasswordType()
+            throws Exception {
+        User adminUser = getAdminUser();
+        String runId = Long.toString(System.nanoTime());
+
+        String systemPasswordId = PasswordTestUtils.createPassword(runId, adminUser);
+
+        Password personalPassword = new Password(
+                "pu" + runId, "pp" + runId, "pl" + runId, "pn" + runId);
+        personalPassword.setPasswordType(Password.TYPE_PERSONAL);
+        PasswordDAO.getInstance().storeNewPassword(personalPassword, adminUser);
+
+        Map<String, Integer> typesById = new HashMap<>();
+        new PasswordProcessor().processAllPasswords(adminUser,
+                (node, password) -> typesById.put(password.getId(), password.getPasswordType()));
+
+        Assertions.assertEquals(Integer.valueOf(Password.TYPE_SYSTEM),
+                typesById.get(systemPasswordId),
+                "System passwords must be rebuilt as TYPE_SYSTEM");
+        Assertions.assertEquals(Integer.valueOf(Password.TYPE_PERSONAL),
+                typesById.get(personalPassword.getId()),
+                "Personal passwords must be rebuilt as TYPE_PERSONAL so that "
+                + "consumers such as the all-passwords CSV export can skip them");
     }
 
     //------------------------
