@@ -75,7 +75,8 @@ public class SimpleTerminalInteractor {
 	}
 	
 	/**
-	 * Remove the escape characters from a line
+	 * Decode the escape characters in a line. Unknown escapes and a trailing
+	 * backslash are preserved.
 	 */
 	
 	public static String removeEscapeCharacters( String original ) {
@@ -83,8 +84,11 @@ public class SimpleTerminalInteractor {
 		for( int i = 0 ; i < original.length() ; i++) {
 			char thisChar = original.charAt(i);
 			if(thisChar == '\\') {
-				i++;
-				thisChar = original.charAt(i);
+				if( i + 1 == original.length() ) {
+					newString.append(thisChar);
+					continue;
+				}
+				thisChar = original.charAt(++i);
 				switch( thisChar ) {
 					case 'n':
 						newString.append('\n');
@@ -95,8 +99,11 @@ public class SimpleTerminalInteractor {
 					case 't':
 						newString.append('\t');
 						break;
+					case '\\':
+						newString.append('\\');
+						break;
 					default:
-						newString.append('?');
+						newString.append('\\').append(thisChar);
 						break;
 				}
 			} else {
@@ -132,12 +139,10 @@ public class SimpleTerminalInteractor {
 
 					String command = nextLine.substring(0, commandSpaceIdx);
 					if (command.equalsIgnoreCase("send")) {
-						String outputLine =
-								substituteParameters(
-										parameters,
-										nextLine.substring(commandSpaceIdx + 1)
-								);
-						outputLine = removeEscapeCharacters(outputLine);
+						String outputLine = removeEscapeCharacters(
+								nextLine.substring(commandSpaceIdx + 1)
+						);
+						outputLine = substituteParameters(parameters, outputLine);
 						byte[] data = outputLine.getBytes();
 						stdin.write(data);
 						stdin.flush();
@@ -164,7 +169,9 @@ public class SimpleTerminalInteractor {
 	}
 	
 	/**
-	 * Substitute the parameters in a script for the actual values.
+	 * Substitute the parameters in a script for the actual values in a single
+	 * pass. Substituted values are inserted literally and are not scanned for
+	 * further placeholders.
 	 * 
 	 * @param values The values to substitute.
 	 * @param text The text to substitute the varibles in.
@@ -174,38 +181,27 @@ public class SimpleTerminalInteractor {
 	public static String substituteParameters( final Map<String,String> values, 
 			final String text ) {
 		
-		String textToModify = text;
-		while( true ) {
-			int startIdx = textToModify.indexOf("${");
-			if( startIdx == -1 ) {
-				break;
-			}
-			
-			int endIdx = textToModify.indexOf("}", startIdx);
+		StringBuilder newText = new StringBuilder(text.length());
+		int previousEnd = 0;
+		int startIdx = text.indexOf("${");
+		while( startIdx != -1 ) {
+			int endIdx = text.indexOf("}", startIdx + 2);
 			if( endIdx == -1 ) {
 				break;
 			}
 			
-			String variableName = textToModify.substring(startIdx+2, endIdx);
+			newText.append(text, previousEnd, startIdx);
+			String variableName = text.substring(startIdx+2, endIdx);
 			String value = values.get(variableName); 
-
-			int newSize = textToModify.length() - (endIdx - startIdx);
-			if( value != null ) {
-				newSize += value.toString().length();
-			}
-
-			StringBuilder newText = new StringBuilder( newSize );
-			
-			newText.append(textToModify.substring(0, startIdx));
 			if( value != null ) {
 				newText.append(value);
 			}
-			newText.append(textToModify.substring(endIdx+1));
-			
-			textToModify = newText.toString();
+			previousEnd = endIdx + 1;
+			startIdx = text.indexOf("${", previousEnd);
 		}
+		newText.append(text, previousEnd, text.length());
 		
-		return textToModify;
+		return newText.toString();
 	}
 	
 	/**
