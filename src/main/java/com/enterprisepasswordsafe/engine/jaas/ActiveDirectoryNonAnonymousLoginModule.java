@@ -19,6 +19,8 @@ package com.enterprisepasswordsafe.engine.jaas;
 import javax.naming.Context;
 import javax.naming.NamingEnumeration;
 import javax.naming.NamingException;
+import javax.naming.directory.Attribute;
+import javax.naming.directory.Attributes;
 import javax.naming.directory.DirContext;
 import javax.naming.directory.InitialDirContext;
 import javax.naming.directory.SearchControls;
@@ -117,8 +119,12 @@ public final class ActiveDirectoryNonAnonymousLoginModule
         return false;
     }
 
-    private void addAuthenticationDetails(Hashtable<String, Object> environment) {
+    private void addAuthenticationDetails(Hashtable<String, Object> environment) throws LoginException {
         String bindUserFQDN = (String) options.get(DOMAIN_USER_PARAMETERNAME);
+        if (bindUserFQDN == null || bindUserFQDN.isBlank()) {
+            throw new LoginException(
+                    "Missing required Active Directory configuration option: " + DOMAIN_USER_PARAMETERNAME);
+        }
         if( !bindUserFQDN.startsWith("cn=") &&  !bindUserFQDN.contains("\\") ) {
             StringBuilder bindUser = new StringBuilder();
             bindUser.append("cn=").append(bindUserFQDN).append(',');
@@ -176,8 +182,14 @@ public final class ActiveDirectoryNonAnonymousLoginModule
             NamingEnumeration<SearchResult> matches = context.search(constructLDAPSearchBase(), searchFilter, searchControls);
             while (matches.hasMore() && !loginOK) {
                 SearchResult thisResult = matches.next();
-                String userCN = thisResult.getAttributes().get("cn").get().toString();
-                userCNs.add(userCN);
+                Attributes attributes = thisResult.getAttributes();
+                Attribute cnAttribute = attributes == null ? null : attributes.get("cn");
+                Object cnValue = cnAttribute == null ? null : cnAttribute.get();
+                if (cnValue == null || cnValue.toString().isBlank()) {
+                    throw new LoginException(
+                            "Active Directory search result is missing required attribute: cn");
+                }
+                userCNs.add(cnValue.toString());
             }
         } finally {
             closeContext(context);
