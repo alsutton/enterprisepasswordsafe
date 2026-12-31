@@ -48,6 +48,7 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -217,20 +218,13 @@ public class AllPasswordsCSVTests {
                         + runId + " first second third fourth fifth;Enabled"),
                 "Whitespace and commas in the notes should become spaces: " + export);
 
-        // PRODUCTION BUG (characterised, not fixed): the personal password is
-        // NOT skipped despite the dumper's TYPE_PERSONAL check. The
-        // PasswordProcessor rebuilds each Password from the encrypted blob
-        // only (new Password(id, password_data, accessControl)), and
-        // PasswordUtils.encrypt has never written the legacy "_type" blob
-        // property, so the rebuilt password always defaults to TYPE_SYSTEM —
-        // the ptype column is never read on this path. The skip branch (and
-        // the null-password guard, which the processor can never trigger — it
-        // only ever passes a null hierarchy node) is therefore unreachable
-        // for passwords written by the current code, and personal passwords
-        // leak into the export.
-        assertTrue(export.contains("u" + runId + "-personal;p" + runId + "-personal;l" + runId
-                        + "-personal;n" + runId + "-personal;Enabled"),
-                "The personal password is currently exported because the processor loses its type: " + export);
+        // Issue #372 fixed: PasswordProcessor now restores each password's
+        // type from the ptype column when rebuilding it from the encrypted
+        // blob, so the dumper's TYPE_PERSONAL check is effective and the
+        // personal password is skipped entirely instead of leaking into the
+        // export.
+        assertFalse(export.contains("-personal"),
+                "The personal password must not be exported: " + export);
     }
 
     @Test

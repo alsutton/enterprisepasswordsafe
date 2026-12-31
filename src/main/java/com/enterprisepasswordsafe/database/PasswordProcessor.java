@@ -97,6 +97,13 @@ public class PasswordProcessor {
                         continue;
                     }
                     final Password thisPassword = new Password(id, rs.getBytes(2), ac);
+                    // The encrypted blob does not carry the password
+                    // type, so restore it from the ptype column selected
+                    // alongside the blob. Without this the rebuilt
+                    // password defaults to TYPE_SYSTEM, which made the
+                    // all-passwords CSV export leak personal passwords
+                    // (whose TYPE_PERSONAL skip could never fire).
+                    thisPassword.setPasswordType(rs.getInt("ptype"));
                     action.process(null, thisPassword);
                     processedIds.add(id);
                 }
