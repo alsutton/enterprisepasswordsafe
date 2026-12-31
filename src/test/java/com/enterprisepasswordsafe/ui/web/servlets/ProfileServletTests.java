@@ -302,7 +302,7 @@ public class ProfileServletTests {
     }
 
     @Test
-    public void testPostWithoutANewPasswordParameterThrowsNullPointerException()
+    public void testPostWithoutANewPasswordParameterIsRejectedWithAFriendlyError()
             throws Exception {
         User user = authenticatedPostSetup("profile-missing-first");
         when(request.getParameter("currentpassword")).thenReturn(OLD_PASSWORD);
@@ -310,14 +310,15 @@ public class ProfileServletTests {
         when(request.getParameter("password1")).thenReturn(null);
         when(request.getParameter("password2")).thenReturn(NEW_PASSWORD);
 
-        // Characterisation: the servlet dereferences the password1 parameter
-        // without a null check, so a request that omits it fails with an
-        // uncaught NullPointerException instead of one of the friendly
-        // ServletExceptions used for the other invalid inputs. This is a
-        // latent production bug; the actual behaviour is pinned here rather
-        // than papered over.
-        assertThrows(NullPointerException.class, () -> servlet.doPost(request, response));
+        // Regression coverage for issue #378: the servlet used to
+        // dereference the password1 parameter without a null check, so a
+        // request that omitted it failed with an uncaught
+        // NullPointerException instead of one of the friendly
+        // ServletExceptions used for the other invalid inputs.
+        ServletException thrown = assertThrows(ServletException.class,
+                () -> servlet.doPost(request, response));
 
+        assertEquals("A new password must be specified.", thrown.getMessage());
         verify(response, never()).sendRedirect(anyString());
         assertPasswordUnchanged(user, OLD_PASSWORD);
     }

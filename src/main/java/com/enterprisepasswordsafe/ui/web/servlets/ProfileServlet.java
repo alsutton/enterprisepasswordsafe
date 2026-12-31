@@ -113,6 +113,12 @@ public final class ProfileServlet extends HttpServlet {
 
 	        String password1 = request.getParameter("password1");
 	        String password2 = request.getParameter("password2");
+	        if (password1 == null || password1.length() == 0) {
+	        	// Guard the comparison below: a POST without the new
+	        	// password used to throw a raw NullPointerException
+	        	// (issue #378).
+	            throw new ServletException("A new password must be specified.");
+	        }
 	        if (!password1.equals(password2)) {
 	            throw new ServletException("The passwords you entered were not the same.");
 	        }
