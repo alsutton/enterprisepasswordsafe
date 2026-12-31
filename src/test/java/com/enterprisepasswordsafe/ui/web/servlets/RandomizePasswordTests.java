@@ -18,6 +18,7 @@ package com.enterprisepasswordsafe.ui.web.servlets;
 
 import com.enterprisepasswordsafe.database.AccessControledObject;
 import com.enterprisepasswordsafe.database.BOMFactory;
+import com.enterprisepasswordsafe.database.dbpool.DatabasePoolFactory;
 import com.enterprisepasswordsafe.database.IntegrationModule;
 import com.enterprisepasswordsafe.database.IntegrationModuleConfigurationDAO;
 import com.enterprisepasswordsafe.database.IntegrationModuleDAO;
@@ -33,14 +34,17 @@ import com.enterprisepasswordsafe.database.UserAccessControlDAO;
 import com.enterprisepasswordsafe.database.UserDAO;
 import com.enterprisepasswordsafe.engine.accesscontrol.AccessControl;
 import com.enterprisepasswordsafe.engine.accesscontrol.PasswordPermission;
+import com.enterprisepasswordsafe.engine.Repositories;
 import com.enterprisepasswordsafe.engine.configuration.TestJDBCConfiguration;
 import com.enterprisepasswordsafe.engine.integration.PasswordChanger;
 import com.enterprisepasswordsafe.engine.integration.PasswordChangerProperty;
 import com.enterprisepasswordsafe.engine.passwords.AuditingLevel;
 import com.enterprisepasswordsafe.engine.tests.utils.PasswordTestUtils;
 import com.enterprisepasswordsafe.engine.utils.PasswordGenerator;
+import com.enterprisepasswordsafe.ui.web.servletfilter.DatabaseCleanupFilter;
 import com.enterprisepasswordsafe.ui.web.utils.ServletPaths;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -92,32 +96,26 @@ import static org.mockito.Mockito.when;
  * embedded Derby database, so the generated password, the audit trail and the
  * forward to Explorer are all asserted on real state.
  *
- * <p>Characterisations of actual (if imperfect) behaviour, pinned so that any
- * change is a deliberate one:</p>
+ * <p>Characterisations of the request and transaction behaviour, pinned so
+ * that any change is a deliberate one:</p>
  * <ul>
  * <li>Every failure — including the access-control ServletExceptions thrown
  * by {@link com.enterprisepasswordsafe.ui.web.servlets.utils.AccessControlFetcher}
  * — is caught by the single {@code catch (Exception)} in doPost() and
  * re-thrown as {@code ServletException("There was a problem talking to the
- * system holding the password.", cause)}. A missing password additionally
- * leaks a raw {@link NullPointerException}, because
- * {@link PasswordDAO#getById(String, AccessControl)} returns null for an
- * unknown id and {@code createNewPassword()} dereferences it.</li>
+ * system holding the password.", cause)}. A missing password is rejected with
+ * a controlled {@code ServletException} rather than being dereferenced.</li>
  * <li>The integration-script path is unreachable while a script is attached
  * to the password: {@link IntegrationModuleConfigurationDAO#getProperties}
  * always throws {@link NullPointerException} (its non-null-password branch
  * recurses with a null password and {@code addPasswordSpecificProperties}
  * dereferences it), so the configured {@link PasswordChanger} never runs,
- * the password is never updated and nothing is audited. The behaviour issue
- * #278 asked for — scripts receiving the username, location, old and new
- * password and running before the database update — is therefore documented
- * here rather than testable without a production fix.</li>
- * <li>The servlet does no transaction management: the pooled connection runs
- * in auto-commit mode, so the password UPDATE is committed before the audit
- * call. A failing audit therefore cannot undo the password change; the
- * filter-level rollback pinned by {@code DatabaseCleanupFilterTests} only
- * discards work inside an open transaction, which this request never opens.
- * </li>
+ * the password is never updated and nothing is audited. This is tracked
+ * separately in issue #368.</li>
+ * <li>The servlet disables auto-commit before integration-script, password
+ * update and audit work. {@link DatabaseCleanupFilter} commits that
+ * transaction when the request completes normally and rolls it back when the
+ * request fails, so no partial change is committed by cleanup.</li>
  * </ul>
  */
 @ExtendWith(MockitoExtension.class)
@@ -133,6 +131,7 @@ public class RandomizePasswordTests {
     RequestDispatcher dispatcher;
 
     private RandomizePassword servlet;
+    private DatabasePoolFactory originalPoolFactory;
 
     /**
      * Every {@link PasswordChanger#changePassword} callback the recording
@@ -177,6 +176,24 @@ public class RandomizePasswordTests {
         PASSWORD_PROPERTIES_SEEN.clear();
     }
 
+    @BeforeEach
+    public void reportTheTestPoolAsConfigured() {
+        // forceTestingConfiguration() registers the "pwsafe" pool with the
+        // DBCP driver directly, so the filter must be told that it is usable.
+        originalPoolFactory = Repositories.databasePoolFactory;
+        Repositories.databasePoolFactory = new DatabasePoolFactory() {
+            @Override
+            public boolean isConfigured() {
+                return true;
+            }
+        };
+    }
+
+    @AfterEach
+    public void restorePoolFactory() {
+        Repositories.databasePoolFactory = originalPoolFactory;
+    }
+
     //------------------------
     // Proposal 1: the request fails before anything is generated, updated or
     // audited when the password id is missing, the password is gone, or the
@@ -195,7 +212,7 @@ public class RandomizePasswordTests {
         // null: there is no access control for a null item id.
 
         ServletException ex = assertThrows(ServletException.class,
-                () -> servlet.doPost(request, response));
+                () -> doPost());
 
         assertEquals("There was a problem talking to the system holding the password.",
                 ex.getMessage());
@@ -210,7 +227,7 @@ public class RandomizePasswordTests {
     }
 
     @Test
-    public void missingPasswordFailsBeforeGenerationUpdateOrAudit() throws Exception {
+    public void missingPasswordIsRejectedWithControlledServletException() throws Exception {
         User admin = adminUser();
         String runId = uniqueRunId();
         String passwordId = PasswordTestUtils.createPassword(runId, admin);
@@ -224,14 +241,12 @@ public class RandomizePasswordTests {
         when(request.getParameter("id")).thenReturn(passwordId);
 
         ServletException ex = assertThrows(ServletException.class,
-                () -> servlet.doPost(request, response));
+                () -> doPost());
 
         assertEquals("There was a problem talking to the system holding the password.",
                 ex.getMessage());
-        // Characterisation: the null password is dereferenced by
-        // createNewPassword(), so a raw NullPointerException — not a friendly
-        // error — is the cause the caller sees.
-        assertInstanceOf(NullPointerException.class, ex.getCause());
+        assertInstanceOf(ServletException.class, ex.getCause());
+        assertEquals("The specified password was not found.", ex.getCause().getMessage());
 
         assertNull(PasswordDAO.getInstance().getById(admin, passwordId));
         verify(dispatcher, never()).forward(any(), any());
@@ -254,7 +269,7 @@ public class RandomizePasswordTests {
         when(request.getParameter("id")).thenReturn(passwordId);
 
         ServletException ex = assertThrows(ServletException.class,
-                () -> servlet.doPost(request, response));
+                () -> doPost());
 
         // Characterisation: the fetcher's own ServletException is wrapped by
         // the servlet's catch-all rather than propagating on its own.
@@ -303,7 +318,7 @@ public class RandomizePasswordTests {
         when(request.getSession(true)).thenReturn(session);
         when(request.getRequestDispatcher(ServletPaths.getExplorerPath())).thenReturn(dispatcher);
 
-        servlet.doPost(request, response);
+        doPost();
 
         Password randomized = PasswordDAO.getInstance().getById(admin, passwordId);
         String newPassword = randomized.getPassword();
@@ -377,7 +392,7 @@ public class RandomizePasswordTests {
             when(generator.generate(any(PasswordRestriction.class), eq(true)))
                     .thenReturn("MigratedFallback#1");
 
-            servlet.doPost(request, response);
+            doPost();
 
             ArgumentCaptor<PasswordRestriction> usedRestriction =
                     ArgumentCaptor.forClass(PasswordRestriction.class);
@@ -421,7 +436,7 @@ public class RandomizePasswordTests {
         when(request.getParameter("id")).thenReturn(passwordId);
 
         ServletException ex = assertThrows(ServletException.class,
-                () -> servlet.doPost(request, response));
+                () -> doPost());
 
         // CHARACTERISATION (production bug, deliberately not fixed here):
         // issue #278 asked for the integration script to receive the
@@ -468,7 +483,7 @@ public class RandomizePasswordTests {
                     .update(any(Password.class), any(User.class), any(AccessControl.class));
 
             ServletException ex = assertThrows(ServletException.class,
-                    () -> servlet.doPost(request, response));
+                    () -> doPost());
 
             assertEquals("There was a problem talking to the system holding the password.",
                     ex.getMessage());
@@ -484,7 +499,7 @@ public class RandomizePasswordTests {
     }
 
     @Test
-    public void auditFailureIsWrappedAsServletErrorButTheAutoCommittedUpdateSurvives()
+    public void auditFailureRollsBackThePasswordUpdateOnAFreshConnection()
             throws Exception {
         User admin = adminUser();
         String runId = uniqueRunId();
@@ -502,6 +517,7 @@ public class RandomizePasswordTests {
         logInAs(admin);
         when(request.getParameter("id")).thenReturn(passwordId);
 
+        Connection requestConnection = BOMFactory.getCurrentConntection();
         SQLException auditFailure = new SQLException("The audit log is unavailable");
         try (MockedStatic<TamperproofEventLogDAO> eventLogs =
                      mockStatic(TamperproofEventLogDAO.class)) {
@@ -511,29 +527,24 @@ public class RandomizePasswordTests {
                     any(AccessControledObject.class), anyString(), anyBoolean());
 
             ServletException ex = assertThrows(ServletException.class,
-                    () -> servlet.doPost(request, response));
+                    () -> doPost());
 
             assertEquals("There was a problem talking to the system holding the password.",
                     ex.getMessage());
             assertSame(auditFailure, ex.getCause());
         }
 
-        // No audit entry was written...
-        assertEquals(0, eventLogMessages(passwordId).size());
+        // The failed request went through DatabaseCleanupFilter, which rolled
+        // back the open transaction and closed the request connection.
+        assertTrue(requestConnection.isClosed(),
+                "The cleanup filter must close the failed request's connection");
 
-        // ...but the password update survives. CHARACTERISATION: the servlet
-        // never opens a transaction — the pooled connection runs in
-        // auto-commit mode — so the UPDATE was committed before the audit
-        // call failed. The filter-level rollback pinned by
-        // DatabaseCleanupFilterTests only discards work inside an open
-        // transaction, which this request never opens: simulate that cleanup
-        // here and re-read on a fresh connection, and the randomized password
-        // is still stored. An audit failure therefore cannot prevent a
-        // password change from sticking.
-        BOMFactory.rollbackAndCloseCurrent();
+        // No audit entry was written, and the password read below uses a new
+        // connection: the old password must still be stored.
+        assertEquals(0, eventLogMessages(passwordId).size());
         Password stored = PasswordDAO.getInstance().getById(admin, passwordId);
-        assertNotEquals(oldPassword, stored.getPassword(),
-                "The auto-committed update must survive the failed request's cleanup");
+        assertEquals(oldPassword, stored.getPassword(),
+                "The audit failure must roll back the password update");
     }
 
     //------------------------
@@ -583,6 +594,16 @@ public class RandomizePasswordTests {
     //------------------------
     // Helpers.
     //------------------------
+
+    /**
+     * Runs the servlet through the real request cleanup boundary. This both
+     * exercises the production filter and ensures each test starts with a
+     * fresh connection after commit or rollback.
+     */
+    private void doPost() throws Exception {
+        new DatabaseCleanupFilter().doFilter(request, response,
+                (req, res) -> servlet.doPost((HttpServletRequest) req, (HttpServletResponse) res));
+    }
 
     private User adminUser() throws Exception {
         User admin = UserDAO.getInstance().getByName("admin");

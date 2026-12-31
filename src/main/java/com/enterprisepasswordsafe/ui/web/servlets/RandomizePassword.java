@@ -63,6 +63,13 @@ public final class RandomizePassword extends HttpServlet {
 
             PasswordDAO pDAO = PasswordDAO.getInstance();
             Password password = pDAO.getById(passwordId, ac);
+            if (password == null) {
+                throw new ServletException("The specified password was not found.");
+            }
+
+            // DatabaseCleanupFilter commits this transaction when the request
+            // completes normally and rolls it back if any of this work fails.
+            BOMFactory.getCurrentConntection().setAutoCommit(false);
             String newPassword = createNewPassword(password);
             runIntegrationScripts(password, newPassword);
             password.setPassword(newPassword);
