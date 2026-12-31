@@ -424,7 +424,7 @@ public class EditIMScriptBaseTests {
     }
 
     @Test
-    public void propertiesWithEqualDisplayNamesCollapseBecauseTheSetComparesOnDisplayNameOnly()
+    public void propertiesWithEqualDisplayNamesAreRetainedInInternalNameOrder()
             throws Exception {
         IntegrationModule module =
                 new IntegrationModule("duplicate-module", NoOpPasswordChanger.class.getName());
@@ -432,12 +432,9 @@ public class EditIMScriptBaseTests {
                 new IntegrationModuleScript(module.getId(), "duplicate-script", "echo hello");
         HttpServletRequest request = mock(HttpServletRequest.class);
 
-        // Characterisation of a quirk of the current implementation: the
-        // properties are collected in a TreeSet whose compareTo only uses the
-        // display name, so two distinct properties sharing a display name
-        // collapse into a single entry (the first one added wins). Documented
-        // here so a future change to the ordering/collection strategy is a
-        // conscious decision.
+        // Distinct properties sharing a display name must both be retained.
+        // The internal name provides a deterministic order within that display
+        // name group.
         PasswordChangerProperty first =
                 new PasswordChangerProperty("first", "Same", "First", "value-first");
         PasswordChangerProperty second =
@@ -446,10 +443,14 @@ public class EditIMScriptBaseTests {
         Set<EditIMScriptBase.ScriptProperties> settings =
                 settingsWithStubs(module, script, request, Collections.emptyMap(), first, second);
 
-        assertEquals(1, settings.size());
-        EditIMScriptBase.ScriptProperties survivor = settings.iterator().next();
-        assertEquals("first", survivor.getInternalName());
-        assertEquals("value-first", survivor.getCurrentValue());
+        assertEquals(2, settings.size());
+        List<EditIMScriptBase.ScriptProperties> ordered =
+                settings.stream().collect(Collectors.toList());
+        assertEquals(Arrays.asList("first", "second"), ordered.stream()
+                .map(EditIMScriptBase.ScriptProperties::getInternalName)
+                .collect(Collectors.toList()));
+        assertEquals("value-first", ordered.get(0).getCurrentValue());
+        assertEquals("value-second", ordered.get(1).getCurrentValue());
     }
 
     // -----------------------------------------------------------------------
