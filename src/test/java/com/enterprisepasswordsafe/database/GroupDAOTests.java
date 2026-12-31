@@ -18,6 +18,7 @@ package com.enterprisepasswordsafe.database;
 
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVRecord;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
@@ -26,6 +27,7 @@ import java.security.GeneralSecurityException;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.io.UnsupportedEncodingException;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -41,12 +43,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Test cases for {@link GroupDAO}.
  *
- * <p>Note: {@code GroupDAO.searchNames()} is deliberately not covered - its
- * SQL qualifies the selected columns with the {@code grp} alias while
- * selecting {@code FROM groups} without an alias, which every supported
- * database (verified against embedded Derby) rejects with a
- * {@link SQLException}. Testing the intended null/prefix behaviour would
- * require a production-code fix.</p>
+ * <p>Note: {@code GroupDAO.searchNames()} qualifies the selected columns
+ * with the {@code grp} alias and declares that alias on the query, so the
+ * search executes successfully on every supported database; the intended
+ * null/prefix behaviour is covered by the tests below (issue #370).</p>
  */
 public class GroupDAOTests extends EmbeddedDatabaseTestBase {
 
@@ -347,6 +347,48 @@ public class GroupDAOTests extends EmbeddedDatabaseTestBase {
     private static int countMemberships(final String groupId)
             throws SQLException {
         return countRows("SELECT COUNT(*) FROM membership WHERE group_id = ?", groupId);
+    }
+
+    @Test
+    public void testSearchNamesFindsMatchingGroup()
+            throws SQLException, GeneralSecurityException, UnsupportedEncodingException {
+        User adminUser = getAdminUser();
+        String runId = Long.toString(System.nanoTime());
+        String groupName = "searchgroup" + runId;
+
+        GroupDAO.getInstance().create(adminUser, groupName);
+
+        List<Group> results = GroupDAO.getInstance().searchNames("searchgroup" + runId);
+
+        Assertions.assertTrue(
+                results.stream().anyMatch(group -> groupName.equals(group.getGroupName())),
+                "The newly created group should be returned by searchNames");
+    }
+
+    @Test
+    public void testSearchNamesWithWildcardMatchesExistingGroups()
+            throws SQLException, GeneralSecurityException, UnsupportedEncodingException {
+        User adminUser = getAdminUser();
+        String runId = Long.toString(System.nanoTime());
+        String groupName = "wildcardgroup" + runId;
+
+        GroupDAO.getInstance().create(adminUser, groupName);
+
+        // A query containing a wildcard is passed through verbatim.
+        List<Group> results = GroupDAO.getInstance().searchNames("wildcardgroup" + runId + "%");
+
+        Assertions.assertTrue(
+                results.stream().anyMatch(group -> groupName.equals(group.getGroupName())),
+                "The newly created group should be returned by searchNames");
+    }
+
+    @Test
+    public void testSearchNamesWithNullQueryDoesNotFail() throws SQLException {
+        // A null search query is treated as match-all; the query must at
+        // least execute successfully.
+        List<Group> results = GroupDAO.getInstance().searchNames(null);
+
+        Assertions.assertNotNull(results);
     }
 
     private static boolean isMember(final String groupId, final String userId)
