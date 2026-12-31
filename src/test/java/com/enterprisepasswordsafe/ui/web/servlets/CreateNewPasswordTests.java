@@ -217,26 +217,28 @@ public class CreateNewPasswordTests {
     }
 
     /**
-     * Characterisation of a genuine production bug: a null {@code
-     * password_1} parameter makes {@code password1.equals(password2)} throw
-     * a {@link NullPointerException}. Because that is an unchecked
-     * exception, it escapes the {@code catch (ParseException | SQLException
-     * | GeneralSecurityException)} redispatch handler in {@code doPost}
-     * raw — in production the catch-all in {@link BaseServlet#service}
-     * turns it into an error redirect, but the servlet itself never
-     * validates the null and never creates a password.
+     * Regression coverage for issue #380: a null {@code password_1}
+     * parameter used to make {@code password1.equals(password2)} throw a
+     * {@link NullPointerException}, which — being unchecked — escaped the
+     * {@code catch (ParseException | SQLException | GeneralSecurityException)}
+     * redispatch handler in {@code doPost} raw. The parameter is now
+     * validated before the comparison, so the request fails with the
+     * servlet's friendly {@link ServletException} style and no password is
+     * created.
      */
     @Test
-    public void nullPasswordFieldEscapesAsNullpointerExceptionWithoutCreatingAPassword()
+    public void nullPasswordFieldIsRejectedWithAFriendlyErrorWithoutCreatingAPassword()
             throws Exception {
         // password_1 is deliberately absent: the request supplies null for
         // it, which is the regression case.
         parameters.put("password_2", "abc123");
 
         try (MockedStatic<PasswordDAO> passwordDAO = mockStatic(PasswordDAO.class)) {
-            assertThrows(NullPointerException.class,
+            ServletException thrown = assertThrows(ServletException.class,
                     () -> servlet.doPost(request, response));
 
+            assertTrue(thrown.getMessage().contains("did not specify a password"),
+                    "Unexpected message: " + thrown.getMessage());
             passwordDAO.verifyNoInteractions();
         }
 
@@ -569,14 +571,14 @@ public class CreateNewPasswordTests {
     }
 
     /**
-     * Characterisation: the RA counts are parsed with {@code
-     * Integer.parseInt}, whose {@link NumberFormatException} is unchecked
-     * and so escapes the {@code doPost} redispatch handler raw (the
-     * container-level catch-all in {@code BaseServlet.service} is what
-     * turns it into an error page in production). No password is created.
+     * Regression coverage for issue #380: the RA counts used to be parsed
+     * with {@code Integer.parseInt}, whose {@link NumberFormatException}
+     * is unchecked and so escaped the {@code doPost} redispatch handler
+     * raw. A non-numeric value is now rejected with a friendly
+     * {@link ServletException}; no password is created.
      */
     @Test
-    public void nonNumericRaApproverValueEscapesAsNumberFormatException()
+    public void nonNumericRaApproverValueIsRejectedWithAFriendlyError()
             throws Exception {
         parameters.put("username", uniqueUsername());
         parameters.put("password_1", "abc123");
@@ -585,10 +587,13 @@ public class CreateNewPasswordTests {
         parameters.put("ra_approvers", "abc");
 
         try (MockedStatic<PasswordDAO> passwordDAO = mockStatic(PasswordDAO.class)) {
-            NumberFormatException thrown = assertThrows(NumberFormatException.class,
+            ServletException thrown = assertThrows(ServletException.class,
                     () -> servlet.doPost(request, response));
 
-            assertEquals("For input string: \"abc\"", thrown.getMessage());
+            assertTrue(thrown.getMessage().contains("must be a whole number"),
+                    "Unexpected message: " + thrown.getMessage());
+            assertTrue(thrown.getMessage().contains("number of approvers"),
+                    "Unexpected message: " + thrown.getMessage());
             passwordDAO.verifyNoInteractions();
         }
 
@@ -596,12 +601,14 @@ public class CreateNewPasswordTests {
     }
 
     /**
-     * Characterisation, as above: a missing {@code ra_approvers} parameter
-     * reaches {@code Integer.parseInt(null)} and escapes as an unchecked
-     * {@link NumberFormatException}; nothing is created.
+     * Regression coverage for issue #380, as above: a missing
+     * {@code ra_approvers} parameter used to reach {@code
+     * Integer.parseInt(null)} and escape as an unchecked {@link
+     * NumberFormatException}; it is now rejected with a friendly
+     * {@link ServletException}. Nothing is created.
      */
     @Test
-    public void missingRaApproverParameterEscapesAsNumberFormatException()
+    public void missingRaApproverParameterIsRejectedWithAFriendlyError()
             throws Exception {
         parameters.put("username", uniqueUsername());
         parameters.put("password_1", "abc123");
@@ -610,9 +617,66 @@ public class CreateNewPasswordTests {
         // ra_approvers deliberately not supplied.
 
         try (MockedStatic<PasswordDAO> passwordDAO = mockStatic(PasswordDAO.class)) {
-            assertThrows(NumberFormatException.class,
+            ServletException thrown = assertThrows(ServletException.class,
                     () -> servlet.doPost(request, response));
 
+            assertTrue(thrown.getMessage().contains("did not specify the number of approvers"),
+                    "Unexpected message: " + thrown.getMessage());
+            passwordDAO.verifyNoInteractions();
+        }
+
+        verify(response, never()).sendRedirect(anyString());
+    }
+
+    /**
+     * Regression coverage for issue #380: a missing {@code ra_blockers}
+     * parameter used to reach {@code Integer.parseInt(null)} and escape as
+     * an unchecked {@link NumberFormatException}; it is now rejected with a
+     * friendly {@link ServletException}. Nothing is created.
+     */
+    @Test
+    public void missingRaBlockerParameterIsRejectedWithAFriendlyError()
+            throws Exception {
+        parameters.put("username", uniqueUsername());
+        parameters.put("password_1", "abc123");
+        parameters.put("password_2", "abc123");
+        parameters.put("ra_enabled", "true");
+        parameters.put("ra_approvers", "2");
+        // ra_blockers deliberately not supplied.
+
+        try (MockedStatic<PasswordDAO> passwordDAO = mockStatic(PasswordDAO.class)) {
+            ServletException thrown = assertThrows(ServletException.class,
+                    () -> servlet.doPost(request, response));
+
+            assertTrue(thrown.getMessage().contains("did not specify the number of blockers"),
+                    "Unexpected message: " + thrown.getMessage());
+            passwordDAO.verifyNoInteractions();
+        }
+
+        verify(response, never()).sendRedirect(anyString());
+    }
+
+    /**
+     * Regression coverage for issue #380: a negative RA count is rejected
+     * with a friendly {@link ServletException} rather than being stored;
+     * nothing is created.
+     */
+    @Test
+    public void negativeRaApproverValueIsRejectedWithAFriendlyError()
+            throws Exception {
+        parameters.put("username", uniqueUsername());
+        parameters.put("password_1", "abc123");
+        parameters.put("password_2", "abc123");
+        parameters.put("ra_enabled", "true");
+        parameters.put("ra_approvers", "-1");
+        parameters.put("ra_blockers", "1");
+
+        try (MockedStatic<PasswordDAO> passwordDAO = mockStatic(PasswordDAO.class)) {
+            ServletException thrown = assertThrows(ServletException.class,
+                    () -> servlet.doPost(request, response));
+
+            assertTrue(thrown.getMessage().contains("cannot be negative"),
+                    "Unexpected message: " + thrown.getMessage());
             passwordDAO.verifyNoInteractions();
         }
 

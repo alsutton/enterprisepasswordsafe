@@ -69,8 +69,8 @@ public final class CreateNewPassword extends AbstractPasswordManipulatingServlet
 	        String raEnabledString = request.getParameter("ra_enabled");
 	        if( raEnabledString != null && raEnabledString.equals("true") ) {
 	        	raEnabled = true;
-	        	raApprovers = Integer.parseInt(request.getParameter("ra_approvers"));
-	        	raBlockers = Integer.parseInt(request.getParameter("ra_blockers"));
+	        	raApprovers = parseRestrictedAccessCount(request, "ra_approvers", "number of approvers");
+	        	raBlockers = parseRestrictedAccessCount(request, "ra_blockers", "number of blockers");
 	        }
 
 	        String parentNodeId = ServletUtils.getInstance().getNodeId(request);
@@ -97,6 +97,9 @@ public final class CreateNewPassword extends AbstractPasswordManipulatingServlet
             throws ServletException, SQLException {
         String password1 = request.getParameter("password_1");
         String password2 = request.getParameter("password_2");
+        if (password1 == null || password1.length() == 0) {
+            throw new ServletException("The password has NOT been created because you did not specify a password.");
+        }
         if (!password1.equals(password2)) {
             throw new ServletException("The password has NOT been created because the passwords you typed did not match.");
         }
@@ -167,6 +170,38 @@ public final class CreateNewPassword extends AbstractPasswordManipulatingServlet
         if( distance > maxDistance ) {
             throw new ServletException("The expiry date must be "+maxDistance+" days or less in the future.");
         }
+    }
+
+    /**
+     * Parses a required restricted-access count parameter, throwing a
+     * friendly {@link ServletException} when the parameter is missing, is
+     * not a whole number or is negative, rather than letting a raw
+     * {@link NumberFormatException} (or {@link NullPointerException})
+     * escape.
+     */
+    private int parseRestrictedAccessCount(final HttpServletRequest request,
+            final String parameterName, final String description)
+            throws ServletException {
+        final String value = request.getParameter(parameterName);
+        if (value == null || value.length() == 0) {
+            throw new ServletException(
+                    "The password has NOT been created because you did not specify the " + description + ".");
+        }
+
+        final int count;
+        try {
+            count = Integer.parseInt(value);
+        } catch (NumberFormatException nfe) {
+            throw new ServletException(
+                    "The password has NOT been created because the " + description + " must be a whole number.");
+        }
+
+        if (count < 0) {
+            throw new ServletException(
+                    "The password has NOT been created because the " + description + " cannot be negative.");
+        }
+
+        return count;
     }
 
     private void redispatchException(final Exception ex)
