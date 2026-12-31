@@ -50,11 +50,7 @@ public final class InstallIntegrationModuleStage2 extends BaseServlet {
     	try {
     		theClass = Class.forName(className);
     	} catch( ClassNotFoundException cnfe ) {
-    		try {
-    			theClass = Class.forName("com.enterprisepasswordsafe.passwordsafe.integration.integrators."+className);
-    		} catch( ClassNotFoundException cnf ) {
-    			throw new ServletException("The integration module is unavailable at the current time.", cnfe);
-    		}
+            throw new ServletException("The integration module is unavailable at the current time.", cnfe);
     	}
 
     	try {

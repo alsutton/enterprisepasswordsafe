@@ -56,10 +56,11 @@ import static org.mockito.Mockito.when;
 
 /**
  * Tests for {@link InstallIntegrationModuleStage2}: the blank-name guard,
- * the fully-qualified and legacy-short-name class resolution, the module
- * handed to {@link IntegrationModuleDAO#install}, the success message and
- * forward to the integration module list, and the ServletException wrapping
- * of installation failures (which lands the user back on the stage 1 form).
+ * fully-qualified class-name resolution, rejection of legacy short names,
+ * preservation of class-loading failures, the module handed to
+ * {@link IntegrationModuleDAO#install}, the success message and forward to
+ * the integration module list, and the ServletException wrapping of
+ * installation failures (which lands the user back on the stage 1 form).
  *
  * <p>The end-to-end test reuses the fixture technique from
  * {@code IntegrationModuleDAOTests} (PR #311): a public static nested
@@ -145,10 +146,10 @@ public class InstallIntegrationModuleStage2Tests {
         }
     }
 
-    //---------------- name resolution (issue #295, proposal 2)
+    //---------------- name resolution (issues #295 and #395)
 
     /**
-     * A fully qualified module name resolves on the first lookup and is
+     * A fully qualified module name resolves on the sole lookup and is
      * installed under the submitted name and the resolved class's binary
      * name.
      */
@@ -179,27 +180,16 @@ public class InstallIntegrationModuleStage2Tests {
     }
 
     /**
-     * Characterisation (issue #295, proposal 2 — short-name resolution): the
-     * servlet's fallback for a short module name prepends the legacy package
-     * {@code com.enterprisepasswordsafe.passwordsafe.integration.integrators}
-     * — but no class lives in that package in this codebase: it is the
-     * pre-modernisation EPS package layout, renamed away. Short-name
-     * resolution therefore always fails, even for a module name that would
-     * have resolved in EPS 1.x; only fully qualified names can be installed.
-     *
-     * <p>This cannot be exercised as a success path: no fixture class can be
-     * placed in the legacy package (it would require a main-source change,
-     * which this issue's tests-only mandate forbids), and {@code
-     * Class.forName} is native, so Mockito's inline mock maker cannot stub
-     * the lookup either. The dead fallback branch is characterised here
-     * rather than fixed.</p>
+     * Short names must not be resolved through the removed legacy integrator
+     * package (issue #395). {@code LegacyIntegrator} is a test-support fixture
+     * in that package, so the old fallback would find it and consult the DAO.
+     * The servlet must instead reject the short name with the original
+     * {@link ClassNotFoundException} and leave the DAO untouched.
      */
     @Test
-    public void shortModuleNameFailsBecauseTheLegacyIntegratorPackageIsAbsent()
+    public void shortModuleNameDoesNotUseTheLegacyIntegratorFallback()
             throws Exception {
-        // A name shaped like a real EPS 1.x integrator; the legacy package it
-        // used to live in no longer exists, so both lookups must fail.
-        when(request.getParameter("im.name")).thenReturn("LdapPasswordChanger");
+        when(request.getParameter("im.name")).thenReturn("LegacyIntegrator");
 
         try (MockedStatic<IntegrationModuleDAO> daos =
                 mockStatic(IntegrationModuleDAO.class)) {
@@ -209,25 +199,25 @@ public class InstallIntegrationModuleStage2Tests {
 
             assertEquals("The integration module is unavailable at the current time.",
                     thrown.getMessage());
-            // The swallowed second-lookup exception is not the cause: the
-            // servlet reports the first (exact-name) lookup failure.
             assertTrue(thrown.getCause() instanceof ClassNotFoundException,
                     "The failure must carry the class-loading cause, got: "
                             + thrown.getCause());
-            assertEquals("LdapPasswordChanger", thrown.getCause().getMessage());
+            assertEquals("LegacyIntegrator", thrown.getCause().getMessage());
+            assertEquals(0, thrown.getCause().getSuppressed().length,
+                    "There is no retry exception to suppress.");
             daos.verifyNoInteractions();
+            verify(request, never()).getRequestDispatcher(anyString());
         }
     }
 
     /**
-     * When a fully qualified module name resolves on neither the exact
-     * lookup nor the legacy-prefixed retry, the servlet throws a
-     * ServletException and installs nothing. The cause is the <em>first</em>
-     * lookup's ClassNotFoundException — the retry's exception is swallowed
-     * (characterisation of the current behaviour).
+     * When a fully qualified module name cannot be resolved, the servlet
+     * throws a ServletException and installs nothing. The cause is the
+     * {@link ClassNotFoundException} from the sole lookup; there is no
+     * legacy-prefixed retry whose failure could be masked or suppressed.
      */
     @Test
-    public void unknownModuleNameFailsBothLookupsAndInstallsNothing()
+    public void unknownModuleNameFailsLookupAndInstallsNothing()
             throws Exception {
         try (MockedStatic<IntegrationModuleDAO> daos =
                 mockStatic(IntegrationModuleDAO.class)) {
@@ -243,7 +233,9 @@ public class InstallIntegrationModuleStage2Tests {
                             + thrown.getCause());
             assertEquals("com.example.integration.NoSuchModule",
                     thrown.getCause().getMessage(),
-                    "The cause must be the exact-name lookup failure.");
+                    "The cause must be the original lookup failure.");
+            assertEquals(0, thrown.getCause().getSuppressed().length,
+                    "There is no retry exception to suppress.");
 
             daos.verifyNoInteractions();
         }
