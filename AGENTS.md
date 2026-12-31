@@ -39,7 +39,10 @@ bazel build //src/main/webapp:eps_full_war   # deployable WAR
 bazel run //:run                         # standalone: embedded Tomcat 9 + embedded
                                          # Derby; http://localhost:8080 (admin/admin);
                                          # state in gitignored .standalone/
-bin/build_and_start_docker_image.sh      # Docker: WAR -> Tomcat 9 on :8888
+bazel run //:docker_image                # Docker image: Tomcat 9 + WAR, configured
+                                         # via the EPS_* env vars (see Dockerfile);
+                                         # bin/build_and_start_docker_image.sh builds
+                                         # and runs it on :8888
 ```
 
 CI is `.github/workflows/bazel.yml` (Ubuntu, Temurin JDK 21, Bazelisk). It

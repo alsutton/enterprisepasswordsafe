@@ -185,18 +185,20 @@ production database without a backup and a clear migration plan.
 
 ## 6. Run with Docker (alternative)
 
-With Docker running, execute:
+With Docker running, build the image with the top-level Bazel target and
+start a container:
 
 ```bash
-bin/build_and_start_docker_image.sh
+bazel run //:docker_image
+docker run -it --rm -p 8888:8080 eps:latest
 ```
 
-The script performs these steps:
-
-1. Builds `//src/main/webapp:eps_full_war`.
-2. Copies the WAR to `build/libs/enterprisepasswordsafe.war`.
-3. Builds the `eps:latest` image from the Dockerfile.
-4. Starts a Tomcat 9 container on the host's port `8888`.
+`bazel run //:docker_image` stages a hermetic build context from Bazel
+outputs only — the repository `Dockerfile` and the WAR produced by
+`//src/main/webapp:eps_full_war` — and builds the `eps:latest` image from
+it; an optional first argument overrides the tag.
+`bin/build_and_start_docker_image.sh` runs the same Bazel target and then
+starts the container on the host's port `8888`.
 
 Open `http://localhost:8888/` and use `admin`/`admin` for a fresh demo
 database, then change the default password.

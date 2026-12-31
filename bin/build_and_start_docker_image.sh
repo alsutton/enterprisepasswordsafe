@@ -1,15 +1,17 @@
 #!/bin/bash
 #
-# Build a deployable image of the Enterprise Password Safe using the
-# Bazel build and the Dockerfile in this repository.
+# Build and start the Enterprise Password Safe Docker image.
+#
+# The image is built by the top-level Bazel target //:docker_image, which
+# stages the build context hermetically from Bazel outputs (the repository
+# Dockerfile and the deployable WAR). The container is then started with
+# the EPS on port 8888.
+#
+# The database is configured through the EPS_* environment variables (see
+# the README's Configuration section); by default the container runs an
+# embedded Apache Derby database under /eps-db seeded with admin/admin.
 set -e
 
-# Build the deployable web application archive with Bazel and stage it at
-# the path the Dockerfile expects (build/libs/enterprisepasswordsafe.war).
-bazel build //src/main/webapp:eps_full_war
-BAZEL_BIN_DIR="$(bazel info bazel-bin)"
-mkdir -p build/libs
-cp "$BAZEL_BIN_DIR/src/main/webapp/enterprisepasswordsafe.war" build/libs/enterprisepasswordsafe.war
+bazel run //:docker_image
 
-docker build -t eps:latest .
 docker run -it --rm -p 8888:8080 eps:latest

@@ -1,5 +1,6 @@
 # BUILD file for the tools/ directory.
 #
 # jdk25.BUILD is consumed as the build_file of the eps_jdk25 http_archive
-# declared in MODULE.bazel.
-exports_files(["jdk25.BUILD"])
+# declared in MODULE.bazel. docker_image.sh is the script behind the
+# //:docker_image sh_binary in the root BUILD file.
+exports_files(["jdk25.BUILD", "docker_image.sh"])
