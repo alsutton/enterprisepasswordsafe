@@ -57,6 +57,8 @@ public final class DatabaseLoginModule extends BaseLoginModule {
             }
 
             loginOK = true;
+        } catch (FailedLoginException ex) {
+            throw ex;
         } catch (GeneralSecurityException | SQLException ex) {
             throw new LoginException(ex.toString());
         }

@@ -90,10 +90,10 @@ import static org.mockito.Mockito.when;
  * "external password replaces the EPS password" synchronisation cannot be
  * expressed through it. {@link #successfulSynchronisationUpdatesPasswordStoresSessionAndRedirects()}
  * and {@link #failedLoginExceptionFromTheAuthenticationSourceIsReportedAsBadCredentials()}
- * stand in for "the external source accepted these credentials" by replacing
- * {@code UserDAO.getInstance()} — everything after the credential check (the
- * internal password check, access-key decryption, the password write, the
- * session and the redirect) still runs against the real database.
+ * exercise the servlet with a mocked {@code UserDAO}; everything after the
+ * credential check (the internal password check, access-key decryption, the
+ * password write, the session and the redirect) still runs against the real
+ * database.
  *
  * <p>
  * Characterisations of actual behaviour, pinned so that any change is a
@@ -104,16 +104,12 @@ import static org.mockito.Mockito.when;
  * friendlier "The details you entered are incorrect" one: {@code UserDAO}
  * throws {@code LoginException("User unknown")} before it reaches JAAS, and
  * only {@code FailedLoginException} maps to the friendly message.</li>
- * <li>A wrong external password never reaches the servlet as a
- * {@code FailedLoginException}: {@code DatabaseLoginModule} raises one
- * inside a {@code catch (GeneralSecurityException | SQLException)} block —
- * and {@code FailedLoginException extends LoginException extends
- * GeneralSecurityException} — so the module re-wraps its own exception into a
- * plain {@code LoginException} whose message is the exception's
- * {@code toString()}. The user is then shown the class name of the exception
- * that rejected them, and the servlet's {@code FailedLoginException} branch
- * is unreachable through the EPS database source. See
- * {@link #wrongExternalPasswordIsReportedAsAnAuthorisationProblem()}.</li>
+ * <li>A wrong external password is surfaced as a
+ * {@code FailedLoginException}: {@code DatabaseLoginModule} preserves that
+ * exception instead of catching it as a {@code GeneralSecurityException} and
+ * re-wrapping it. The servlet therefore uses its friendly bad-credentials
+ * message and does not expose the exception class or details. See
+ * {@link #wrongExternalPasswordIsReportedAsBadCredentials()}.</li>
  * <li>The generic error message reads "The was a problem attempting to
  * synchronize your passwords." — the production typo "The was" is pinned
  * verbatim, even though {@code doPost()} never surfaces it.</li>
@@ -277,23 +273,13 @@ public class SyncPasswordsTests {
 
     /**
      * The external credential check runs first, so a wrong external password
-     * is rejected before the internal one is even looked at.
-     *
-     * <p>
-     * Characterisation: the user is <em>not</em> shown the friendly "The
-     * details you entered are incorrect" message. {@code DatabaseLoginModule}
-     * raises its {@code FailedLoginException} inside a
-     * {@code catch (GeneralSecurityException | SQLException)} block, and
-     * {@code FailedLoginException} is itself a {@code GeneralSecurityException}
-     * (it extends {@code LoginException}), so the module catches its own
-     * exception and rethrows a plain {@code LoginException} carrying the
-     * exception's {@code toString()}. The servlet's
-     * {@code FailedLoginException} branch is therefore unreachable through
-     * the EPS database source, and the user is shown the fully-qualified
-     * name of the exception that rejected them.
+     * is rejected before the internal one is even looked at. The real
+     * database-backed JAAS module must preserve its FailedLoginException so
+     * this servlet can show the friendly bad-credentials message without
+     * leaking exception details.
      */
     @Test
-    public void wrongExternalPasswordIsReportedAsAnAuthorisationProblem() throws Exception {
+    public void wrongExternalPasswordIsReportedAsBadCredentials() throws Exception {
         User user = createSyncUser("wrong_external", "externalPassword");
         stubErrorSession();
         stubLoginDispatcher();
@@ -305,9 +291,7 @@ public class SyncPasswordsTests {
         new SyncPasswords().doPost(request, response);
 
         verify(session).setAttribute(BaseServlet.ERROR_ATTRIBUTE,
-                "There was a problem authorising your details\n("
-                        + "javax.security.auth.login.FailedLoginException: "
-                        + "The details specified were not correct).");
+                "The details you entered are incorrect");
         verify(dispatcher).forward(request, response);
         verify(response, never()).sendRedirect(anyString());
         assertNoSuccessSessionState();
@@ -342,10 +326,10 @@ public class SyncPasswordsTests {
     }
 
     /**
-     * The servlet's own {@code FailedLoginException} branch, driven by
-     * standing in for an authentication source that rejects the credentials
-     * with that exact exception (the EPS database source cannot produce one —
-     * see {@link #wrongExternalPasswordIsReportedAsAnAuthorisationProblem()}).
+     * The servlet's own {@code FailedLoginException} branch, driven
+     * independently with a mocked authentication source. The real
+     * database-source path is covered by
+     * {@link #wrongExternalPasswordIsReportedAsBadCredentials()}.
      */
     @Test
     public void failedLoginExceptionFromTheAuthenticationSourceIsReportedAsBadCredentials() throws Exception {
