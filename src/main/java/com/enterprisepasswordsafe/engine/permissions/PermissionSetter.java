@@ -59,8 +59,9 @@ public class PermissionSetter {
                         createAccessControlIfNeeded(
                                 userAccessControlDAO,
                                 entity,
-                                (entityUnderTest) -> hasExistingPermissions(entityUnderTest, importedPassword, userAccessControlDAO, overwriteExistingPermissions),
-                                () -> buildAccessControl(UserAccessControl.builder(), importedPassword, accessControl, permission)));
+                                (entityUnderTest) -> !overwriteExistingPermissions
+                                        && hasExistingPermissions(entityUnderTest, importedPassword, userAccessControlDAO),
+                                () -> buildAccessControl(UserAccessControl.builder(), entity, importedPassword, accessControl, permission)));
     }
 
     public void storeGroupPermissions(final AccessControl accessControl, final Password importedPassword,
@@ -72,8 +73,9 @@ public class PermissionSetter {
                         createAccessControlIfNeeded(
                                 groupAccessControlDAO,
                                 entity,
-                                (entityUnderTest) -> hasExistingPermissions(entityUnderTest, importedPassword, groupAccessControlDAO, overwriteExistingPermissions),
-                                () -> buildAccessControl(GroupAccessControl.builder(), importedPassword, accessControl, permission)));
+                                (entityUnderTest) -> !overwriteExistingPermissions
+                                        && hasExistingPermissions(entityUnderTest, importedPassword, groupAccessControlDAO),
+                                () -> buildAccessControl(GroupAccessControl.builder(), entity, importedPassword, accessControl, permission)));
     }
 
     private <T extends EntityWithAccessRights, AC extends AccessControl> void
@@ -90,11 +92,16 @@ public class PermissionSetter {
         }
     }
 
+    /**
+     * Whether the entity already has an access control for the object. The
+     * caller only consults this when {@code overwriteExistingPermissions} is
+     * false: when overwriting, existing controls are treated as replaced and
+     * the new control is always written.
+     */
     private <T extends EntityWithAccessRights, AC extends AccessControl> boolean
-        hasExistingPermissions(T entity, AccessControledObject importedObject, AccessControlDAOInterface<T, AC> dao,
-                               boolean override) {
+        hasExistingPermissions(T entity, AccessControledObject importedObject, AccessControlDAOInterface<T, AC> dao) {
         try {
-            return override || dao.get(entity, importedObject) != null;
+            return dao.get(entity, importedObject) != null;
         } catch (SQLException | GeneralSecurityException e) {
             Logger.getAnonymousLogger().log(Level.SEVERE, "Unable to check permission", e);
             return true;
@@ -108,10 +115,12 @@ public class PermissionSetter {
         accessControlDao.write(entity, accessControlSupplier.get());
     }
 
-    private <AC extends AccessControl> AC buildAccessControl(AccessControlBuilder<AC> builder,
-                                                             AccessControledObject accessControledObject, AccessControl existingAccessControl,
-                                                             PasswordPermission permission) {
-        builder = builder.withItemId(accessControledObject.getId()).withReadKey(existingAccessControl.getReadKey());
+    private <T extends EntityWithAccessRights, AC extends AccessControl> AC buildAccessControl(
+            AccessControlBuilder<AC> builder, T entity, AccessControledObject accessControledObject,
+            AccessControl existingAccessControl, PasswordPermission permission) {
+        builder = builder.withAccessorId(entity.getId())
+                .withItemId(accessControledObject.getId())
+                .withReadKey(existingAccessControl.getReadKey());
         if(permission.equals(PasswordPermission.MODIFY)) {
             builder = builder.withModifyKey(existingAccessControl.getModifyKey());
         }

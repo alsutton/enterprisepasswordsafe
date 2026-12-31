@@ -33,6 +33,7 @@ import com.enterprisepasswordsafe.database.UserDAO;
 import com.enterprisepasswordsafe.engine.accesscontrol.AccessControl;
 import com.enterprisepasswordsafe.engine.accesscontrol.GroupAccessControl;
 import com.enterprisepasswordsafe.engine.accesscontrol.PasswordPermission;
+import com.enterprisepasswordsafe.engine.accesscontrol.UserAccessControl;
 import com.enterprisepasswordsafe.engine.configuration.TestJDBCConfiguration;
 import com.enterprisepasswordsafe.engine.permissions.PermissionSetter;
 import com.enterprisepasswordsafe.engine.tests.utils.PasswordTestUtils;
@@ -270,7 +271,7 @@ public class ChangePermissionsActionTests {
     }
 
     @Test
-    public void testProcessDeletesExistingPermissionsAndCommits()
+    public void testProcessReplacesExistingPermissionsAndCommits()
             throws Exception {
         String runId = Long.toString(System.nanoTime());
         User adminUser = getAdminUser();
@@ -300,15 +301,21 @@ public class ChangePermissionsActionTests {
         withProxiedConnection(handler, () -> action.process(node, password));
 
         // Everything that was in place before the action ran has been
-        // cleared out, ready for the new permissions to be stored.
+        // cleared out and the requested permissions stored in their place
+        // (issue #366: with overwrite=true the setter must write the new
+        // controls rather than leaving the password with none).
         Assertions.assertEquals(0,
                 countAccessControlRows("user_access_control", "user_id",
                         adminUser.getId(), passwordId),
                 "The pre-existing user access control should have been deleted");
-        Assertions.assertEquals(0,
+        Assertions.assertEquals(1,
+                countAccessControlRows("user_access_control", "user_id",
+                        targetUser.getId(), passwordId),
+                "The requested user access control should have been stored");
+        Assertions.assertEquals(1,
                 countAccessControlRows("group_access_control", "group_id",
                         targetGroup.getId(), passwordId),
-                "Any other group access control should have been deleted");
+                "The requested group access control should have been stored");
         // GroupAccessControlDAO.deleteAllForItem() deliberately spares the
         // admin group's row, so the admin's route to the password survives
         // the wipe.
@@ -318,6 +325,66 @@ public class ChangePermissionsActionTests {
                 "The admin group's access control should be left in place");
         Assertions.assertEquals(1, handler.commitCount,
                 "The new permissions should be committed in one transaction");
+    }
+
+    @Test
+    public void testProcessOverwriteReplacesExistingAccessControls()
+            throws Exception {
+        String runId = Long.toString(System.nanoTime());
+        User adminUser = getAdminUser();
+        Group adminGroup = GroupDAO.getInstance().getAdminGroup(adminUser);
+        String passwordId = PasswordTestUtils.createPassword(runId, adminUser);
+        Password password = PasswordDAO.getInstance().getById(adminUser, passwordId);
+        HierarchyNode node =
+                HierarchyNodeDAO.getInstance().getById(HierarchyNode.ROOT_NODE_ID);
+
+        User targetUser = createUser(adminGroup, runId + "u");
+        targetUser = UserDAO.getInstance().getByIdDecrypted(targetUser.getId(), adminGroup);
+        Group targetGroup = createGroup(adminUser, runId + "g");
+        User otherUser = createUser(adminGroup, runId + "o");
+        otherUser = UserDAO.getInstance().getByIdDecrypted(otherUser.getId(), adminGroup);
+
+        // Pre-existing controls: the target user and group hold READ, and
+        // another user holds READ as well.
+        UserAccessControlDAO.getInstance().create(targetUser, password, PasswordPermission.READ);
+        GroupAccessControlDAO.getInstance().create(targetGroup, password, PasswordPermission.READ);
+        UserAccessControlDAO.getInstance().create(otherUser, password, PasswordPermission.READ);
+
+        Map<String, PasswordPermission> userPermissions = new HashMap<>();
+        userPermissions.put(targetUser.getId(), PasswordPermission.MODIFY);
+        Map<String, PasswordPermission> groupPermissions = new HashMap<>();
+        groupPermissions.put(targetGroup.getId(), PasswordPermission.MODIFY);
+
+        ChangePermissionsAction action =
+                new ChangePermissionsAction(adminGroup, node, userPermissions, groupPermissions);
+        action.process(node, password);
+
+        // The requested controls have been stored in place of the old READ
+        // ones — with overwrite=true the password must not be left with no
+        // access controls after the delete (issue #366 data-loss scenario).
+        UserAccessControl replacedUac =
+                UserAccessControlDAO.getInstance().get(targetUser, password);
+        Assertions.assertNotNull(replacedUac,
+                "The requested user access control should have been stored");
+        Assertions.assertNotNull(replacedUac.getReadKey());
+        Assertions.assertNotNull(replacedUac.getModifyKey(),
+                "MODIFY permission should store a modify key");
+
+        GroupAccessControl replacedGac =
+                GroupAccessControlDAO.getInstance().get(targetGroup, password);
+        Assertions.assertNotNull(replacedGac,
+                "The requested group access control should have been stored");
+        Assertions.assertNotNull(replacedGac.getReadKey());
+        Assertions.assertNotNull(replacedGac.getModifyKey(),
+                "MODIFY permission should store a modify key");
+
+        // Controls for entities absent from the new maps were deleted.
+        Assertions.assertNull(UserAccessControlDAO.getInstance().get(otherUser, password),
+                "Access controls not requested in the new maps should have been deleted");
+        Assertions.assertNull(UserAccessControlDAO.getInstance().get(adminUser, passwordId),
+                "The admin user's control is deleted and not re-requested");
+        // The admin group's control is deliberately spared by the delete.
+        Assertions.assertNotNull(GroupAccessControlDAO.getInstance().get(adminGroup, password));
     }
 
     @Test
