@@ -201,48 +201,47 @@ public class ChangePasswordTests {
     // ------------------------------------------------------------------
 
     @Test
-    public void testMissingIdDoesNotFollowTheCreatePath() throws Exception {
-        // Characterisation of a genuine production bug: getPasswordContext
-        // guards the create path with `passwordId == null &&
-        // passwordId.length() == 0`, which dereferences the null id instead
-        // of short-circuiting (the operator should be `||`). A missing id
-        // therefore fails with a NullPointerException wrapped by doPost
-        // rather than creating a new password.
+    public void testMissingIdFollowsTheCreatePath() throws Exception {
+        // Regression coverage for issue #374: getPasswordContext used to
+        // guard the create path with `passwordId == null &&
+        // passwordId.length() == 0` - a condition that can never hold - so
+        // a missing id dereferenced null and the create path through this
+        // servlet was unreachable. With the disjunction fixed, a missing
+        // id creates a new password.
         User admin = getAdminUser();
         loginUser(admin);
         parameters.put("password_1", "new-password");
         parameters.put("password_2", "new-password");
         parameters.put("username", "some-username");
+        parameters.put("notes", "created by the test");
 
-        ServletException thrown = assertThrows(ServletException.class,
-                () -> newServlet().doPost(request, response));
+        newServlet().doPost(request, response);
 
-        assertEquals("The password could not be updated due to an error.", thrown.getMessage());
-        assertInstanceOf(NullPointerException.class, thrown.getCause());
-        verify(response, never()).sendRedirect(anyString());
-        verify(request, never()).getRequestDispatcher(anyString());
+        verify(session).setAttribute(BaseServlet.MESSAGE_ATTRIBUTE,
+                "The password was successfully changed.");
+        verify(response).sendRedirect("/eps/system/ViewPassword?id=null&otid=" + NEXT_OTID);
     }
 
     @Test
-    public void testEmptyIdDoesNotFollowTheCreatePathEither() throws Exception {
-        // The same broken guard means an empty id also skips the create
-        // path: it falls into the access-control lookup, which finds
-        // nothing for "", and the update is rejected. (The production
-        // message misspells "password" as "passsword" - the exact string
-        // is pinned here deliberately.)
+    public void testEmptyIdFollowsTheCreatePathToo() throws Exception {
+        // The same broken guard meant an empty id skipped the create path
+        // and was rejected by the access-control lookup instead (with a
+        // message misspelling "password" as "passsword", still tracked in
+        // issue #398 for the genuine no-access case). With the fix, an
+        // empty id also creates a new password.
         User admin = getAdminUser();
         loginUser(admin);
         parameters.put("id", "");
         parameters.put("password_1", "new-password");
         parameters.put("password_2", "new-password");
         parameters.put("username", "some-username");
+        parameters.put("notes", "created by the test");
 
-        ServletException thrown = assertThrows(ServletException.class,
-                () -> newServlet().doPost(request, response));
+        newServlet().doPost(request, response);
 
-        assertEquals("The password could not be updated due to an error.", thrown.getMessage());
-        assertEquals("You can not update the passsword.", thrown.getCause().getMessage());
-        verify(response, never()).sendRedirect(anyString());
+        verify(session).setAttribute(BaseServlet.MESSAGE_ATTRIBUTE,
+                "The password was successfully changed.");
+        verify(response).sendRedirect("/eps/system/ViewPassword?id=&otid=" + NEXT_OTID);
     }
 
     // ------------------------------------------------------------------
