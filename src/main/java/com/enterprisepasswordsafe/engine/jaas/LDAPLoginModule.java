@@ -45,7 +45,11 @@ public final class LDAPLoginModule
             attemptBind(getSimpleAuthEnvironment(), principal.toString(), userDetails.password);
             loginOK = true;
             return true;
+        } catch (LoginException ex) {
+            loginOK = false;
+            throw ex;
         } catch (Exception ex) {
+            loginOK = false;
             Logger.getLogger(LDAPLoginModule.class.getName()).
                     log(Level.WARNING, "Problem during authentication ", ex);
         }

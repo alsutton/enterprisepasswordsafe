@@ -47,12 +47,17 @@ public final class ActiveDirectoryLoginModule
         }
 
         UserDetails userDetails = getUserDetailsFromCallbacks();
-        String providerUrl = getBindUrl(options.get(DOMAIN_CONTROLLER_PARAMETERNAME).toString());
+        String providerUrl = getBindUrl(requireProviderUrl(
+                options.get(DOMAIN_CONTROLLER_PARAMETERNAME), DOMAIN_CONTROLLER_PARAMETERNAME));
         try {
             if(canBind(providerUrl, userDetails)) {
                 return true;
             }
+        } catch (LoginException ex) {
+            loginOK = false;
+            throw ex;
         } catch (Exception ex) {
+            loginOK = false;
             Logger.
                 getLogger(ActiveDirectoryLoginModule.class.getName()).
                     log(Level.WARNING, "Problem during authentication ", ex);
@@ -77,17 +82,17 @@ public final class ActiveDirectoryLoginModule
     }
 
     private boolean canBind(String providerUrl, UserDetails userDetails)
-            throws NamingException {
+            throws NamingException, LoginException {
         DirContext context = new InitialDirContext(getNoAuthEnvironment(providerUrl));
         try {
             return canBind(providerUrl, userDetails, context);
         } finally {
-            context.close();
+            closeContext(context);
         }
     }
 
     private boolean canBind(String providerUrl, UserDetails userDetails, DirContext context)
-            throws NamingException {
+            throws NamingException, LoginException {
         String searchFilter = "(&(objectClass=user)(sAMAccountName=" + escapeLdapFilterValue(userDetails.username) + "))";
         Hashtable<String,Object> rebindEnv = getSimpleAuthEnvironment(providerUrl);
 

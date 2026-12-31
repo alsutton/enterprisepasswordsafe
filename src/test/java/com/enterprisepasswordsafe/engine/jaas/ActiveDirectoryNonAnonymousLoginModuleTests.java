@@ -261,7 +261,8 @@ public class ActiveDirectoryNonAnonymousLoginModuleTests {
                 when(context.search(anyString(), anyString(), any(SearchControls.class)))
                         .thenReturn(resultsOf(searchResult("first"), searchResult("second")));
             } else if (index == 1) {
-                doThrow(new NamingException("invalid credentials")).when(context).close();
+                // Rejected credentials fail JNDI context construction.
+                throw new NamingException("invalid credentials");
             }
             // Index 2 (the second rebind) gets the default no-op behaviour.
         };
@@ -279,9 +280,9 @@ public class ActiveDirectoryNonAnonymousLoginModuleTests {
                 retryRun.environments().get(1).get(Context.SECURITY_CREDENTIALS));
         assertEquals("CN=second,CN=Users,dc=example,dc=com",
                 retryRun.environments().get(2).get(Context.SECURITY_PRINCIPAL));
-        // Every context - the search and both rebind attempts - is closed.
+        // The search and successful rebind contexts are closed; the refused
+        // bind never produced a context that the module could close.
         verify(retryRun.contexts().get(0)).close();
-        verify(retryRun.contexts().get(1)).close();
         verify(retryRun.contexts().get(2)).close();
 
         // If every rebind fails the login fails with the standard message.
@@ -290,7 +291,7 @@ public class ActiveDirectoryNonAnonymousLoginModuleTests {
                 when(context.search(anyString(), anyString(), any(SearchControls.class)))
                         .thenReturn(resultsOf(searchResult("first"), searchResult("second")));
             } else {
-                doThrow(new NamingException("invalid credentials")).when(context).close();
+                throw new NamingException("invalid credentials");
             }
         };
         ActiveDirectoryNonAnonymousLoginModule failModule = moduleWith(
@@ -302,8 +303,6 @@ public class ActiveDirectoryNonAnonymousLoginModuleTests {
         assertEquals(3, failRun.contexts().size());
         assertFalse(failModule.loginOK);
         verify(failRun.contexts().get(0)).close();
-        verify(failRun.contexts().get(1)).close();
-        verify(failRun.contexts().get(2)).close();
 
         // A search failure is reported the same way, but the search context
         // is still closed and no rebind is ever attempted.

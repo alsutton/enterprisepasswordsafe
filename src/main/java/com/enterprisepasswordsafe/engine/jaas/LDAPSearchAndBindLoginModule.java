@@ -16,7 +16,6 @@
 
 package com.enterprisepasswordsafe.engine.jaas;
 
-import javax.naming.Context;
 import javax.naming.NamingEnumeration;
 import javax.naming.NamingException;
 import javax.naming.directory.DirContext;
@@ -51,9 +50,9 @@ public final class LDAPSearchAndBindLoginModule
         UserDetails userDetails = getUserDetailsFromCallbacks();
 
         try {
-            Hashtable<String,Object> env = new Hashtable<>();
-            env.put(Context.INITIAL_CONTEXT_FACTORY, "com.sun.jndi.ldap.LdapCtxFactory");
-            env.put(Context.PROVIDER_URL, options.get(PROVIDER_URL_PARAMETERNAME));
+            String providerUrl = requireProviderUrl(
+                    options.get(PROVIDER_URL_PARAMETERNAME), PROVIDER_URL_PARAMETERNAME);
+            Hashtable<String,Object> env = getNoAuthEnvironment(providerUrl);
 
             DirContext context = new InitialDirContext(env);
             try {
@@ -61,9 +60,13 @@ public final class LDAPSearchAndBindLoginModule
                     return true;
                 }
             } finally {
-                context.close();
+                closeContext(context);
             }
+        } catch (LoginException ex) {
+            loginOK = false;
+            throw ex;
         } catch (Exception ex) {
+            loginOK = false;
             Logger.
                 getLogger(LDAPSearchAndBindLoginModule.class.getName()).
                     log(Level.WARNING, "Problem during authentication ", ex);
@@ -73,11 +76,11 @@ public final class LDAPSearchAndBindLoginModule
     }
 
     private boolean canBind(UserDetails userDetails, DirContext context)
-            throws NamingException {
+            throws NamingException, LoginException {
         String searchAttribute = (String) options.get(SEARCH_ATTRIBUTE_PARAMETERNAME);
 
         Hashtable<String,Object> rebindEnvironment =
-                getSimpleAuthEnvironment(options.get(PROVIDER_URL_PARAMETERNAME).toString());
+                getSimpleAuthEnvironment(options.get(PROVIDER_URL_PARAMETERNAME));
 
         String searchBase = (String) options.get(SEARCH_BASE_PARAMETERNAME);
 

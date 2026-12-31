@@ -28,6 +28,7 @@ import javax.naming.NamingException;
 import javax.naming.directory.InitialDirContext;
 import javax.security.auth.Subject;
 import javax.security.auth.callback.CallbackHandler;
+import javax.security.auth.login.LoginException;
 import java.util.ArrayList;
 import java.util.Hashtable;
 import java.util.List;
@@ -93,7 +94,7 @@ public class BaseLDAPLoginModuleTests {
     }
 
     @Test
-    public void getNoAuthEnvironment_setsFactoryAndProviderOnly() {
+    public void getNoAuthEnvironment_setsFactoryAndProviderOnly() throws Exception {
         TestLDAPLoginModule module = new TestLDAPLoginModule();
 
         Hashtable<String, Object> env =
@@ -114,7 +115,7 @@ public class BaseLDAPLoginModuleTests {
     }
 
     @Test
-    public void getSimpleAuthEnvironment_supportsConfiguredAndExplicitUrls() {
+    public void getSimpleAuthEnvironment_supportsConfiguredAndExplicitUrls() throws Exception {
         TestLDAPLoginModule module = new TestLDAPLoginModule();
         module.options = Map.of("url", "ldap://configured:389/");
 
@@ -139,19 +140,21 @@ public class BaseLDAPLoginModuleTests {
         Assertions.assertFalse(explicit.containsKey(Context.SECURITY_PRINCIPAL));
         Assertions.assertFalse(explicit.containsKey(Context.SECURITY_CREDENTIALS));
 
-        // Characterisation: a missing "url" option (or an explicitly null
-        // URL) reaches Hashtable.put(), which rejects null values, so the
-        // misconfiguration surfaces as a NullPointerException rather than
-        // a partially built environment.
         TestLDAPLoginModule missingUrlModule = new TestLDAPLoginModule();
         missingUrlModule.options = Map.of();
-        Assertions.assertThrows(NullPointerException.class,
-                missingUrlModule::getSimpleAuthEnvironment,
-                "A missing \"url\" option must fail loudly");
+        LoginException missingUrl = Assertions.assertThrows(LoginException.class,
+                missingUrlModule::getSimpleAuthEnvironment);
+        Assertions.assertTrue(missingUrl.getMessage().contains("url"),
+                "The configuration error must identify the missing option");
 
-        Assertions.assertThrows(NullPointerException.class,
-                () -> module.getSimpleAuthEnvironment((String) null),
-                "An explicitly null URL must fail loudly");
+        LoginException nullUrl = Assertions.assertThrows(LoginException.class,
+                () -> module.getSimpleAuthEnvironment((String) null));
+        Assertions.assertTrue(nullUrl.getMessage().contains("url"));
+
+        missingUrlModule.options = Map.of("url", " ");
+        Assertions.assertThrows(LoginException.class,
+                missingUrlModule::getSimpleAuthEnvironment,
+                "A blank URL is also a configuration error");
     }
 
     @Test
@@ -206,6 +209,26 @@ public class BaseLDAPLoginModuleTests {
                     env.get(Context.SECURITY_PRINCIPAL));
             Assertions.assertEquals("s3cret",
                     env.get(Context.SECURITY_CREDENTIALS));
+        }
+    }
+
+    @Test
+    public void canBindToServer_closeFailureAfterSuccessfulBindKeepsSuccess() throws Exception {
+        TestLDAPLoginModule module = new TestLDAPLoginModule();
+        module.loginOK = false;
+        Hashtable<String, Object> env = new Hashtable<>();
+
+        try (MockedConstruction<InitialDirContext> mockedContexts =
+                Mockito.mockConstruction(InitialDirContext.class,
+                        (mock, context) -> Mockito.doThrow(new NamingException("close failed"))
+                                .when(mock).close())) {
+            boolean bound = module.canBindToServer(env, "dc=example,dc=com",
+                    "cn=testuser", "s3cret");
+
+            Assertions.assertTrue(bound, "A successful bind must survive context teardown failure");
+            Assertions.assertTrue(module.loginOK,
+                    "A successful bind must leave loginOK true when close fails");
+            Assertions.assertEquals(1, mockedContexts.constructed().size());
         }
     }
 

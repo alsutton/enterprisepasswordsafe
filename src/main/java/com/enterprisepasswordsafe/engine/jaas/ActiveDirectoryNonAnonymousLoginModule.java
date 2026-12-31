@@ -75,12 +75,17 @@ public final class ActiveDirectoryNonAnonymousLoginModule
         }
 
         UserDetails userDetails = getUserDetailsFromCallbacks();
-        String providerUrl = getBindUrl(options.get(DOMAIN_CONTROLLER_PARAMETERNAME).toString());
+        String providerUrl = getBindUrl(requireProviderUrl(
+                options.get(DOMAIN_CONTROLLER_PARAMETERNAME), DOMAIN_CONTROLLER_PARAMETERNAME));
         try {
             if( attemptToBindWithCNs(userDetails, providerUrl, getCandidateUserCNs(providerUrl, userDetails)) ) {
                 return true;
             }
+        } catch (LoginException ex) {
+            loginOK = false;
+            throw ex;
         } catch (Exception ex) {
+            loginOK = false;
             Logger.getLogger(ActiveDirectoryNonAnonymousLoginModule.class.getName()).
                     log(Level.WARNING, "Problem during authentication ", ex);
         }
@@ -88,7 +93,8 @@ public final class ActiveDirectoryNonAnonymousLoginModule
         throw new FailedLoginException("Your Active Directory Server did not authenticate you.");
     }
 
-    private boolean attemptToBindWithCNs(UserDetails userDetails, String providerUrl, List<String> userCNs) {
+    private boolean attemptToBindWithCNs(UserDetails userDetails, String providerUrl, List<String> userCNs)
+            throws LoginException {
         if(userCNs.isEmpty()) {
             Logger.getLogger(ActiveDirectoryNonAnonymousLoginModule.class.getName()).
                     log(Level.WARNING,
@@ -103,6 +109,7 @@ public final class ActiveDirectoryNonAnonymousLoginModule
                 loginOK = true;
                 return true;
             } catch (Exception ex) {
+                loginOK = false;
                 Logger.getLogger(ActiveDirectoryNonAnonymousLoginModule.class.getName()).
                         log(Level.WARNING, "Failed to bind with " + bindDN, ex);
             }
@@ -154,7 +161,7 @@ public final class ActiveDirectoryNonAnonymousLoginModule
     }
 
     private List<String> getCandidateUserCNs(String providerUrl, UserDetails userDetails)
-            throws NamingException {
+            throws NamingException, LoginException {
         Hashtable<String,Object> env = getNoAuthEnvironment(providerUrl);
         addAuthenticationDetails(env);
 
@@ -173,7 +180,7 @@ public final class ActiveDirectoryNonAnonymousLoginModule
                 userCNs.add(userCN);
             }
         } finally {
-            context.close();
+            closeContext(context);
         }
         return userCNs;
     }

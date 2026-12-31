@@ -35,6 +35,7 @@ import javax.security.auth.callback.PasswordCallback;
 import javax.security.auth.login.FailedLoginException;
 import javax.security.auth.login.LoginException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Hashtable;
 import java.util.List;
@@ -113,6 +114,30 @@ public class LDAPSearchAndBindLoginModuleTests {
             assertTrue(constructed.constructed().isEmpty(),
                     "No JNDI context should be created when callback validation fails");
         }
+    }
+
+    @Test
+    public void login_missingOrNullProviderUrlIsConfigurationError() {
+        LDAPSearchAndBindLoginModule missingUrlModule = new LDAPSearchAndBindLoginModule();
+        missingUrlModule.initialize(new Subject(), callbackHandlerFor("testuser", password()),
+                Map.of(), Map.of(
+                        LDAPSearchAndBindLoginModule.SEARCH_BASE_PARAMETERNAME, SEARCH_BASE,
+                        LDAPSearchAndBindLoginModule.SEARCH_ATTRIBUTE_PARAMETERNAME,
+                        SEARCH_ATTRIBUTE));
+        LoginException missingUrl = assertThrows(LoginException.class, missingUrlModule::login);
+        assertEquals("Missing required LDAP configuration option: jndi.url",
+                missingUrl.getMessage());
+        assertFalse(missingUrlModule.loginOK);
+
+        Map<String, Object> nullUrlOptions = new HashMap<>();
+        nullUrlOptions.put(LDAPSearchAndBindLoginModule.PROVIDER_URL_PARAMETERNAME, null);
+        LDAPSearchAndBindLoginModule nullUrlModule = new LDAPSearchAndBindLoginModule();
+        nullUrlModule.initialize(new Subject(), callbackHandlerFor("testuser", password()),
+                Map.of(), nullUrlOptions);
+        LoginException nullUrl = assertThrows(LoginException.class, nullUrlModule::login);
+        assertEquals("Missing required LDAP configuration option: jndi.url",
+                nullUrl.getMessage());
+        assertFalse(nullUrlModule.loginOK);
     }
 
     @Test
@@ -268,8 +293,8 @@ public class LDAPSearchAndBindLoginModuleTests {
         Mockito.verify(searchFails.searchContexts.get(0)).close();
         assertFalse(searchFailureModule.loginOK);
 
-        // Closing the context fails: the close exception escapes the finally
-        // block and is reported as a failed login.
+        // Closing the context fails without a successful bind: cleanup is
+        // logged, and the login still fails with loginOK false.
         FakeDirectory closeFails = new FakeDirectory();
         closeFails.closeFailure = new NamingException("close failed");
         LDAPSearchAndBindLoginModule closeFailureModule =
@@ -285,26 +310,21 @@ public class LDAPSearchAndBindLoginModuleTests {
         Mockito.verify(closeFails.searchContexts.get(0)).close();
         assertFalse(closeFailureModule.loginOK);
 
-        // Characterisation: a close failure after a successful bind still
-        // fails the whole login - the finally block's exception overrides the
-        // pending "return true". The module is left with loginOK == true even
-        // though login() threw, which contradicts the JAAS contract that a
-        // failed login leaves loginOK false; pinned here as the actual
-        // behaviour of the current implementation.
+        // A close failure after a successful bind is cleanup failure, not a
+        // failed authentication. The successful JAAS result is preserved and
+        // loginOK remains consistent with it.
         FakeDirectory closeFailsAfterBind = new FakeDirectory();
         closeFailsAfterBind.matches.add(searchResult("uid=user1,ou=people," + SEARCH_BASE));
         closeFailsAfterBind.closeFailure = new NamingException("close failed");
         LDAPSearchAndBindLoginModule closeAfterBindModule =
                 moduleWithCallbackHandler(callbackHandlerFor("testuser", password()));
 
-        FailedLoginException closeAfterBindFailure;
         try (MockedConstruction<InitialDirContext> ignored = Mockito.mockConstruction(
                 InitialDirContext.class, closeFailsAfterBind::prepare)) {
-            closeAfterBindFailure = assertThrows(FailedLoginException.class,
-                    closeAfterBindModule::login);
+            assertTrue(closeAfterBindModule.login());
         }
-        assertEquals(FAILED_LOGIN_MESSAGE, closeAfterBindFailure.getMessage());
         assertTrue(closeAfterBindModule.loginOK);
+        Mockito.verify(closeFailsAfterBind.searchContexts.get(0)).close();
     }
 
     /**
