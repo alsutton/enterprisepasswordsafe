@@ -46,16 +46,17 @@ import static org.mockito.Mockito.when;
  */
 public class UserDAOTests {
 
-    /**
-     * The password of the synthetic master-admin user built by
-     * {@link #createMasterAdminUser}.
-     */
-    private static final String MASTER_ADMIN_PASSWORD = "masterOldPw";
-
     @BeforeAll
     public static void initialise()
             throws Exception {
         TestJDBCConfiguration.forceTestingConfiguration();
+    }
+
+    @Test
+    public void testSeededAdminUsesMasterAdminId() throws Exception {
+        User admin = UserDAO.getInstance().getByName("admin");
+        assertEquals(UserClassifier.ADMIN_USER_ID, admin.getId());
+        assertTrue(new UserClassifier().isMasterAdmin(admin));
     }
 
     @Test
@@ -105,51 +106,41 @@ public class UserDAOTests {
     }
 
     /**
-     * The seeded admin user does NOT carry the reserved master-admin ID
-     * ("0"), so the master-admin branch of updatePassword has to be
-     * exercised with a user that does: this test builds one and pins that
-     * the password change re-encrypts the login password key (akey), the
-     * admin key (aakey, via updateAdminKey) and the membership keys, all
-     * consistently.
+     * The seeded admin is the master admin, so updatePassword must take its
+     * master-admin branch and re-encrypt the login, admin and membership keys.
      */
     @Test
     public void testUpdatePasswordForMasterAdminReEncryptsAdminKey()
             throws Exception {
-        resetMasterAdminState();
         Group adminGroup = getDecryptedAdminGroup();
-        User masterAdmin = createMasterAdminUser(adminGroup);
+        User masterAdmin = UserDAO.getInstance().getById(UserClassifier.ADMIN_USER_ID);
+        masterAdmin.decryptAccessKey("admin");
+        Group allUsersGroup = GroupDAO.getInstance().getByIdDecrypted(
+                Group.ALL_USERS_GROUP_ID, masterAdmin);
+        try {
+            byte[] akeyBefore = bytes("SELECT akey FROM application_users WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "'");
+            byte[] aakeyBefore = bytes("SELECT aakey FROM application_users WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "'");
 
-        byte[] akeyBefore = bytes("SELECT akey FROM application_users WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "'");
-        byte[] aakeyBefore = bytes("SELECT aakey FROM application_users WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "'");
+            UserDAO.getInstance().updatePassword(masterAdmin, "masterNewPw");
 
-        UserDAO.getInstance().updatePassword(masterAdmin, "masterNewPw");
+            User reloaded = UserDAO.getInstance().getById(UserClassifier.ADMIN_USER_ID);
+            assertTrue(reloaded.checkPassword("masterNewPw"));
+            assertFalse(reloaded.checkPassword("admin"));
+            reloaded.decryptAccessKey("masterNewPw");
 
-        // The login password hash must have been replaced...
-        User reloaded = UserDAO.getInstance().getById(UserClassifier.ADMIN_USER_ID);
-        assertTrue(reloaded.checkPassword("masterNewPw"));
-        assertFalse(reloaded.checkPassword(MASTER_ADMIN_PASSWORD));
+            User decryptedMasterAdmin = UserDAO.getInstance().getById(UserClassifier.ADMIN_USER_ID);
+            decryptedMasterAdmin.decryptAccessKey("masterNewPw");
+            Group refreshedAdminGroup = GroupDAO.getInstance().getAdminGroup(decryptedMasterAdmin);
+            User adminKeyProbe = UserDAO.getInstance().getById(UserClassifier.ADMIN_USER_ID);
+            adminKeyProbe.decryptAdminAccessKey(refreshedAdminGroup);
 
-        // ...and the access key must be decryptable with the new password,
-        // proving akey was re-encrypted with it.
-        reloaded.decryptAccessKey("masterNewPw");
-
-        // The admin key must have been re-encrypted with the admin group's
-        // key (updateAdminKey). The group key is now only reachable through
-        // the membership row, which must itself have been re-encrypted with
-        // the NEW user access key - so this chain also pins that.
-        User decryptedMasterAdmin = UserDAO.getInstance().getById(UserClassifier.ADMIN_USER_ID);
-        decryptedMasterAdmin.decryptAccessKey("masterNewPw");
-        Group refreshedAdminGroup = GroupDAO.getInstance().getAdminGroup(decryptedMasterAdmin);
-        User adminKeyProbe = UserDAO.getInstance().getById(UserClassifier.ADMIN_USER_ID);
-        adminKeyProbe.decryptAdminAccessKey(refreshedAdminGroup);
-
-        // Both key columns must actually have changed on disk - if the
-        // master-admin branch had been skipped the original aakey (also
-        // group-encrypted) would still decrypt and only this would catch it.
-        assertFalse(Arrays.equals(akeyBefore,
-                bytes("SELECT akey FROM application_users WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "'")));
-        assertFalse(Arrays.equals(aakeyBefore,
-                bytes("SELECT aakey FROM application_users WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "'")));
+            assertFalse(Arrays.equals(akeyBefore,
+                    bytes("SELECT akey FROM application_users WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "'")));
+            assertFalse(Arrays.equals(aakeyBefore,
+                    bytes("SELECT aakey FROM application_users WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "'")));
+        } finally {
+            resetMasterAdminState(adminGroup, allUsersGroup);
+        }
     }
 
     /**
@@ -172,67 +163,54 @@ public class UserDAOTests {
      * updatePassword manages a transaction and must restore the caller's
      * auto-commit state even when a statement inside it fails. The
      * master-admin path re-encrypts the user's access control keys before
-     * it fails here (the membership key is corrupted so that
-     * MembershipDAO.updateEncryptionOnKeys throws mid-transaction), so
-     * there is real in-transaction work for the rollback to undo.
+     * it fails here, so there is real in-transaction work to roll back.
      */
     @Test
     public void testUpdatePasswordRollsBackAndRestoresAutoCommitOnFailure()
             throws Exception {
-        resetMasterAdminState();
         Group adminGroup = getDecryptedAdminGroup();
-        User masterAdmin = createMasterAdminUser(adminGroup);
-
-        // Give the master admin a user access control row whose keys are
-        // encrypted with his access key: the transaction rewrites them
-        // before the failure point.
-        KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance("RSA");
-        keyPairGenerator.initialize(2048);
-        KeyPair keyPair = keyPairGenerator.generateKeyPair();
-        try (PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(
-                "INSERT INTO user_access_control (user_id, item_id, rkey, mkey) VALUES (?, ?, ?, ?)")) {
-            ps.setString(1, UserClassifier.ADMIN_USER_ID);
-            ps.setString(2, "rollback_item");
-            ps.setBytes(3, KeyUtils.encryptKey(keyPair.getPublic(), masterAdmin.getKeyEncrypter()));
-            ps.setBytes(4, KeyUtils.encryptKey(keyPair.getPrivate(), masterAdmin.getKeyEncrypter()));
-            ps.executeUpdate();
-        }
-
-        byte[] rkeyBefore = bytes("SELECT rkey FROM user_access_control WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "' AND item_id = 'rollback_item'");
-        byte[] mkeyBefore = bytes("SELECT mkey FROM user_access_control WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "' AND item_id = 'rollback_item'");
-        byte[] aakeyBefore = bytes("SELECT aakey FROM application_users WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "'");
-        byte[] akeyBefore = bytes("SELECT akey FROM application_users WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "'");
-        byte[] passwordBefore = bytes("SELECT user_pass_b FROM application_users WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "'");
-
-        // Corrupt the membership key so that re-encrypting the memberships
-        // fails after the access control keys have already been rewritten.
-        // All-zero bytes are guaranteed to fail PKCS#5 padding checks.
-        try (PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(
-                "UPDATE membership SET akey = ? WHERE user_id = ? AND group_id = ?")) {
-            ps.setBytes(1, new byte[32]);
-            ps.setString(2, UserClassifier.ADMIN_USER_ID);
-            ps.setString(3, Group.ADMIN_GROUP_ID);
-            ps.executeUpdate();
-        }
-
+        User masterAdmin = UserDAO.getInstance().getById(UserClassifier.ADMIN_USER_ID);
+        masterAdmin.decryptAccessKey("admin");
+        Group allUsersGroup = GroupDAO.getInstance().getByIdDecrypted(
+                Group.ALL_USERS_GROUP_ID, masterAdmin);
         try {
+            KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance("RSA");
+            keyPairGenerator.initialize(2048);
+            KeyPair keyPair = keyPairGenerator.generateKeyPair();
+            try (PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(
+                    "INSERT INTO user_access_control (user_id, item_id, rkey, mkey) VALUES (?, ?, ?, ?)")) {
+                ps.setString(1, UserClassifier.ADMIN_USER_ID);
+                ps.setString(2, "rollback_item");
+                ps.setBytes(3, KeyUtils.encryptKey(keyPair.getPublic(), masterAdmin.getKeyEncrypter()));
+                ps.setBytes(4, KeyUtils.encryptKey(keyPair.getPrivate(), masterAdmin.getKeyEncrypter()));
+                ps.executeUpdate();
+            }
+
+            byte[] rkeyBefore = bytes("SELECT rkey FROM user_access_control WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "' AND item_id = 'rollback_item'");
+            byte[] mkeyBefore = bytes("SELECT mkey FROM user_access_control WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "' AND item_id = 'rollback_item'");
+            byte[] aakeyBefore = bytes("SELECT aakey FROM application_users WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "'");
+            byte[] akeyBefore = bytes("SELECT akey FROM application_users WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "'");
+            byte[] passwordBefore = bytes("SELECT user_pass_b FROM application_users WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "'");
+
+            try (PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(
+                    "UPDATE membership SET akey = ? WHERE user_id = ? AND group_id = ?")) {
+                ps.setBytes(1, new byte[32]);
+                ps.setString(2, UserClassifier.ADMIN_USER_ID);
+                ps.setString(3, Group.ADMIN_GROUP_ID);
+                ps.executeUpdate();
+            }
+
             assertThrows(GeneralSecurityException.class,
                     () -> UserDAO.getInstance().updatePassword(masterAdmin, "shouldNotStick"));
 
-            // Everything the failed transaction touched must have been
-            // rolled back: the re-encrypted access control keys, the admin
-            // key and the login password/key columns alike.
             assertArrayEquals(rkeyBefore, bytes("SELECT rkey FROM user_access_control WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "' AND item_id = 'rollback_item'"));
             assertArrayEquals(mkeyBefore, bytes("SELECT mkey FROM user_access_control WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "' AND item_id = 'rollback_item'"));
             assertArrayEquals(aakeyBefore, bytes("SELECT aakey FROM application_users WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "'"));
             assertArrayEquals(akeyBefore, bytes("SELECT akey FROM application_users WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "'"));
             assertArrayEquals(passwordBefore, bytes("SELECT user_pass_b FROM application_users WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "'"));
-
-            // The caller's auto-commit state must be restored even though
-            // the transaction blew up half way through.
             assertTrue(BOMFactory.getCurrentConntection().getAutoCommit());
         } finally {
-            resetMasterAdminState();
+            resetMasterAdminState(adminGroup, allUsersGroup);
         }
     }
 
@@ -341,17 +319,23 @@ public class UserDAOTests {
     }
 
     /**
-     * Remove any state left behind by a previous master-admin test: the
-     * seeded admin user does NOT use the reserved ID "0", so user "0"
-     * only ever exists because one of these tests built it.
+     * Restore the seeded master admin after a password-change test. The
+     * captured groups retain their keys while the user row is replaced.
      */
-    private static void resetMasterAdminState()
-            throws SQLException {
+    private static void resetMasterAdminState(final Group adminGroup, final Group allUsersGroup)
+            throws Exception {
         for(String table : new String[] {"user_access_control", "membership", "application_users"}) {
             try (Statement stmt = BOMFactory.getCurrentConntection().createStatement()) {
                 stmt.executeUpdate("DELETE FROM " + table + " WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "'");
             }
         }
+
+        User adminUser = new User(UserClassifier.ADMIN_USER_ID, "admin", "admin",
+                "EPS Administrator", "unknown");
+        UserDAO.getInstance().write(adminUser, adminGroup, "admin");
+        MembershipDAO membershipDAO = MembershipDAO.getInstance();
+        membershipDAO.create(adminUser, adminGroup);
+        membershipDAO.create(adminUser, allUsersGroup);
     }
 
     /**
@@ -365,35 +349,4 @@ public class UserDAOTests {
         return GroupDAO.getInstance().getAdminGroup(admin);
     }
 
-    /**
-     * Build a user carrying the reserved master-admin ID ("0") - the only
-     * ID for which UserClassifier.isMasterAdmin is true - with a valid
-     * membership of the admin group, entirely through the production DAO
-     * code paths. The ID is fixed up afterwards because the User
-     * constructor always allocates a generated ID.
-     */
-    private static User createMasterAdminUser(final Group adminGroup)
-            throws NoSuchAlgorithmException, SQLException, GeneralSecurityException {
-        User tempUser = new User("masteradmin", MASTER_ADMIN_PASSWORD, "Master Administrator", "masteradmin@example.com");
-        UserDAO.getInstance().write(tempUser, adminGroup, MASTER_ADMIN_PASSWORD);
-        MembershipDAO.getInstance().create(tempUser, adminGroup);
-
-        // Move the user (and its membership) onto the reserved master-admin ID.
-        try (PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(
-                "UPDATE application_users SET user_id = ? WHERE user_id = ?")) {
-            ps.setString(1, UserClassifier.ADMIN_USER_ID);
-            ps.setString(2, tempUser.getId());
-            ps.executeUpdate();
-        }
-        try (PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(
-                "UPDATE membership SET user_id = ? WHERE user_id = ?")) {
-            ps.setString(1, UserClassifier.ADMIN_USER_ID);
-            ps.setString(2, tempUser.getId());
-            ps.executeUpdate();
-        }
-
-        User masterAdmin = UserDAO.getInstance().getById(UserClassifier.ADMIN_USER_ID);
-        masterAdmin.decryptAccessKey(MASTER_ADMIN_PASSWORD);
-        return masterAdmin;
-    }
 }

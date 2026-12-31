@@ -21,11 +21,9 @@ import com.enterprisepasswordsafe.database.AuthenticationSourceDAO;
 import com.enterprisepasswordsafe.database.BOMFactory;
 import com.enterprisepasswordsafe.database.ConfigurationDAO;
 import com.enterprisepasswordsafe.database.ConfigurationOption;
-import com.enterprisepasswordsafe.database.Group;
 import com.enterprisepasswordsafe.database.GroupDAO;
 import com.enterprisepasswordsafe.database.IPZone;
 import com.enterprisepasswordsafe.database.IPZoneDAO;
-import com.enterprisepasswordsafe.database.MembershipDAO;
 import com.enterprisepasswordsafe.database.User;
 import com.enterprisepasswordsafe.database.UserDAO;
 import com.enterprisepasswordsafe.database.UserIPZoneRestriction;
@@ -56,7 +54,6 @@ import java.security.GeneralSecurityException;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -92,20 +89,16 @@ import static org.mockito.Mockito.when;
  * <p>Characterisations of actual (if imperfect) behaviour, pinned so any
  * change is deliberate:
  * <ul>
- * <li>{@code UserDAO.getByName} filters out disabled users, so the
- * servlet's {@code !theUser.isEnabled()} branch is unreachable through
- * the login flow: a disabled user is audited and reported exactly like a
- * non-existent one ("non-existent user"), never "disabled user".</li>
+ * <li>The login flow looks up disabled users only for its audit branch;
+ * disabled and unknown users receive the same generic login error.</li>
  * <li>A failed external authentication increments the failed-login counter
  * <em>before</em> the servlet diverts a locally-matching password to
  * /passwordsync.jsp: the increment happens inside
  * {@code UserDAO.authenticateUser}'s LoginException handling, which does
  * not know about the password-sync path.</li>
- * <li>The seeded "admin" user does <em>not</em> carry the reserved
- * master-admin ID ("0"), so the master-admin exemption in
- * {@code UserDAO.authenticateUser} only applies to a user explicitly
- * built with that ID (as {@code UserDAOTests} does); the exemption is
- * pinned with such a synthetic user here.</li>
+ * <li>The seeded "admin" user carries the reserved master-admin ID ("0"),
+ * so the master-admin exemption in {@code UserDAO.authenticateUser}
+ * applies to the default administrator.</li>
  * <li>{@code VerifyLogin.getServletInfo()} returns "Servlet to delete a
  * group from the system" — a copy-and-paste leftover from another servlet.</li>
  * <li>The {@code !user.checkPassword(password)} guard in
@@ -222,14 +215,12 @@ public class VerifyLoginTests {
     }
 
     /**
-     * Characterisation: a disabled user never reaches the servlet's
-     * "disabled user" branch, because {@code UserDAO.getByName} filters
-     * disabled rows out of its query. The observable behaviour is
-     * therefore identical to the unknown-user case — the audit entry says
-     * "non-existent user", not "disabled user" — and is pinned here.
+     * A disabled account must reach the servlet's disabled-user audit
+     * branch. The lookup includes disabled rows only for this login flow;
+     * the response remains the same generic error used for an unknown user.
      */
     @Test
-    public void disabledUserIsAuditedAsNonExistentAndRedirectedToLogin() throws Exception {
+    public void disabledUserIsAuditedAsDisabledAndRedirectedToLoginWithGenericError() throws Exception {
         User disabledUser = UserDAO.getInstance().createUser(adminUser,
                 "disableduser", "Disabled User", "disabledpass", "disabled@example.com");
         disabledUser.setEnabled(false);
@@ -243,10 +234,12 @@ public class VerifyLoginTests {
         verify(response).sendRedirect(LOGIN_PAGE);
         verify(session).setAttribute(BaseServlet.ERROR_ATTRIBUTE, GENERIC_LOGIN_ERROR);
 
-        List<String> events = auditEventsLike("%non-existent user (disableduser)%");
-        assertEquals(1, events.size(), "Exactly one audit entry expected for the disabled user");
-        assertEquals("An attempt was made to log in as a non-existent user (disableduser) from "
+        List<String> events = auditEventsLike("%disabled user (disableduser)%");
+        assertEquals(1, events.size(), "Exactly one disabled-user audit entry expected");
+        assertEquals("An attempt was made to log in as a disabled user (disableduser) from "
                 + REMOTE_HOST + ". ", events.get(0));
+        assertEquals(0, auditEventsLike("%non-existent user (disableduser)%").size(),
+                "A disabled account must not be misreported as non-existent in the audit log");
     }
 
     //------------------------
@@ -370,39 +363,26 @@ public class VerifyLoginTests {
     }
 
     /**
-     * The master-admin exemption in {@code UserDAO.authenticateUser}: a
-     * failed login for the user carrying the reserved master-admin ID ("0")
-     * must NOT count towards the failed-login threshold. The seeded "admin"
-     * user does not carry that ID (see {@code UserDAOTests}), so the test
-     * builds a synthetic master admin exactly the same way.
+     * The seeded administrator carries the reserved master-admin ID ("0"),
+     * so a failed login for that account must not increment its counter.
      */
     @Test
     public void failedMasterAdminLoginDoesNotIncrementTheFailedLoginCount() throws Exception {
-        String masterAdminPassword = "masterpass";
-        Group adminGroup = GroupDAO.getInstance().getAdminGroup(adminUser);
-        User masterAdmin = buildMasterAdminUser("rootadmin", masterAdminPassword, adminGroup);
-        try {
-            assertEquals(0, UserDAO.getInstance().getFailedLoginAttempts(
-                    UserDAO.getInstance().getById(UserClassifier.ADMIN_USER_ID)));
+        User masterAdmin = UserDAO.getInstance().getById(UserClassifier.ADMIN_USER_ID);
+        assertEquals(adminUser.getId(), masterAdmin.getId(),
+                "The seeded admin must be the master admin");
+        UserDAO.getInstance().setFailedLogins(masterAdmin, 0);
 
-            when(request.getParameter("username")).thenReturn("rootadmin");
-            when(request.getParameter("password")).thenReturn("wrongpassword");
+        when(request.getParameter("username")).thenReturn("admin");
+        when(request.getParameter("password")).thenReturn("wrongpassword");
 
-            servlet.doPost(request, response);
+        servlet.doPost(request, response);
 
-            // Still redirected to the login page with the generic error...
-            verify(response).sendRedirect(LOGIN_PAGE);
-            verify(session).setAttribute(BaseServlet.ERROR_ATTRIBUTE, GENERIC_LOGIN_ERROR);
-
-            // ...and the audit entry written, but the failed-login counter
-            // must be untouched for the master admin.
-            assertEquals(1, auditEventsLike("%the user rootadmin%").size());
-            assertEquals(0, UserDAO.getInstance().getFailedLoginAttempts(
-                    UserDAO.getInstance().getById(UserClassifier.ADMIN_USER_ID)),
-                    "Failed logins must not be counted for the master admin");
-        } finally {
-            deleteMasterAdminState();
-        }
+        verify(response).sendRedirect(LOGIN_PAGE);
+        verify(session).setAttribute(BaseServlet.ERROR_ATTRIBUTE, GENERIC_LOGIN_ERROR);
+        assertEquals(1, auditEventsLike("%the user admin%").size());
+        assertEquals(0, UserDAO.getInstance().getFailedLoginAttempts(masterAdmin),
+                "Failed logins must not be counted for the seeded master admin");
     }
 
     //------------------------
@@ -475,7 +455,7 @@ public class VerifyLoginTests {
         UserDAO brokenDao = mock(UserDAO.class);
         try (MockedStatic<UserDAO> userDaoStatic = mockStatic(UserDAO.class)) {
             userDaoStatic.when(UserDAO::getInstance).thenReturn(brokenDao);
-            when(brokenDao.getByName(anyString())).thenThrow(
+            when(brokenDao.getByNameIncludingDisabled(anyString())).thenThrow(
                     new DatabaseUnavailableException(new SQLException("pool down")));
 
             servlet.doPost(request, response);
@@ -494,7 +474,7 @@ public class VerifyLoginTests {
         UserDAO brokenDao = mock(UserDAO.class);
         try (MockedStatic<UserDAO> userDaoStatic = mockStatic(UserDAO.class)) {
             userDaoStatic.when(UserDAO::getInstance).thenReturn(brokenDao);
-            when(brokenDao.getByName(anyString())).thenThrow(dbFailure);
+            when(brokenDao.getByNameIncludingDisabled(anyString())).thenThrow(dbFailure);
 
             ServletException ex = assertThrows(ServletException.class,
                     () -> servlet.doPost(request, response));
@@ -516,7 +496,7 @@ public class VerifyLoginTests {
         UserDAO brokenDao = mock(UserDAO.class);
         try (MockedStatic<UserDAO> userDaoStatic = mockStatic(UserDAO.class)) {
             userDaoStatic.when(UserDAO::getInstance).thenReturn(brokenDao);
-            when(brokenDao.getByName("gseuser")).thenReturn(user);
+            when(brokenDao.getByNameIncludingDisabled("gseuser")).thenReturn(user);
             doThrow(cryptoFailure).when(brokenDao).authenticateUser(user, "gsepass");
 
             ServletException ex = assertThrows(ServletException.class,
@@ -562,45 +542,6 @@ public class VerifyLoginTests {
         UserIPZoneRestrictionDAO.getInstance().create(zone.getId(), user.getId(), rule);
 
         return user;
-    }
-
-    /**
-     * Build a user carrying the reserved master-admin ID ("0") — the only ID
-     * for which {@code UserClassifier.isMasterAdmin} is true — entirely
-     * through the production DAO code paths, fixing up the generated ID
-     * afterwards (the same technique as {@code UserDAOTests}).
-     */
-    private static User buildMasterAdminUser(final String username, final String password,
-                                             final Group adminGroup)
-            throws Exception {
-        User tempUser = new User(username, password, "Master Administrator",
-                username + "@example.com");
-        UserDAO.getInstance().write(tempUser, adminGroup, password);
-        MembershipDAO.getInstance().create(tempUser, adminGroup);
-
-        try (PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(
-                "UPDATE application_users SET user_id = ? WHERE user_id = ?")) {
-            ps.setString(1, UserClassifier.ADMIN_USER_ID);
-            ps.setString(2, tempUser.getId());
-            ps.executeUpdate();
-        }
-        try (PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(
-                "UPDATE membership SET user_id = ? WHERE user_id = ?")) {
-            ps.setString(1, UserClassifier.ADMIN_USER_ID);
-            ps.setString(2, tempUser.getId());
-            ps.executeUpdate();
-        }
-
-        return UserDAO.getInstance().getById(UserClassifier.ADMIN_USER_ID);
-    }
-
-    private static void deleteMasterAdminState() throws SQLException {
-        for (String table : new String[] {"user_access_control", "membership", "application_users"}) {
-            try (Statement stmt = BOMFactory.getCurrentConntection().createStatement()) {
-                stmt.executeUpdate("DELETE FROM " + table
-                        + " WHERE user_id = '" + UserClassifier.ADMIN_USER_ID + "'");
-            }
-        }
     }
 
     private static List<String> auditEventsLike(final String pattern) throws SQLException {

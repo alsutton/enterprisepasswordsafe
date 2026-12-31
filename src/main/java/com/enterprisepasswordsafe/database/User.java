@@ -154,7 +154,25 @@ public final class User
     public User(final String newUserName, final String newPassword,
             final String newFullName, final String newEmail)
         throws NoSuchAlgorithmException {
-        super(IDGenerator.getID());
+        this(IDGenerator.getID(), newUserName, newPassword, newFullName, newEmail);
+    }
+
+    /**
+     * Creates a new User object with a specific ID.
+     *
+     * @param id The ID for the user.
+     * @param newUserName The users login name.
+     * @param newPassword The users password.
+     * @param newFullName The users full name.
+     * @param newEmail The users email.
+     *
+     * @throws NoSuchAlgorithmException Thrown if there is a problem generating the users
+     * access key.
+     */
+    public User(final String id, final String newUserName, final String newPassword,
+            final String newFullName, final String newEmail)
+        throws NoSuchAlgorithmException {
+        super(id);
         userName = newUserName;
         fullName = newFullName;
         email = newEmail;

@@ -85,7 +85,7 @@ public final class VerifyLogin extends LoginAuthenticationServlet {
 
 	private User getUser(HttpServletRequest request, final String username)
             throws SQLException, UnsupportedEncodingException, GeneralSecurityException {
-        User theUser = UserDAO.getInstance().getByName(username);
+        User theUser = UserDAO.getInstance().getByNameIncludingDisabled(username);
         if (theUser == null) {
             TamperproofEventLogDAO.getInstance().create(TamperproofEventLog.LOG_LEVEL_AUTHENTICATION,
                     null, "An attempt was made to log in as a non-existent user ("
