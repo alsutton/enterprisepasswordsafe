@@ -153,13 +153,14 @@ public class ActiveDirectoryNonAnonymousLoginModuleTests {
                 downLevelPrincipal.environments().get(0).get(Context.SECURITY_PRINCIPAL));
 
         // Without the bind-user option the module cannot build an
-        // environment at all: the NullPointerException from dereferencing
-        // the missing option is swallowed by login()'s catch-all and
-        // reported as a plain failed login, and no directory context is
-        // ever created.
+        // environment at all. It reports the configuration error directly,
+        // rather than hiding a NullPointerException behind a generic
+        // authentication failure, and no directory context is created.
         LoginRun missingOption = loginWithBindUser(null);
-        FailedLoginException missingOptionFailure = assertInstanceOf(FailedLoginException.class, missingOption.thrown());
-        assertEquals(FAILED_LOGIN_MESSAGE, missingOptionFailure.getMessage());
+        LoginException missingOptionFailure = assertInstanceOf(LoginException.class, missingOption.thrown());
+        assertEquals(LoginException.class, missingOptionFailure.getClass());
+        assertEquals("Missing required Active Directory configuration option: ad.user",
+                missingOptionFailure.getMessage());
         assertTrue(missingOption.contexts().isEmpty());
         assertTrue(missingOption.environments().isEmpty());
     }
@@ -323,15 +324,31 @@ public class ActiveDirectoryNonAnonymousLoginModuleTests {
     }
 
     @Test
+    public void candidateSearch_validDirectoryData_allowsSuccessfulBind() throws Exception {
+        // A normal search result with a cn attribute still follows the
+        // existing search-and-rebind flow.
+        ActiveDirectoryNonAnonymousLoginModule module = moduleWith(
+                usernamePasswordHandler("testuser", "testpassword"), standardOptions());
+        LoginRun run = runLoginCapture(module,
+                recordingSearch(new String[] { "jdoe" }, new AtomicReference<>(),
+                        new AtomicReference<>(), new AtomicReference<>()));
+
+        assertNull(run.thrown());
+        assertTrue(run.loginResult());
+        assertTrue(module.loginOK);
+        assertEquals(2, run.contexts().size());
+        assertEquals("CN=jdoe,CN=Users,dc=example,dc=com",
+                run.environments().get(1).get(Context.SECURITY_PRINCIPAL));
+        verify(run.contexts().get(0)).close();
+        verify(run.contexts().get(1)).close();
+    }
+
+    @Test
     public void candidateSearch_handlesMissingCNAttribute() throws Exception {
-        // A search result without a cn attribute makes the module
-        // dereference null (getAttributes().get("cn").get()); the resulting
-        // NullPointerException does not escape to the caller because
-        // login()'s catch-all converts it into the standard failed-login
-        // exception. This test pins that current behaviour - if a null
-        // guard is ever added to the production code the observable
-        // outcome stays the same, but the absence of any rebind attempt
-        // and the closure of the search context must still hold.
+        // A search result without a cn attribute is invalid directory data.
+        // Report that directly instead of dereferencing null and hiding the
+        // problem behind the standard authentication failure. No rebind is
+        // attempted, the search context is closed, and login remains closed.
         ActiveDirectoryNonAnonymousLoginModule module = moduleWith(
                 usernamePasswordHandler("testuser", "testpassword"), standardOptions());
         DirContextBehavior missingCN = (index, context) -> {
@@ -343,10 +360,10 @@ public class ActiveDirectoryNonAnonymousLoginModuleTests {
 
         LoginRun run = runLoginCapture(module, missingCN);
 
-        FailedLoginException failure = assertInstanceOf(FailedLoginException.class, run.thrown());
-        assertEquals(FAILED_LOGIN_MESSAGE, failure.getMessage());
-        // No rebind was attempted and the search context was closed even
-        // though the candidate loop blew up.
+        LoginException failure = assertInstanceOf(LoginException.class, run.thrown());
+        assertEquals(LoginException.class, failure.getClass());
+        assertEquals("Active Directory search result is missing required attribute: cn",
+                failure.getMessage());
         assertEquals(1, run.contexts().size());
         verify(run.contexts().get(0)).close();
         assertFalse(module.loginOK);
