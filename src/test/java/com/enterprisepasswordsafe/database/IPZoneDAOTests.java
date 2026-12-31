@@ -140,15 +140,16 @@ public class IPZoneDAOTests extends EmbeddedDatabaseTestBase {
     }
 
     /**
-     * Characterisation: UPDATE_ZONE binds name, start, end and the ID, but
-     * not ip_version, so changing the version on the entity and calling
-     * update() leaves the stored version alone. (Worth a second look if
-     * version changes are ever meant to stick: the edit JSP posts
-     * ip.version and StoreIPZone sets it on the entity before updating.)
+     * Regression coverage for issue #376: UPDATE_ZONE used to bind name,
+     * start, end and the ID, but not ip_version, so changing the version on
+     * the entity and calling update() left the stored version alone. The
+     * edit JSP posts ip.version and StoreIPZone sets it on the entity
+     * before updating, so version changes are meant to stick; the update
+     * now rebinds ip_version.
      */
 
     @Test
-    public void testUpdateDoesNotRebindIpVersion() throws SQLException {
+    public void testUpdateRebindsIpVersion() throws SQLException {
         IPZone zone = new IPZone("versioned-zone", 4, "192168001001", "192168001255");
         dao.store(zone);
 
@@ -157,8 +158,8 @@ public class IPZoneDAOTests extends EmbeddedDatabaseTestBase {
 
         IPZone fetched = dao.getById(zone.getId());
         assertNotNull(fetched);
-        assertEquals(4, fetched.getIpVersion(),
-                "update() does not bind ip_version, so the stored version is unchanged");
+        assertEquals(6, fetched.getIpVersion(),
+                "update() must rebind ip_version, so the stored version follows the entity");
     }
 
     @Test

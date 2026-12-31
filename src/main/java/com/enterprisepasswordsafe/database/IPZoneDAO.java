@@ -34,7 +34,7 @@ public class IPZoneDAO
         "INSERT INTO ip_zones(ip_zone_id, name, ip_version, ip_start, ip_end) VALUES( ?, ?, ?, ?, ?)";
 
     private static final String UPDATE_ZONE =
-        "UPDATE ip_zones SET name = ?, ip_start = ?, ip_end = ? WHERE ip_zone_id = ?";
+        "UPDATE ip_zones SET name = ?, ip_version = ?, ip_start = ?, ip_end = ? WHERE ip_zone_id = ?";
 
     private static final String DELETE_ZONE =
         "DELETE FROM ip_zones WHERE ip_zone_id = ?";
@@ -72,6 +72,7 @@ public class IPZoneDAO
         try(PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(UPDATE_ZONE)) {
             int idx = 1;
             ps.setString(idx++, zone.getName());
+            ps.setInt(idx++, zone.getIpVersion());
             ps.setString(idx++, zone.getStartIp());
             ps.setString(idx++, zone.getEndIp());
             ps.setString(idx, zone.getId());

@@ -59,25 +59,22 @@ import static org.mockito.Mockito.when;
  * servlet lets escape doPost() and that nothing was written.
  *
  * <p>
- * Characterisations of actual (if imperfect) behaviour, pinned so that any
- * change is a deliberate one:
+ * Regression coverage for issue #376: the form validation gaps this class
+ * used to pin (raw {@link NumberFormatException}s for a missing/non-numeric
+ * ip.version, a non-numeric IPv4 octet and a malformed IPv6 section; an NPE
+ * for an unknown zoneid; no 0-255 octet range checks; UPDATE not rebinding
+ * ip_version; "updated" announced for a freshly created zone; the "count
+ * not" typo in the ParseException wrapper) are all fixed, and the tests
+ * below pin the corrected behaviour:
  * <ul>
- * <li>doPost() only catches {@link ParseException} and {@link SQLException}.
- * A missing or non-numeric ip.version, a non-numeric IPv4 octet and a
- * malformed IPv6 section therefore leak a raw {@link NumberFormatException}
- * instead of a friendly ServletException (in production ErrorCatcherFilter
- * turns it into an error page).</li>
- * <li>An unknown zoneid makes IPZoneDAO.getById() return null, and the
- * servlet dereferences it, so an NPE escapes doPost().</li>
- * <li>IPZoneDAO's UPDATE does not rebind ip_version, so switching a zone's
- * ip.version on the edit form never changes the stored version (see also
- * the IPZoneDAOTests characterisation from issue #241).</li>
- * <li>IPv4 octets are not range-checked: numeric octets above 255 are
- * stored as-is (and octets of 1000+ even corrupt the 12-character buffer
- * layout), because only the token count is validated.</li>
- * <li>The success message reads "The zone has been updated." even when a
- * zone was just created, and the ParseException wrapper message contains
- * the production typo "count not" (pinned verbatim).</li>
+ * <li>a missing or non-numeric ip.version is rejected with a friendly
+ * ServletException;</li>
+ * <li>malformed IPv4/IPv6 addresses are reported as a ServletException
+ * wrapping a ParseException ("The IP zone could not be saved.");</li>
+ * <li>IPv4 octets outside 0-255 are rejected;</li>
+ * <li>an unknown zoneid is rejected with "The IP zone no longer exists.";</li>
+ * <li>IPZoneDAO's UPDATE rebinds ip_version;</li>
+ * <li>the success message distinguishes "created" from "updated".</li>
  * </ul>
  */
 @ExtendWith(MockitoExtension.class)
@@ -140,39 +137,36 @@ public class StoreIPZoneTests {
     }
 
     /**
-     * Characterisation: a missing ip.version leaks a raw
-     * NumberFormatException from Integer.parseInt() because doPost() only
-     * catches ParseException and SQLException. No zone is written and no
-     * redirect happens.
+     * Regression coverage for issue #376: a missing ip.version is now
+     * rejected with a friendly ServletException instead of leaking a raw
+     * NumberFormatException. No zone is written and no redirect happens.
      */
     @Test
-    public void missingIpVersionLeaksNumberFormatExceptionWithoutWritingZone() throws Exception {
+    public void missingIpVersionIsRejectedWithServletError() throws Exception {
         when(request.getParameter("zonename")).thenReturn("office-lan");
 
-        assertThrows(NumberFormatException.class,
+        ServletException ex = assertThrows(ServletException.class,
                 () -> new StoreIPZone().doPost(request, response));
 
+        assertEquals("An IP version must be specified.", ex.getMessage());
         assertTrue(dao.getAll().isEmpty(),
                 "No zone must be written when ip.version is missing");
         verify(response, never()).sendRedirect(anyString());
     }
 
     /**
-     * Characterisation: as above, a non-numeric ip.version leaks a raw
-     * NumberFormatException rather than being wrapped in a
-     * ServletException.
+     * Regression coverage for issue #376: as above, a non-numeric
+     * ip.version is now rejected with a friendly ServletException.
      */
     @Test
-    public void nonNumericIpVersionLeaksNumberFormatExceptionWithoutWritingZone() throws Exception {
+    public void nonNumericIpVersionIsRejectedWithServletError() throws Exception {
         when(request.getParameter("zonename")).thenReturn("office-lan");
         when(request.getParameter("ip.version")).thenReturn("abc");
 
-        NumberFormatException ex = assertThrows(NumberFormatException.class,
+        ServletException ex = assertThrows(ServletException.class,
                 () -> new StoreIPZone().doPost(request, response));
-        assertTrue(ex.getMessage().contains("abc"),
-                "The NumberFormatException must name the offending value, got: "
-                        + ex.getMessage());
 
+        assertEquals("The IP version must be a number.", ex.getMessage());
         assertTrue(dao.getAll().isEmpty(),
                 "No zone must be written when ip.version is not numeric");
         verify(response, never()).sendRedirect(anyString());
@@ -217,10 +211,10 @@ public class StoreIPZoneTests {
         assertEquals("192168001001", zone.getStartIp());
         assertEquals("192168001255", zone.getEndIp());
 
-        // Note: the message says "updated" even though the zone was just
-        // created (characterised, not fixed here).
+        // Regression coverage for issue #376: the message now says
+        // "created" for a freshly created zone.
         verify(session).setAttribute(BaseServlet.MESSAGE_ATTRIBUTE,
-                "The zone has been updated.");
+                "The zone has been created.");
         verify(response).sendRedirect("/eps/admin/EditIPZones");
     }
 
@@ -378,14 +372,14 @@ public class StoreIPZoneTests {
     }
 
     /**
-     * Characterisation: IPZoneDAO's UPDATE_ZONE statement binds name,
-     * start, end and the ID but not ip_version, so posting a different
-     * ip.version for an existing zone never changes the stored version
-     * (the servlet sets it on the in-memory entity, but it is not written
-     * back). Observed first in the IPZoneDAOTests work for issue #241.
+     * Regression coverage for issue #376: IPZoneDAO's UPDATE_ZONE
+     * statement used to bind name, start, end and the ID but not
+     * ip_version, so posting a different ip.version for an existing zone
+     * never changed the stored version. The update now rebinds it (observed
+     * first in the IPZoneDAOTests work for issue #241).
      */
     @Test
-    public void updateDoesNotRebindStoredIpVersion() throws Exception {
+    public void updateRebindsStoredIpVersion() throws Exception {
         dao.create("legacy-zone", 4, "192168001001", "192168001255");
         String zoneId = dao.getAll().get(0).getId();
 
@@ -403,9 +397,9 @@ public class StoreIPZoneTests {
         assertEquals("legacy-zone-v6", zone.getName());
         assertEquals("0".repeat(48), zone.getStartIp());
         assertEquals("0".repeat(47) + "1", zone.getEndIp());
-        assertEquals(4, zone.getIpVersion(),
-                "UPDATE does not rebind ip_version, so the stored "
-                        + "version stays 4 even though the form posted 6");
+        assertEquals(6, zone.getIpVersion(),
+                "UPDATE must rebind ip_version, so the stored version "
+                        + "follows the form");
         verify(response).sendRedirect("/eps/admin/EditIPZones");
     }
 
@@ -417,7 +411,9 @@ public class StoreIPZoneTests {
      * Wrong octet counts (too few on the start address, too many on the
      * end address) must be rejected as a ServletException wrapping a
      * ParseException, without any zone being written. The wrapper message
-     * contains the production typo "count not" — pinned verbatim.
+     * used to contain the production typo "count not"; since the issue
+     * #376 rework of these error paths it reads "The IP zone could not be
+     * saved.".
      */
     @Test
     public void malformedIpv4OctetCountIsRejectedWithServletException() throws Exception {
@@ -427,8 +423,7 @@ public class StoreIPZoneTests {
 
         ServletException tooFewEx = assertThrows(ServletException.class,
                 () -> new StoreIPZone().doPost(request, response));
-        assertEquals("The zone count not be created", tooFewEx.getMessage(),
-                "The production typo must be pinned verbatim");
+        assertEquals("The IP zone could not be saved.", tooFewEx.getMessage());
         assertInstanceOf(ParseException.class, tooFewEx.getCause());
         assertEquals("Incorrect number of values for an IPv4 address",
                 tooFewEx.getCause().getMessage());
@@ -441,7 +436,7 @@ public class StoreIPZoneTests {
 
         ServletException tooManyEx = assertThrows(ServletException.class,
                 () -> new StoreIPZone().doPost(tooManyRequest, response));
-        assertEquals("The zone count not be created", tooManyEx.getMessage());
+        assertEquals("The IP zone could not be saved.", tooManyEx.getMessage());
         assertInstanceOf(ParseException.class, tooManyEx.getCause());
 
         assertTrue(dao.getAll().isEmpty(),
@@ -450,21 +445,24 @@ public class StoreIPZoneTests {
     }
 
     /**
-     * Characterisation: a non-numeric IPv4 octet leaks a raw
-     * NumberFormatException from Integer.parseInt() (doPost() does not
-     * catch it), with no zone written and no redirect.
+     * Regression coverage for issue #376: a non-numeric IPv4 octet is now
+     * reported as a ServletException wrapping a ParseException instead of
+     * leaking a raw NumberFormatException, with no zone written and no
+     * redirect.
      */
     @Test
-    public void nonNumericIpv4OctetLeaksNumberFormatExceptionWithoutWritingZone() throws Exception {
+    public void nonNumericIpv4OctetIsRejectedWithServletException() throws Exception {
         when(request.getParameter("zonename")).thenReturn("office-lan");
         when(request.getParameter("ip.version")).thenReturn("4");
         when(request.getParameter("start")).thenReturn("1.2.3.x");
 
-        NumberFormatException ex = assertThrows(NumberFormatException.class,
+        ServletException ex = assertThrows(ServletException.class,
                 () -> new StoreIPZone().doPost(request, response));
-        assertTrue(ex.getMessage().contains("x"),
-                "The NumberFormatException must name the offending octet, got: "
-                        + ex.getMessage());
+
+        assertEquals("The IP zone could not be saved.", ex.getMessage());
+        assertInstanceOf(ParseException.class, ex.getCause());
+        assertEquals("IPv4 address octets must be numbers.",
+                ex.getCause().getMessage());
 
         assertTrue(dao.getAll().isEmpty(),
                 "No zone must be written for a non-numeric octet");
@@ -472,42 +470,49 @@ public class StoreIPZoneTests {
     }
 
     /**
-     * Characterisation: octets are only counted, never range-checked, so
-     * "999.1.1.1" is accepted and stored as "999" + "001" + "001" +
-     * "001". (An octet of 1000 or more would even exceed the 3-digit
-     * field layout; only the token count is validated.)
+     * Regression coverage for issue #376: octets used to be only counted,
+     * never range-checked, so "999.1.1.1" was stored verbatim (and an
+     * octet of 1000+ would corrupt the 3-digit field layout). Octets
+     * outside 0-255 are now rejected.
      */
     @Test
-    public void numericOutOfRangeIpv4OctetsAreStoredWithoutValidation() throws Exception {
+    public void numericOutOfRangeIpv4OctetsAreRejectedWithServletException() throws Exception {
         when(request.getParameter("zonename")).thenReturn("out-of-range");
         when(request.getParameter("ip.version")).thenReturn("4");
         when(request.getParameter("start")).thenReturn("999.1.1.1");
-        when(request.getParameter("end")).thenReturn("999.1.1.2");
-        when(request.getSession(true)).thenReturn(session);
 
-        new StoreIPZone().doPost(request, response);
+        ServletException ex = assertThrows(ServletException.class,
+                () -> new StoreIPZone().doPost(request, response));
 
-        List<IPZone> zones = dao.getAll();
-        assertEquals(1, zones.size(),
-                "The servlet performs no 0-255 range validation");
-        assertEquals("999001001001", zones.get(0).getStartIp());
-        assertEquals("999001001002", zones.get(0).getEndIp());
+        assertEquals("The IP zone could not be saved.", ex.getMessage());
+        assertInstanceOf(ParseException.class, ex.getCause());
+        assertEquals("IPv4 address octets must be between 0 and 255.",
+                ex.getCause().getMessage());
+
+        assertTrue(dao.getAll().isEmpty(),
+                "No zone must be written for out-of-range octets");
+        verify(response, never()).sendRedirect(anyString());
     }
 
     /**
-     * Characterisation: a malformed IPv6 section (non-hex digits) leaks a
-     * raw NumberFormatException from Integer.parseInt(section, 16),
-     * because getIPv6String() declares no ParseException and doPost() does
-     * not catch NumberFormatException. No zone is written, no redirect.
+     * Regression coverage for issue #376: a malformed IPv6 section
+     * (non-hex digits) used to leak a raw NumberFormatException; it is now
+     * reported as a ServletException wrapping a ParseException. No zone is
+     * written, no redirect.
      */
     @Test
-    public void malformedIpv6SectionLeaksNumberFormatExceptionWithoutWritingZone() throws Exception {
+    public void malformedIpv6SectionIsRejectedWithServletException() throws Exception {
         when(request.getParameter("zonename")).thenReturn("bad-ipv6");
         when(request.getParameter("ip.version")).thenReturn("6");
         when(request.getParameter("start")).thenReturn("gg::1");
 
-        assertThrows(NumberFormatException.class,
+        ServletException ex = assertThrows(ServletException.class,
                 () -> new StoreIPZone().doPost(request, response));
+
+        assertEquals("The IP zone could not be saved.", ex.getMessage());
+        assertInstanceOf(ParseException.class, ex.getCause());
+        assertEquals("IPv6 address sections must be hexadecimal numbers.",
+                ex.getCause().getMessage());
 
         assertTrue(dao.getAll().isEmpty(),
                 "No zone must be written for a malformed IPv6 section");
@@ -573,25 +578,49 @@ public class StoreIPZoneTests {
     //------------------------
 
     /**
-     * Characterisation: a zoneid that matches no row makes
-     * IPZoneDAO.getById() return null, and the servlet dereferences it
-     * without a check, so an NPE escapes doPost() (in production
-     * ErrorCatcherFilter turns it into an error page) and nothing is
+     * Regression coverage for issue #376: a zoneid that matches no row
+     * used to make the servlet dereference the null IPZone and leak an NPE;
+     * it is now rejected with a friendly ServletException and nothing is
      * written.
      */
     @Test
-    public void unknownZoneIdCausesNullPointerWithoutWritingZone() throws Exception {
+    public void unknownZoneIdIsRejectedWithServletError() throws Exception {
         when(request.getParameter("zoneid")).thenReturn("no-such-zone");
         when(request.getParameter("zonename")).thenReturn("ghost-zone");
         when(request.getParameter("ip.version")).thenReturn("4");
         when(request.getParameter("start")).thenReturn("192.168.1.1");
         when(request.getParameter("end")).thenReturn("192.168.1.255");
 
-        assertThrows(NullPointerException.class,
+        ServletException ex = assertThrows(ServletException.class,
                 () -> new StoreIPZone().doPost(request, response));
 
+        assertEquals("The IP zone no longer exists.", ex.getMessage());
         assertTrue(dao.getAll().isEmpty(),
                 "No zone must be written when the zoneid is unknown");
+        verify(response, never()).sendRedirect(anyString());
+    }
+
+    /**
+     * Regression coverage for issue #376: a completely missing address
+     * parameter used to leak a raw NullPointerException from the address
+     * parsers; it is now reported as a ServletException wrapping a
+     * ParseException.
+     */
+    @Test
+    public void missingAddressParameterIsRejectedWithServletException() throws Exception {
+        when(request.getParameter("zonename")).thenReturn("no-address");
+        when(request.getParameter("ip.version")).thenReturn("4");
+
+        ServletException ex = assertThrows(ServletException.class,
+                () -> new StoreIPZone().doPost(request, response));
+
+        assertEquals("The IP zone could not be saved.", ex.getMessage());
+        assertInstanceOf(ParseException.class, ex.getCause());
+        assertEquals("An IPv4 address must be specified.",
+                ex.getCause().getMessage());
+
+        assertTrue(dao.getAll().isEmpty(),
+                "No zone must be written when the address parameter is missing");
         verify(response, never()).sendRedirect(anyString());
     }
 

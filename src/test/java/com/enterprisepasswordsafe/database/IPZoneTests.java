@@ -44,6 +44,33 @@ public class IPZoneTests {
     }
 
     @Test
+    public void testConvertIP4ToDBStringRejectsOutOfRangeOctets() {
+        // Regression coverage for issue #376: octets are stored as three
+        // decimal digits, so 999 fits the layout but is not a valid octet,
+        // and values >= 1000 (or negative) would overflow it. They are now
+        // rejected instead of being stored verbatim.
+        GeneralSecurityException thrown = Assertions.assertThrows(
+                GeneralSecurityException.class,
+                () -> IPZone.convertIP4ToDBString("999.1.1.1"));
+        Assertions.assertTrue(thrown.getMessage().contains("between 0 and 255"),
+                "Unexpected message: " + thrown.getMessage());
+
+        Assertions.assertThrows(GeneralSecurityException.class,
+                () -> IPZone.convertIP4ToDBString("1000.1.1.1"));
+        Assertions.assertThrows(GeneralSecurityException.class,
+                () -> IPZone.convertIP4ToDBString("-1.1.1.1"));
+    }
+
+    @Test
+    public void testConvertIP4ToDBStringRejectsNonNumericOctets() {
+        // Regression coverage for issue #376: a non-numeric octet used to
+        // leak a raw NumberFormatException; it is now reported as a
+        // GeneralSecurityException like the other invalid-address cases.
+        Assertions.assertThrows(GeneralSecurityException.class,
+                () -> IPZone.convertIP4ToDBString("1.2.3.x"));
+    }
+
+    @Test
     public void testAddToBufferZeroPadsToThreeCharacters() {
         StringBuilder buffer = new StringBuilder();
 
@@ -206,19 +233,19 @@ public class IPZoneTests {
     }
 
     @Test
-    public void testConvertToIPv6AddressThrowsOnNonNumericSections()
+    public void testConvertToIPv6AddressRendersBadAddressForNonNumericSections()
             throws UnknownHostException, GeneralSecurityException {
         // 48 characters, so the length check passes, but the sections are
-        // not decimal numbers and parsing blows up.
+        // not decimal numbers. Since the issue #376 fix a corrupt stored
+        // value renders as "Bad Address" instead of letting a
+        // NumberFormatException escape into JSP rendering.
         String malformed = "00x".repeat(16);
         Assertions.assertEquals(48, malformed.length());
 
         IPZone zone = new IPZone("test-zone", 6, malformed, malformed);
 
-        NumberFormatException nfe = Assertions.assertThrows(NumberFormatException.class,
-                zone::getStartIpText);
-        Assertions.assertEquals("For input string: \"00x\"", nfe.getMessage());
-        Assertions.assertThrows(NumberFormatException.class, zone::getEndIpText);
+        Assertions.assertEquals("Bad Address", zone.getStartIpText());
+        Assertions.assertEquals("Bad Address", zone.getEndIpText());
     }
 
     //------------------------
