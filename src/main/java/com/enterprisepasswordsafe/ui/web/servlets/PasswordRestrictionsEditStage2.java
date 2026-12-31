@@ -57,6 +57,11 @@ public final class PasswordRestrictionsEditStage2 extends BaseServlet {
     private static final String GENERIC_ERROR_MESSAGE = "The restriction could not be added.";
 
     /**
+     * The error used when the requested restriction does not exist.
+     */
+    private static final String RESTRICTION_NOT_FOUND_ERROR = "The restriction could not be found.";
+
+    /**
      * The page users are directed to if there is an error.
      */
 
@@ -70,68 +75,67 @@ public final class PasswordRestrictionsEditStage2 extends BaseServlet {
     @Override
 	protected void doPost(final HttpServletRequest request, final HttpServletResponse response)
             throws ServletException, IOException {
-    	String id = request.getParameter(ID_PARAMETER);
-    	PasswordRestrictionDAO prDAO = PasswordRestrictionDAO.getInstance();
+        String id = request.getParameter(ID_PARAMETER);
+        if (id == null || id.isBlank()) {
+            throw new ServletException(RESTRICTION_NOT_FOUND_ERROR);
+        }
 
-    	PasswordRestriction restriction;
-    	try {
-    		restriction = prDAO.getById(id);
-    	} catch(SQLException ex) {
-    		throw new ServletException(GENERIC_ERROR_MESSAGE, ex);
-    	}
+        PasswordRestrictionDAO prDAO = PasswordRestrictionDAO.getInstance();
+        PasswordRestriction restriction;
+        try {
+            restriction = prDAO.getById(id);
+        } catch (SQLException ex) {
+            throw new ServletException(GENERIC_ERROR_MESSAGE, ex);
+        }
+        if (restriction == null) {
+            throw new ServletException(RESTRICTION_NOT_FOUND_ERROR);
+        }
 
-    	try {
-    		restriction.setMinSpecial(Integer.parseInt(request.getParameter(PasswordRestrictionsAddStage2.SPECIAL_COUNT_PARAMETER)));
-    	} catch(NumberFormatException nfe) {
-    		throw new ServletException( "The minimum number of special characters must be an integer value.");
-    	}
+        int specialCount = PasswordRestrictionFormSupport.parseInteger(
+                request.getParameter(PasswordRestrictionsAddStage2.SPECIAL_COUNT_PARAMETER),
+                "The minimum number of special characters must be an integer value.");
+        int numericCount = PasswordRestrictionFormSupport.parseInteger(
+                request.getParameter(PasswordRestrictionsAddStage2.NUMERIC_COUNT_PARAMETER),
+                "The minimum number of numeric characters must be an integer value.");
+        int upperCount = PasswordRestrictionFormSupport.parseInteger(
+                request.getParameter(PasswordRestrictionsAddStage2.UPPER_COUNT_PARAMETER),
+                "The minimum number of upper case characters must be an integer value.");
+        int lowerCount = PasswordRestrictionFormSupport.parseInteger(
+                request.getParameter(PasswordRestrictionsAddStage2.LOWER_COUNT_PARAMETER),
+                "The minimum number of lower case characters must be an integer value.");
+        int minLength = PasswordRestrictionFormSupport.parseInteger(
+                request.getParameter(PasswordRestrictionsAddStage2.MIN_SIZE_PARAMETER),
+                "The minimum length must be an integer value.");
+        int maxLength = PasswordRestrictionFormSupport.parseInteger(
+                request.getParameter(PasswordRestrictionsAddStage2.MAX_SIZE_PARAMETER),
+                "The maximum length must be an integer value.");
+        int lifespan = PasswordRestrictionFormSupport.parseInteger(
+                request.getParameter(LIFETIME_PARAMETER),
+                "The default validity must be an integer value.");
 
-    	try {
-    		restriction.setMinNumeric(Integer.parseInt(request.getParameter(PasswordRestrictionsAddStage2.NUMERIC_COUNT_PARAMETER)));
-    	} catch(NumberFormatException nfe) {
-    		throw new ServletException( "The minimum number of numeric characters must be an integer value.");
-    	}
+        String specialCharacters = request.getParameter(
+                PasswordRestrictionsAddStage2.SPECIAL_CHARACTERS_PARAMETER);
+        String name = request.getParameter(NAME_PARAMETER);
+        PasswordRestrictionFormSupport.validate(name, specialCount, numericCount,
+                upperCount, lowerCount, minLength, maxLength, lifespan);
 
-    	try {
-    		restriction.setMinUpper(Integer.parseInt(request.getParameter(PasswordRestrictionsAddStage2.UPPER_COUNT_PARAMETER)));
-    	} catch(NumberFormatException nfe) {
-    		throw new ServletException( "The minimum number of upper case characters must be an integer value.");
-    	}
+        restriction.setMinSpecial(specialCount);
+        restriction.setMinNumeric(numericCount);
+        restriction.setMinUpper(upperCount);
+        restriction.setMinLower(lowerCount);
+        restriction.setMinLength(minLength);
+        restriction.setMaxLength(maxLength);
+        restriction.setLifetime(lifespan);
+        restriction.setSpecialCharacters(specialCharacters);
+        restriction.setName(name);
 
-    	try {
-    		restriction.setMinLower(Integer.parseInt(request.getParameter(PasswordRestrictionsAddStage2.LOWER_COUNT_PARAMETER)));
-    	} catch(NumberFormatException nfe) {
-    		throw new ServletException( "The minimum number of lower case characters must be an integer value.");
-    	}
+        try {
+            prDAO.update(restriction);
+        } catch (SQLException ex) {
+            throw new ServletException(GENERIC_ERROR_MESSAGE, ex);
+        }
 
-    	try {
-    		restriction.setMinLength(Integer.parseInt(request.getParameter(PasswordRestrictionsAddStage2.MIN_SIZE_PARAMETER)));
-    	} catch(NumberFormatException nfe) {
-    		throw new ServletException( "The minimum length must be an integer value.");
-    	}
-
-    	try {
-    		restriction.setMaxLength(Integer.parseInt(request.getParameter("size_max")));
-    	} catch(NumberFormatException nfe) {
-    		throw new ServletException( "The maximum length must be an integer value.");
-    	}
-
-    	try {
-    		restriction.setLifetime(Integer.parseInt(request.getParameter(LIFETIME_PARAMETER)));
-    	} catch(NumberFormatException nfe) {
-    		throw new ServletException( "The default validity must be an integer value.");
-    	}
-
-    	restriction.setSpecialCharacters(request.getParameter(PasswordRestrictionsAddStage2.SPECIAL_CHARACTERS_PARAMETER));
-    	restriction.setName(request.getParameter(NAME_PARAMETER));
-
-    	try {
-    		prDAO.update(restriction);
-    	} catch(SQLException ex) {
-    		throw new ServletException(GENERIC_ERROR_MESSAGE, ex);
-    	}
-
-        ServletUtils.getInstance().generateMessage(request, restriction.getName()+" has been updated.");
+        ServletUtils.getInstance().generateMessage(request, restriction.getName() + " has been updated.");
         redirectTo(request, response, "/admin/PasswordRestrictions");
     }
 

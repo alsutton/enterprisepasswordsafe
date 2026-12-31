@@ -63,27 +63,10 @@ import static org.mockito.Mockito.when;
  * {@code getErrorPage} and through the catch-all in
  * {@link BaseServlet#service}.
  *
- * <p>Characterisations of actual (if imperfect) behaviour, pinned so that
- * any change is a deliberate one:</p>
- * <ul>
- * <li>An unknown or missing id makes {@code PasswordRestrictionDAO.getById()}
- * return {@code null}, and the servlet never null-checks it: with every form
- * parameter present and parseable, a raw {@link NullPointerException}
- * escapes {@code doPost()} on the first setter call (issue #281 expected a
- * controlled {@link ServletException}; in production the catch-all in
- * {@code BaseServlet.service} catches it and redirects to the Stage 1 error
- * page). If the first form parameter is missing as well,
- * {@code Integer.parseInt(null)} throws during argument evaluation — before
- * the null receiver is ever invoked — so the error stays a controlled
- * field-specific ServletException.</li>
- * <li>Negative minimum counts, a size_min greater than size_max and blank
- * names are not validated at all: the servlet parses and persists them
- * verbatim (issue #281 expected all three to be rejected before
- * persistence).</li>
- * <li>The generic SQL failure message reads "The restriction could not be
- * added." even on the edit path (inherited wording from the add flow,
- * pinned verbatim).</li>
- * </ul>
+ * <p>Invalid names, negative numeric values and inverted length bounds are
+ * rejected before persistence. Missing and unknown ids produce a controlled
+ * ServletException. Zero remains valid, and the valid-edit and DAO-failure
+ * tests below retain their original contracts.
  */
 @ExtendWith(MockitoExtension.class)
 public class PasswordRestrictionsEditStage2Tests {
@@ -224,64 +207,44 @@ public class PasswordRestrictionsEditStage2Tests {
     }
 
     //------------------------
-    // Missing/unknown id: the null-restriction path.
+    // Missing/unknown id: controlled errors and no update.
     //------------------------
 
-    /**
-     * Characterisation (production bug): issue #281 expected a controlled
-     * ServletException for an unknown id, but the servlet never null-checks
-     * the result of {@code PasswordRestrictionDAO.getById()}. With the first
-     * form parameter present and parseable, the setter call dereferences the
-     * null restriction and a raw NullPointerException escapes doPost().
-     * In production the catch-all in BaseServlet.service() catches it and
-     * lands the user on the Stage 1 error page. Nothing is written either
-     * way. Pinned so any fix is a deliberate change.
-     */
     @Test
-    public void unknownIdLeaksANullPointerInsteadOfAServletErrorWithoutUpdating()
-            throws Exception {
+    public void unknownIdProducesControlledServletErrorWithoutUpdating() throws Exception {
         PasswordRestriction seeded = seedRestriction();
 
-        // Only the id and the first form parameter are read before the null
-        // restriction is dereferenced on the very first setter call.
         HttpServletRequest unknownIdRequest = mock(HttpServletRequest.class);
         when(unknownIdRequest.getParameter(PasswordRestrictionsEditStage2.ID_PARAMETER))
                 .thenReturn("no-such-id");
-        when(unknownIdRequest.getParameter(PasswordRestrictionsAddStage2.SPECIAL_COUNT_PARAMETER))
-                .thenReturn("1");
 
-        assertThrows(NullPointerException.class,
+        ServletException thrown = assertThrows(ServletException.class,
                 () -> new PasswordRestrictionsEditStage2()
                         .doPost(unknownIdRequest, response));
 
+        assertEquals("The restriction could not be found.", thrown.getMessage());
         assertRestrictionUnchanged(seeded);
         verify(response, never()).sendRedirect(anyString());
         verify(session, never()).setAttribute(anyString(), any());
     }
 
-    /**
-     * The controlled half of the null-restriction path: with no id and no
-     * form parameters at all, getById(null) still returns null, but
-     * Integer.parseInt(null) throws during argument evaluation — before the
-     * null receiver is ever invoked — so the error stays a controlled
-     * field-specific ServletException and nothing is written.
-     */
     @Test
-    public void missingIdWithNoParametersFailsOnTheFirstFieldErrorWithoutUpdating()
-            throws Exception {
+    public void missingOrBlankIdProducesControlledServletErrorWithoutUpdating() throws Exception {
         PasswordRestriction seeded = seedRestriction();
 
-        // No parameter is stubbed: every getParameter() returns null.
-        HttpServletRequest emptyRequest = mock(HttpServletRequest.class);
+        for (String id : new String[] { null, "", "   " }) {
+            HttpServletRequest emptyRequest = mock(HttpServletRequest.class);
+            when(emptyRequest.getParameter(PasswordRestrictionsEditStage2.ID_PARAMETER))
+                    .thenReturn(id);
 
-        ServletException thrown = assertThrows(ServletException.class,
-                () -> new PasswordRestrictionsEditStage2()
-                        .doPost(emptyRequest, response));
+            ServletException thrown = assertThrows(ServletException.class,
+                    () -> new PasswordRestrictionsEditStage2()
+                            .doPost(emptyRequest, response));
 
-        assertEquals("The minimum number of special characters must be an integer value.",
-                thrown.getMessage());
-        assertRestrictionUnchanged(seeded);
-        verify(response, never()).sendRedirect(anyString());
+            assertEquals("The restriction could not be found.", thrown.getMessage());
+            assertRestrictionUnchanged(seeded);
+            verify(response, never()).sendRedirect(anyString());
+        }
         verify(session, never()).setAttribute(anyString(), any());
     }
 
@@ -366,84 +329,93 @@ public class PasswordRestrictionsEditStage2Tests {
     }
 
     //------------------------
-    // Characterisations: values the servlet does NOT validate.
+    // Semantic form validation: invalid values are not persisted.
     //------------------------
 
-    /**
-     * Characterisation (production bug): issue #281 expected negative counts
-     * to be rejected before persistence, but the servlet only checks that
-     * the values parse as integers. Negative minimums are stored as-is.
-     */
     @Test
-    public void negativeCountsArePersistedBecauseTheServletPerformsNoRangeValidation()
-            throws Exception {
+    public void negativeNumericValuesAreRejectedWithoutUpdating() throws Exception {
         PasswordRestriction seeded = seedRestriction();
+        List<String> errors = List.of(
+                "The minimum number of special characters must not be negative.",
+                "The minimum number of numeric characters must not be negative.",
+                "The minimum number of upper case characters must not be negative.",
+                "The minimum number of lower case characters must not be negative.",
+                "The minimum length must not be negative.",
+                "The maximum length must not be negative.",
+                "The default validity must not be negative.");
 
-        HttpServletRequest negativeRequest = newEditRequest(seeded.getId(),
-                "-1", "-2", "-3", "-4", "-5", "10", "0", "!@%", "Negative policy");
-        stubNavigation(negativeRequest);
+        for (int index = 0; index < NUMERIC_FIELDS.size(); index++) {
+            String[] values = { "1", "1", "1", "1", "5", "50", "100" };
+            values[index] = "-1";
+            HttpServletRequest invalidRequest = newEditRequest(seeded.getId(),
+                    values[0], values[1], values[2], values[3], values[4], values[5],
+                    values[6], "old#$", "Negative policy");
 
-        new PasswordRestrictionsEditStage2().doPost(negativeRequest, response);
+            ServletException thrown = assertThrows(ServletException.class,
+                    () -> new PasswordRestrictionsEditStage2()
+                            .doPost(invalidRequest, response));
 
-        PasswordRestriction updated = dao.getById(seeded.getId());
-        assertNotNull(updated);
-        assertEquals(-1, updated.getMinSpecial());
-        assertEquals(-2, updated.getMinNumeric());
-        assertEquals(-3, updated.getMinUpper());
-        assertEquals(-4, updated.getMinLower());
-        assertEquals(-5, updated.getMinLength());
-        assertEquals(10, updated.getMaxLength());
-        assertEquals("Negative policy", updated.getName());
-        verify(session).setAttribute(BaseServlet.MESSAGE_ATTRIBUTE,
-                "Negative policy has been updated.");
-        verify(response).sendRedirect("/eps/admin/PasswordRestrictions");
+            assertEquals(errors.get(index), thrown.getMessage());
+            assertRestrictionUnchanged(seeded);
+            verify(response, never()).sendRedirect(anyString());
+        }
+        verify(session, never()).setAttribute(anyString(), any());
     }
 
-    /**
-     * Characterisation (production bug): issue #281 expected size_min >
-     * size_max to be rejected, but the servlet compares nothing — both
-     * bounds are stored verbatim even when inverted.
-     */
     @Test
-    public void minLengthGreaterThanMaxLengthIsPersistedBecauseTheServletComparesNothing()
-            throws Exception {
+    public void minLengthGreaterThanMaxLengthIsRejectedWithoutUpdating() throws Exception {
         PasswordRestriction seeded = seedRestriction();
-
-        HttpServletRequest invertedRequest = newEditRequest(seeded.getId(),
+        HttpServletRequest invalidRequest = newEditRequest(seeded.getId(),
                 "1", "0", "0", "0", "100", "10", "0", "", "Inverted bounds");
-        stubNavigation(invertedRequest);
 
-        new PasswordRestrictionsEditStage2().doPost(invertedRequest, response);
+        ServletException thrown = assertThrows(ServletException.class,
+                () -> new PasswordRestrictionsEditStage2()
+                        .doPost(invalidRequest, response));
 
-        PasswordRestriction updated = dao.getById(seeded.getId());
-        assertNotNull(updated);
-        assertEquals(100, updated.getMinLength());
-        assertEquals(10, updated.getMaxLength());
-        assertEquals("Inverted bounds", updated.getName());
-        verify(response).sendRedirect("/eps/admin/PasswordRestrictions");
+        assertEquals("The minimum length must not be greater than the maximum length.",
+                thrown.getMessage());
+        assertRestrictionUnchanged(seeded);
+        verify(response, never()).sendRedirect(anyString());
+        verify(session, never()).setAttribute(anyString(), any());
     }
 
-    /**
-     * Characterisation (production bug): issue #281 expected blank names to
-     * be rejected, but the servlet stores whatever the name parameter holds
-     * — including the empty string — and reports it in the success message
-     * (leading space included).
-     */
     @Test
-    public void blankNameIsPersistedBecauseTheServletValidatesNoName() throws Exception {
+    public void blankNamesAreRejectedWithoutUpdating() throws Exception {
         PasswordRestriction seeded = seedRestriction();
 
-        HttpServletRequest blankNameRequest = newEditRequest(seeded.getId(),
-                "1", "1", "1", "1", "8", "32", "90", "!@#", "");
-        stubNavigation(blankNameRequest);
+        for (String blankName : new String[] { null, "", "   " }) {
+            HttpServletRequest invalidRequest = newEditRequest(seeded.getId(),
+                    "1", "1", "1", "1", "8", "32", "90", "!@#", blankName);
 
-        new PasswordRestrictionsEditStage2().doPost(blankNameRequest, response);
+            ServletException thrown = assertThrows(ServletException.class,
+                    () -> new PasswordRestrictionsEditStage2()
+                            .doPost(invalidRequest, response));
+
+            assertEquals("The name must not be blank.", thrown.getMessage());
+            assertRestrictionUnchanged(seeded);
+            verify(response, never()).sendRedirect(anyString());
+        }
+        verify(session, never()).setAttribute(anyString(), any());
+    }
+
+    @Test
+    public void zeroValuesAreAcceptedAndUpdateRestriction() throws Exception {
+        PasswordRestriction seeded = seedRestriction();
+        HttpServletRequest editRequest = newEditRequest(seeded.getId(),
+                "0", "0", "0", "0", "0", "0", "0", "", "Zero policy");
+        stubNavigation(editRequest);
+
+        new PasswordRestrictionsEditStage2().doPost(editRequest, response);
 
         PasswordRestriction updated = dao.getById(seeded.getId());
         assertNotNull(updated);
-        assertEquals("", updated.getName());
+        assertEquals("Zero policy", updated.getName());
+        assertEquals(0, updated.getMinSpecial());
+        assertEquals(0, updated.getMinLength());
+        assertEquals(0, updated.getMaxLength());
+        assertEquals(0, updated.getLifetime());
         verify(session).setAttribute(BaseServlet.MESSAGE_ATTRIBUTE,
-                " has been updated.");
+                "Zero policy has been updated.");
         verify(response).sendRedirect("/eps/admin/PasswordRestrictions");
     }
 
