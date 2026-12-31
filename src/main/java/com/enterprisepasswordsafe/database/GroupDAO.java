@@ -104,7 +104,7 @@ public class GroupDAO extends GroupStoreManipulator
      */
 
     private static final String GET_SUMMARY_BY_SEARCH =
-    		"SELECT " + GROUP_FIELDS + " FROM groups WHERE group_name like ? ";
+    		"SELECT " + GROUP_FIELDS + " FROM groups grp WHERE grp.group_name like ? ";
 
 	private final UserClassifier userClassifier = new UserClassifier();
 
