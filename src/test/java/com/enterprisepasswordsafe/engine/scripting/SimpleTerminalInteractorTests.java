@@ -61,8 +61,7 @@ public class SimpleTerminalInteractorTests {
     // ---------------------------------------------------------------------
 
     @Test
-    public void removeEscapeCharacters_decodesKnownAndUnknownEscapes() {
-        // The three escapes the switch knows about become control characters.
+    public void removeEscapeCharacters_decodesKnownEscapes() {
         assertEquals("\n\r\t",
                 SimpleTerminalInteractor.removeEscapeCharacters("\\n\\r\\t"));
         assertEquals('\n', SimpleTerminalInteractor.removeEscapeCharacters("\\n").charAt(0));
@@ -74,38 +73,26 @@ public class SimpleTerminalInteractorTests {
         assertEquals("plain text 123!@# $%^( )",
                 SimpleTerminalInteractor.removeEscapeCharacters("plain text 123!@# $%^( )"));
         assertEquals("", SimpleTerminalInteractor.removeEscapeCharacters(""));
-
-        // Anything else after a backslash collapses to a single '?'. Note that
-        // this includes a backslash followed by another backslash: escapes are
-        // not un-escaped, they are simply replaced.
-        assertEquals("?", SimpleTerminalInteractor.removeEscapeCharacters("\\q"));
-        assertEquals("a?b", SimpleTerminalInteractor.removeEscapeCharacters("a\\qb"));
-        assertEquals("?", SimpleTerminalInteractor.removeEscapeCharacters("\\\\"));
-        // The character after the backslash is consumed whatever it is, so a
-        // backslash followed by a space loses the space as well.
-        assertEquals("?", SimpleTerminalInteractor.removeEscapeCharacters("\\ "));
     }
 
     @Test
-    public void removeEscapeCharacters_trailingBackslashThrowsStringIndexOutOfBoundsException() {
-        // CHARACTERISATION of current behaviour (the issue asked whether the
-        // trailing backslash is preserved or rejected - it is neither): the
-        // loop does "i++" and then "original.charAt(i)" with no bounds check,
-        // so a backslash in the last position reads one character past the end
-        // of the string and the call fails with a StringIndexOutOfBoundsException.
-        // The backslash is therefore neither preserved nor dropped. Pinned here
-        // deliberately; the production code is left unchanged.
-        String trailingBackslash = "password\\";
-        assertThrows(StringIndexOutOfBoundsException.class,
-                () -> SimpleTerminalInteractor.removeEscapeCharacters(trailingBackslash));
+    public void removeEscapeCharacters_preservesUnknownEscapesAndDecodesBackslashes() {
+        assertEquals("\\q", SimpleTerminalInteractor.removeEscapeCharacters("\\q"));
+        assertEquals("a\\qb", SimpleTerminalInteractor.removeEscapeCharacters("a\\qb"));
+        assertEquals("\\ ", SimpleTerminalInteractor.removeEscapeCharacters("\\ "));
 
-        // A script line consisting of nothing but a backslash fails the same
-        // way, as does a backslash that only becomes trailing after earlier
-        // escapes have been consumed.
-        assertThrows(StringIndexOutOfBoundsException.class,
-                () -> SimpleTerminalInteractor.removeEscapeCharacters("\\"));
-        assertThrows(StringIndexOutOfBoundsException.class,
-                () -> SimpleTerminalInteractor.removeEscapeCharacters("\\n\\"));
+        // An escaped backslash produces one literal backslash. Decoding does
+        // not rescan that backslash together with a following character.
+        assertEquals("\\", SimpleTerminalInteractor.removeEscapeCharacters("\\\\"));
+        assertEquals("\\n", SimpleTerminalInteractor.removeEscapeCharacters("\\\\n"));
+    }
+
+    @Test
+    public void removeEscapeCharacters_preservesTrailingBackslash() {
+        assertEquals("password\\",
+                SimpleTerminalInteractor.removeEscapeCharacters("password\\"));
+        assertEquals("\\", SimpleTerminalInteractor.removeEscapeCharacters("\\"));
+        assertEquals("\n\\", SimpleTerminalInteractor.removeEscapeCharacters("\\n\\"));
     }
 
     // ---------------------------------------------------------------------
@@ -143,11 +130,19 @@ public class SimpleTerminalInteractorTests {
         assertEquals("nothing to substitute",
                 SimpleTerminalInteractor.substituteParameters(values, "nothing to substitute"));
 
-        // Substitution re-scans what it produced, so a value that itself
-        // contains a placeholder is substituted again (this terminates only
-        // because "b" resolves to text with no placeholder in it).
-        Map<String, String> chained = Map.of("a", "${b}", "b", "B");
-        assertEquals("B", SimpleTerminalInteractor.substituteParameters(chained, "${a}"));
+    }
+
+    @Test
+    public void substituteParameters_insertsValuesWithoutRescanningThem() {
+        Map<String, String> values = Map.of("a", "${b}", "b", "B");
+        assertEquals("${b}", SimpleTerminalInteractor.substituteParameters(values, "${a}"));
+        assertEquals("${b}/B",
+                SimpleTerminalInteractor.substituteParameters(values, "${a}/${b}"));
+
+        // A self-referencing value is data, not another substitution request.
+        Map<String, String> selfReferencing = Map.of("a", "${a}");
+        assertEquals("${a}",
+                SimpleTerminalInteractor.substituteParameters(selfReferencing, "${a}"));
     }
 
     // ---------------------------------------------------------------------
@@ -162,15 +157,15 @@ public class SimpleTerminalInteractorTests {
 
         Map<String, String> parameters = Map.of(
                 "user", "admin",
-                // A literal backslash + "n" in the parameter value, to prove
-                // that escapes inside a value are decoded as well.
+                // A literal backslash + "n" in the parameter value remains
+                // literal because values are not escape-decoded.
                 "secret", "p@ss\\nword");
 
         // Blank lines, whitespace-only lines and "#" comments are skipped; the
-        // command word is matched case-insensitively; parameters are
-        // substituted before escape sequences are decoded. Note that a plain
-        // "\n" below ends a script line, while "\\r"/"\\n" are the escape
-        // sequences handed to the endpoint.
+        // command word is matched case-insensitively. Script escapes are
+        // decoded before parameters are substituted, so escapes in values are
+        // not processed. A plain "\n" below ends a script line, while "\\r"/
+        // "\\n" in the script are escape sequences handed to the endpoint.
         String script =
                   "# this comment is ignored\n"
                 + "\n"
@@ -181,11 +176,11 @@ public class SimpleTerminalInteractorTests {
 
         interactor.runScript(parameters, script);
 
-        // The "\n" at the end of the "send ${secret}" line is part of the
-        // payload, so it is decoded and written too - the plain "\n" after it
-        // is only the script's own line separator.
+        // The script's "\\n" after the placeholder is decoded and written; the
+        // plain "\n" after it is only the script's own line separator. The
+        // backslash + "n" inside the parameter value is written literally.
         byte[] expected = ("admin" + '\r'
-                + "p@ss" + '\n' + "word" + '\n'
+                + "p@ss\\nword" + '\n'
                 + "done").getBytes(ASCII);
         assertArrayEquals(expected, stdin.toByteArray());
 
