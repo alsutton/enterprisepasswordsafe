@@ -59,6 +59,12 @@ public final class CreateNewUser extends BaseServlet {
 	        }
 	        String fullname = request.getParameter("fn");
 	        String email = request.getParameter("em");
+	        if (email == null) {
+	        	// Coerce a missing email out of the way before the
+	        	// validation ladder so it cannot short-circuit the
+	        	// password-confirmation check (issue #373).
+	        	email = "";
+	        }
 	        String password1 = request.getParameter("password_1");
 	        String password2 = request.getParameter("password_2");
 
@@ -67,8 +73,6 @@ public final class CreateNewUser extends BaseServlet {
 	            errorMessage = "A username was not specified.";
 	        } else if (fullname == null || fullname.length() == 0) {
 	            errorMessage = "The users full name was not specified.";
-	        } else if (email == null) {
-	            email = "";
 	        } else if (password1 == null || !password1.equals(password2)) {
 	            errorMessage = "The passwords you typed did not match.";
 	        }
