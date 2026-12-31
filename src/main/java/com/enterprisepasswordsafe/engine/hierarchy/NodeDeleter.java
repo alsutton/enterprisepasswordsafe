@@ -21,6 +21,10 @@ public class NodeDeleter {
 
     public void deleteNodes(final User deletingUser, final HierarchyNode parent, final String[] nodes)
             throws SQLException, GeneralSecurityException, IOException {
+        // A null selection contains no nodes to validate or delete.
+        if (nodes == null) {
+            return;
+        }
         validateSelectedNodes(deletingUser, parent, nodes);
         deleteSpecifiedNodes(deletingUser, parent, nodes);
     }
@@ -50,16 +54,16 @@ public class NodeDeleter {
             throws SQLException, GeneralSecurityException, UnsupportedEncodingException {
         if(node.getType() == HierarchyNode.OBJECT_NODE) {
             AccessControl ac = AccessControlDAO.getInstance().getAccessControl(user, node.getName());
-            return (ac != null && ac.getModifyKey() != null);
+            return ac == null || ac.getModifyKey() == null;
         }
 
         for(HierarchyNode thisNode : hierarchyNodeDAO.getAllChildren(node)) {
             if(isNotDeletableByUser(user,thisNode)) {
-                return false;
+                return true;
             }
         }
 
-        return true;
+        return false;
     }
 
     private void deleteSpecifiedNodes(User deletingUser, HierarchyNode parent, String[] nodes)

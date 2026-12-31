@@ -45,19 +45,11 @@ import java.sql.SQLException;
  * </p>
  *
  * <p>
- * CHARACTERISATION WARNING: {@code NodeDeleter.isNotDeletableByUser} appears
- * to be inverted relative to its intended policy. As written, the check
- * reports an object node as "not deletable" (and aborts the whole deletion)
- * precisely when the deleting user holds a MODIFY access control for it,
- * while object nodes the user has no access control for — or read-only
- * access to — are silently deletable. The recursive descendant check for
- * container nodes is inverted too: a container is reported deletable only
- * when at least one descendant reports "not deletable", so an empty
- * container always aborts and the verdict flips at every level of nesting.
- * The tests below characterise this actual behaviour; the intended policy is
- * the mirror image (no access or read-only access must block deletion,
- * modify access must permit it, and a container must only be deletable when
- * every descendant is deletable).
+ * Object nodes are deletable only when the deleting user has modify access.
+ * A container is deletable only when every descendant is deletable; an empty
+ * container therefore has no blocked descendants. Validation covers the
+ * whole selection before any deletion takes place. Null and empty selections
+ * are no-ops.
  * </p>
  */
 public class NodeDeleterTests {
@@ -96,34 +88,27 @@ public class NodeDeleterTests {
                 parent.getNodeId(), HierarchyNode.OBJECT_NODE);
         writeUserAccess(deletingUser, modifyNode.getName(), true);
 
-        // CHARACTERISATION: with no access control at all, the inverted
-        // predicate (ac != null && modifyKey != null) reports the node as
-        // deletable, so the deletion goes through. The intended policy is
-        // the opposite: a user with no access control should NOT be allowed
-        // to delete the node.
-        new NodeDeleter().deleteNodes(deletingUser, parent,
-                new String[] { noAccessNode.getNodeId() });
-        Assertions.assertNull(nodeDAO.getById(noAccessNode.getNodeId()),
-                "Node the user has no access control for was deleted (inverted predicate)");
-
-        // CHARACTERISATION: read-only access (access control present but no
-        // modify key) is also reported as deletable and the node is removed.
-        // The intended policy is that read-only access must block deletion.
-        new NodeDeleter().deleteNodes(deletingUser, parent,
-                new String[] { readOnlyNode.getNodeId() });
-        Assertions.assertNull(nodeDAO.getById(readOnlyNode.getNodeId()),
-                "Node the user only has read access to was deleted (inverted predicate)");
-
-        // CHARACTERISATION: holding MODIFY access on the object node is the
-        // one case that aborts the deletion, with the exact message below.
-        // The intended policy is that modify access is what PERMITS
-        // deletion.
-        RuntimeException exception = Assertions.assertThrows(RuntimeException.class,
+        // No access control is not sufficient to delete an object.
+        RuntimeException noAccessException = Assertions.assertThrows(RuntimeException.class,
                 () -> new NodeDeleter().deleteNodes(deletingUser, parent,
-                        new String[] { modifyNode.getNodeId() }));
-        Assertions.assertEquals(DELETE_FAILURE_MESSAGE, exception.getMessage());
-        Assertions.assertNotNull(nodeDAO.getById(modifyNode.getNodeId()),
-                "Node the user has modify access to must not have been deleted");
+                        new String[] { noAccessNode.getNodeId() }));
+        Assertions.assertEquals(DELETE_FAILURE_MESSAGE, noAccessException.getMessage());
+        Assertions.assertNotNull(nodeDAO.getById(noAccessNode.getNodeId()),
+                "Node the user has no access control for must not be deleted");
+
+        // Read-only access does not include the modify capability.
+        RuntimeException readOnlyException = Assertions.assertThrows(RuntimeException.class,
+                () -> new NodeDeleter().deleteNodes(deletingUser, parent,
+                        new String[] { readOnlyNode.getNodeId() }));
+        Assertions.assertEquals(DELETE_FAILURE_MESSAGE, readOnlyException.getMessage());
+        Assertions.assertNotNull(nodeDAO.getById(readOnlyNode.getNodeId()),
+                "Node the user only has read access to must not be deleted");
+
+        // Modify access permits deletion.
+        new NodeDeleter().deleteNodes(deletingUser, parent,
+                new String[] { modifyNode.getNodeId() });
+        Assertions.assertNull(nodeDAO.getById(modifyNode.getNodeId()),
+                "Node the user has modify access to must be deleted");
     }
 
     @Test
@@ -133,13 +118,7 @@ public class NodeDeleterTests {
         String runId = Long.toString(System.nanoTime(), 36);
         HierarchyNodeDAO nodeDAO = HierarchyNodeDAO.getInstance();
 
-        // CHARACTERISATION: a container whose object children carry no
-        // access control for the user aborts the deletion. The recursive
-        // check returns "not deletable" for each child (no access control),
-        // the loop completes without an early return, and the container
-        // itself is then reported as "not deletable". The intended policy
-        // is the opposite: a container with no blocked descendants should
-        // be deletable.
+        // A container with an inaccessible descendant must not be deleted.
         HierarchyNode allUnauthorizedParent = createNode("grp-au-" + runId,
                 HierarchyNode.ROOT_NODE_ID, HierarchyNode.CONTAINER_NODE);
         HierarchyNode unauthorizedChild = createNode("grp-c-" + runId,
@@ -153,31 +132,20 @@ public class NodeDeleterTests {
                 allUnauthorizedException.getMessage());
         Assertions.assertNotNull(
                 nodeDAO.getById(allUnauthorizedParent.getNodeId()),
-                "Group whose descendants are all inaccessible must not have been deleted");
+                "Group whose descendants are inaccessible must not have been deleted");
         Assertions.assertNotNull(nodeDAO.getById(unauthorizedChild.getNodeId()),
                 "Descendant must not have been deleted");
 
-        // CHARACTERISATION: an empty container also aborts the deletion —
-        // with no children to iterate, the method falls through to its
-        // final "return true" and the container is reported as "not
-        // deletable".
+        // With no descendants, there is no blocked descendant and the empty
+        // container is deletable.
         HierarchyNode emptyGroup = createNode("grp-e-" + runId,
                 HierarchyNode.ROOT_NODE_ID, HierarchyNode.CONTAINER_NODE);
-        RuntimeException emptyGroupException = Assertions.assertThrows(
-                RuntimeException.class,
-                () -> new NodeDeleter().deleteNodes(deletingUser, emptyGroup,
-                        new String[] { emptyGroup.getNodeId() }));
-        Assertions.assertEquals(DELETE_FAILURE_MESSAGE,
-                emptyGroupException.getMessage());
-        Assertions.assertNotNull(nodeDAO.getById(emptyGroup.getNodeId()),
-                "Empty group must not have been deleted");
+        new NodeDeleter().deleteNodes(deletingUser, emptyGroup,
+                new String[] { emptyGroup.getNodeId() });
+        Assertions.assertNull(nodeDAO.getById(emptyGroup.getNodeId()),
+                "Empty group must be deleted");
 
-        // CHARACTERISATION: a container holding a single object child for
-        // which the user holds MODIFY access is deleted, because the child
-        // reports "not deletable" (inverted predicate) and the parent's
-        // early return then flips the container to "deletable". The
-        // intended policy is unrelated to the child's modify access; the
-        // recursion here is inverted at both levels.
+        // A container whose only descendant has modify access is deletable.
         HierarchyNode modifiableParent = createNode("grp-mp-" + runId,
                 HierarchyNode.ROOT_NODE_ID, HierarchyNode.CONTAINER_NODE);
         HierarchyNode modifiableChild = createNode("grp-mc-" + runId,
@@ -187,15 +155,42 @@ public class NodeDeleterTests {
         new NodeDeleter().deleteNodes(deletingUser, modifiableParent,
                 new String[] { modifiableParent.getNodeId() });
         Assertions.assertNull(nodeDAO.getById(modifiableParent.getNodeId()),
-                "Group containing a user-modifiable child was deleted (inverted recursion)");
+                "Group containing a user-modifiable child must be deleted");
         Assertions.assertNull(nodeDAO.getById(modifiableChild.getNodeId()),
-                "The child of the deleted group was deleted recursively");
+                "The child of the deleted group must be deleted recursively");
 
-        // CHARACTERISATION: nested groups flip the verdict at every level.
-        // Outer > inner > object-with-modify-access: the inner group sees
-        // its "not deletable" child and flips to "deletable", but the outer
-        // group then sees that "deletable" verdict and flips back to "not
-        // deletable", so the deletion aborts and nothing is removed.
+        // One modifiable descendant does not make a container deletable if
+        // another descendant is read-only.
+        HierarchyNode mixedParent = createNode("grp-mx-" + runId,
+                HierarchyNode.ROOT_NODE_ID, HierarchyNode.CONTAINER_NODE);
+        HierarchyNode allowedChild = createNode("grp-mxa-" + runId,
+                mixedParent.getNodeId(), HierarchyNode.OBJECT_NODE);
+        HierarchyNode readOnlyChild = createNode("grp-mxr-" + runId,
+                mixedParent.getNodeId(), HierarchyNode.OBJECT_NODE);
+        writeUserAccess(deletingUser, allowedChild.getName(), true);
+        writeUserAccess(deletingUser, readOnlyChild.getName(), false);
+
+        RuntimeException mixedException = Assertions.assertThrows(RuntimeException.class,
+                () -> new NodeDeleter().deleteNodes(deletingUser, mixedParent,
+                        new String[] { mixedParent.getNodeId() }));
+        Assertions.assertEquals(DELETE_FAILURE_MESSAGE, mixedException.getMessage());
+        Assertions.assertNotNull(nodeDAO.getById(mixedParent.getNodeId()),
+                "Group with any non-deletable descendant must not have been deleted");
+        Assertions.assertNotNull(nodeDAO.getById(allowedChild.getNodeId()),
+                "Modifiable sibling must not be deleted when validation fails");
+        Assertions.assertNotNull(nodeDAO.getById(readOnlyChild.getNodeId()),
+                "Read-only descendant must not have been deleted");
+    }
+
+    @Test
+    public void deleteNodes_checksNestedDescendants()
+            throws SQLException, GeneralSecurityException, IOException {
+        User deletingUser = getAdminUser();
+        String runId = Long.toString(System.nanoTime(), 36);
+        HierarchyNodeDAO nodeDAO = HierarchyNodeDAO.getInstance();
+
+        // Outer > inner > object-with-modify-access: every descendant is
+        // deletable, so the complete chain can be removed.
         HierarchyNode outerGroup = createNode("grp-no-" + runId,
                 HierarchyNode.ROOT_NODE_ID, HierarchyNode.CONTAINER_NODE);
         HierarchyNode innerGroup = createNode("grp-ni-" + runId,
@@ -204,23 +199,17 @@ public class NodeDeleterTests {
                 innerGroup.getNodeId(), HierarchyNode.OBJECT_NODE);
         writeUserAccess(deletingUser, nestedObject.getName(), true);
 
-        RuntimeException nestedException = Assertions.assertThrows(
-                RuntimeException.class,
-                () -> new NodeDeleter().deleteNodes(deletingUser, outerGroup,
-                        new String[] { outerGroup.getNodeId() }));
-        Assertions.assertEquals(DELETE_FAILURE_MESSAGE, nestedException.getMessage());
-        Assertions.assertNotNull(nodeDAO.getById(outerGroup.getNodeId()),
-                "Nested group chain must not have been deleted");
-        Assertions.assertNotNull(nodeDAO.getById(innerGroup.getNodeId()),
-                "Nested inner group must not have been deleted");
-        Assertions.assertNotNull(nodeDAO.getById(nestedObject.getNodeId()),
-                "Nested object node must not have been deleted");
+        new NodeDeleter().deleteNodes(deletingUser, outerGroup,
+                new String[] { outerGroup.getNodeId() });
+        Assertions.assertNull(nodeDAO.getById(outerGroup.getNodeId()),
+                "Nested group chain with modifiable descendant must be deleted");
+        Assertions.assertNull(nodeDAO.getById(innerGroup.getNodeId()),
+                "Nested inner group must be deleted recursively");
+        Assertions.assertNull(nodeDAO.getById(nestedObject.getNodeId()),
+                "Nested object node must be deleted recursively");
 
-        // CHARACTERISATION: the same nesting with NO access control
-        // anywhere flips twice as well — inner group "not deletable" (all
-        // children inaccessible), outer group sees that and flips to
-        // "deletable" — so this deletion SUCCEEDS and removes the whole
-        // chain. Again the mirror of the intended policy.
+        // Outer > inner > object-without-access: the blocked descendant must
+        // propagate through both container levels and prevent all deletion.
         HierarchyNode outerGroup2 = createNode("grp-n2o-" + runId,
                 HierarchyNode.ROOT_NODE_ID, HierarchyNode.CONTAINER_NODE);
         HierarchyNode innerGroup2 = createNode("grp-n2i-" + runId,
@@ -228,14 +217,17 @@ public class NodeDeleterTests {
         HierarchyNode nestedObject2 = createNode("grp-n2b-" + runId,
                 innerGroup2.getNodeId(), HierarchyNode.OBJECT_NODE);
 
-        new NodeDeleter().deleteNodes(deletingUser, outerGroup2,
-                new String[] { outerGroup2.getNodeId() });
-        Assertions.assertNull(nodeDAO.getById(outerGroup2.getNodeId()),
-                "Nested group chain with no access controls was deleted (inverted recursion)");
-        Assertions.assertNull(nodeDAO.getById(innerGroup2.getNodeId()),
-                "Nested inner group was deleted recursively");
-        Assertions.assertNull(nodeDAO.getById(nestedObject2.getNodeId()),
-                "Nested object node was deleted recursively");
+        RuntimeException nestedException = Assertions.assertThrows(
+                RuntimeException.class,
+                () -> new NodeDeleter().deleteNodes(deletingUser, outerGroup2,
+                        new String[] { outerGroup2.getNodeId() }));
+        Assertions.assertEquals(DELETE_FAILURE_MESSAGE, nestedException.getMessage());
+        Assertions.assertNotNull(nodeDAO.getById(outerGroup2.getNodeId()),
+                "Nested group chain with inaccessible descendant must not have been deleted");
+        Assertions.assertNotNull(nodeDAO.getById(innerGroup2.getNodeId()),
+                "Nested inner group must not have been deleted");
+        Assertions.assertNotNull(nodeDAO.getById(nestedObject2.getNodeId()),
+                "Nested inaccessible object node must not have been deleted");
     }
 
     @Test
@@ -253,6 +245,7 @@ public class NodeDeleterTests {
                 parent.getNodeId(), HierarchyNode.OBJECT_NODE);
         HierarchyNode otherObjectNode = createNode("rsv-oo-" + runId,
                 otherParent.getNodeId(), HierarchyNode.OBJECT_NODE);
+        writeUserAccess(deletingUser, objectNode.getName(), true);
 
         // A p_<id> reference resolves only relative to the supplied parent:
         // otherObjectNode carries a name that exists in the hierarchy, but
@@ -297,17 +290,16 @@ public class NodeDeleterTests {
         HierarchyNode parent = createNode("vld-p-" + runId,
                 HierarchyNode.ROOT_NODE_ID, HierarchyNode.CONTAINER_NODE);
 
-        // First entry is deletable under the current (inverted) predicate —
-        // no access control — and second entry is the one that aborts. The
-        // validation phase runs over the whole selection before any
-        // deletion happens, so even though the first node would be deleted
-        // by a per-node validate-then-delete implementation, nothing at all
-        // may be removed here.
+        // The first entry is deletable and the second is read-only. The
+        // validation phase runs over the whole selection before any deletion
+        // happens, so even though the first node would be deleted by a
+        // per-node validate-then-delete implementation, nothing may be removed.
         HierarchyNode deletableNode = createNode("vld-ok-" + runId,
                 parent.getNodeId(), HierarchyNode.OBJECT_NODE);
         HierarchyNode blockingNode = createNode("vld-bl-" + runId,
                 parent.getNodeId(), HierarchyNode.OBJECT_NODE);
-        writeUserAccess(deletingUser, blockingNode.getName(), true);
+        writeUserAccess(deletingUser, deletableNode.getName(), true);
+        writeUserAccess(deletingUser, blockingNode.getName(), false);
 
         RuntimeException exception = Assertions.assertThrows(RuntimeException.class,
                 () -> new NodeDeleter().deleteNodes(deletingUser, parent,
@@ -332,22 +324,13 @@ public class NodeDeleterTests {
         HierarchyNode parent = createNode("emp-p-" + runId,
                 HierarchyNode.ROOT_NODE_ID, HierarchyNode.CONTAINER_NODE);
 
-        // An empty selection is a no-op.
+        // Empty and null selections are deliberate no-ops.
         Assertions.assertDoesNotThrow(() -> nodeDeleter.deleteNodes(deletingUser,
                 parent, new String[0]));
+        Assertions.assertDoesNotThrow(() -> nodeDeleter.deleteNodes(deletingUser,
+                parent, null));
         Assertions.assertNotNull(nodeDAO.getById(parent.getNodeId()),
-                "An empty selection must not delete anything");
-
-        // CHARACTERISATION: a null selection does NOT fail with a clear
-        // argument error; the for-each loop over the null array throws an
-        // incidental NullPointerException from the validation phase. This
-        // test pins the current behaviour so a future change to a proper
-        // no-op or IllegalArgumentException is a deliberate, visible one.
-        // (See the class Javadoc — the intended contract here is undefined.)
-        Assertions.assertThrows(NullPointerException.class,
-                () -> nodeDeleter.deleteNodes(deletingUser, parent, null));
-        Assertions.assertNotNull(nodeDAO.getById(parent.getNodeId()),
-                "A null selection must not delete anything");
+                "An empty or null selection must not delete anything");
     }
 
     //------------------------
