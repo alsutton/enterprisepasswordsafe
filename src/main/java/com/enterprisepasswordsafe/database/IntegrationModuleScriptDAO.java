@@ -88,6 +88,12 @@ public final class IntegrationModuleScriptDAO {
             String scriptText = script.getScript();
             if( scriptText != null ) {
             	ps.setBytes(idx++, scriptText.getBytes(Constants.STRING_CODING_FORMAT));
+            } else {
+            	// Bind the NULL explicitly: skipping the parameter would
+            	// shift every later binding one slot left, putting the
+            	// script id into the BLOB column and leaving the last
+            	// placeholder unset (Derby fails this with SQLState XCL12).
+            	ps.setNull(idx++, java.sql.Types.BLOB);
             }
             ps.setString(idx, script.getId());
         	ps.executeUpdate();

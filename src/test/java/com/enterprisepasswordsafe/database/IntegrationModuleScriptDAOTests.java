@@ -106,6 +106,45 @@ public class IntegrationModuleScriptDAOTests extends EmbeddedDatabaseTestBase {
      * scripts under test have a module to belong to.
      */
 
+    /**
+     * Regression coverage for issue #375: storing a script with a null body
+     * shifted the bound parameters (the script id went into the BLOB slot,
+     * leaving the script_id placeholder unset), so Derby rejected the store
+     * with SQLState XCL12. The DAO now binds an explicit NULL, and the
+     * ResultSet constructor guards the blob decode.
+     */
+
+    @Test
+    public void testStoreScriptWithNullBody()
+            throws Exception {
+        String runId = uniqueRunId();
+        IntegrationModule module = installModule("nullbody-module-" + runId);
+
+        IntegrationModuleScript script = storeScript(module, "nullbody-" + runId, null);
+
+        IntegrationModuleScript retrieved = dao.getById(script.getId());
+        Assertions.assertNotNull(retrieved);
+        Assertions.assertNull(retrieved.getScript(),
+                "A script stored with a null body reads back as null");
+    }
+
+    @Test
+    public void testUpdateScriptToNullBody()
+            throws Exception {
+        String runId = uniqueRunId();
+        IntegrationModule module = installModule("nullupd-module-" + runId);
+        IntegrationModuleScript script =
+                storeScript(module, "nullupd-" + runId, "echo first");
+
+        script.setScript(null);
+        dao.update(script);
+
+        IntegrationModuleScript retrieved = dao.getById(script.getId());
+        Assertions.assertNotNull(retrieved);
+        Assertions.assertNull(retrieved.getScript(),
+                "Updating a script to a null body clears the stored script");
+    }
+
     private IntegrationModule installModule(final String name) throws Exception {
         IntegrationModule module =
                 new IntegrationModule(name, NoOpPasswordChanger.class.getName());
