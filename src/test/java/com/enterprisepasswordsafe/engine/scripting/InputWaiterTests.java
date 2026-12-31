@@ -29,11 +29,13 @@ import java.nio.charset.StandardCharsets;
  *
  * <p>{@link InputWaiter} is a thread that scans an {@link InputStream} for a
  * given piece of text, polling (sleeping 100ms at a time) while the stream is
- * at EOF until a wait timeout expires. Wherever possible the tests below call
+ * at EOF until a wait timeout expires. Matching uses Knuth-Morris-Pratt so
+ * overlapping partial matches are found, and empty search text is handled
+ * gracefully (issue #382). Wherever possible the tests below call
  * {@code run()} directly on the test thread (rather than starting a real
  * thread) so that results are deterministic and the tests stay fast; where
- * the threaded behaviour itself matters (the empty-search-text production
- * bug) a real thread is started with a per-thread uncaught-exception handler.
+ * the threaded behaviour itself matters (graceful handling of empty search
+ * text) a real thread is started with a per-thread uncaught-exception handler.
  */
 public class InputWaiterTests {
 
@@ -52,31 +54,24 @@ public class InputWaiterTests {
 
     @Test
     @SuppressWarnings("DoNotCall") // run() is called directly (not via start()) deliberately: it keeps the scan on the test thread, making the tests deterministic and fast.
-    public void run_preservesOverlappingPartialMatches() {
-        // CHARACTERISATION OF A PRODUCTION BUG: waiting for "abc" in "aabc"
-        // should find the valid match starting at index 1, but it does not.
-        //
-        // When the second 'a' fails to match text.charAt(1) ('b'), the
-        // mismatch branch pushes back textHold minus its first character:
-        // reader.unread(bytes, 1, textHold.length() - 1). With only one
-        // character held ("a") that is unread(bytes, 1, 0) - a no-op - so
-        // the second 'a' is consumed and dropped instead of being
-        // re-examined. The following 'b' and 'c' are then compared against
-        // text.charAt(0) ('a') and the match is missed entirely; the waiter
-        // only stops when the timeout expires.
+    public void run_findsOverlappingPartialMatches() {
+        // REGRESSION COVERAGE FOR ISSUE #382: waiting for "abc" in "aabc"
+        // must find the valid match starting at index 1. The old
+        // hold-and-pushback logic dropped the one-character partial match
+        // (unread(bytes, 1, 0) is a no-op) and missed the match entirely;
+        // the Knuth-Morris-Pratt scan now falls back through the failure
+        // function instead.
         InputWaiter overlapping = new InputWaiter(
                 new ByteArrayInputStream("aabc".getBytes(StandardCharsets.US_ASCII)),
                 "abc",
                 250);
         overlapping.run();
-        Assertions.assertFalse(overlapping.textFound(),
-                "BUG: the valid 'abc' match inside 'aabc' is missed because the "
-                        + "pushback logic drops the one-character partial match");
+        Assertions.assertTrue(overlapping.textFound(),
+                "the valid 'abc' match inside 'aabc' must be found");
         Assertions.assertNull(overlapping.getException());
 
-        // Control: a two-character partial match survives the pushback (the
-        // held text is re-read from offset 1, skipping only the first
-        // character), so "ababc" is found correctly.
+        // Control that already worked before the fix: a two-character
+        // partial match survived the old pushback, so "ababc" was found.
         InputWaiter control = new InputWaiter(
                 new ByteArrayInputStream("ababc".getBytes(StandardCharsets.US_ASCII)),
                 "abc",
@@ -84,6 +79,33 @@ public class InputWaiterTests {
         control.run();
         Assertions.assertTrue(control.textFound());
         Assertions.assertNull(control.getException());
+
+        // Further overlap cases for the failure function: "aaab" waiting
+        // for "aab" and "aaaab" waiting for "aaab" must both be found.
+        InputWaiter aab = new InputWaiter(
+                new ByteArrayInputStream("aaab".getBytes(StandardCharsets.US_ASCII)),
+                "aab",
+                250);
+        aab.run();
+        Assertions.assertTrue(aab.textFound());
+        Assertions.assertNull(aab.getException());
+
+        InputWaiter aaab = new InputWaiter(
+                new ByteArrayInputStream("aaaab".getBytes(StandardCharsets.US_ASCII)),
+                "aaab",
+                250);
+        aaab.run();
+        Assertions.assertTrue(aaab.textFound());
+        Assertions.assertNull(aaab.getException());
+
+        // Text that never contains the search text must not be found.
+        InputWaiter absent = new InputWaiter(
+                new ByteArrayInputStream("zzzabcx".getBytes(StandardCharsets.US_ASCII)),
+                "abcz",
+                250);
+        absent.run();
+        Assertions.assertFalse(absent.textFound());
+        Assertions.assertNull(absent.getException());
     }
 
     @Test
@@ -154,23 +176,24 @@ public class InputWaiterTests {
 
     @Test
     @SuppressWarnings("DoNotCall") // run() is called directly (not via start()) deliberately: it keeps the scan on the test thread, making the tests deterministic and fast.
-    public void run_handlesEmptySearchText() throws InterruptedException {
-        // CHARACTERISATION OF A PRODUCTION BUG: an empty search string is
-        // never validated. As soon as a single character is read, the
-        // comparison text.charAt(currentFoundIdx) throws
-        // StringIndexOutOfBoundsException. run() only catches IOException
-        // and InterruptedException, so the exception escapes run().
+    public void run_handlesEmptySearchTextGracefully() throws InterruptedException {
+        // REGRESSION COVERAGE FOR ISSUE #382: an empty search text is
+        // rejected gracefully. run() returns immediately with textFound()
+        // false and no exception, instead of dying on text.charAt(0) with
+        // an uncaught StringIndexOutOfBoundsException. waitForString()
+        // then reports its controlled "not found" IOException.
         InputWaiter waiter = new InputWaiter(
                 new ByteArrayInputStream("anything".getBytes(StandardCharsets.US_ASCII)),
                 "",
                 1000);
-        Assertions.assertThrows(StringIndexOutOfBoundsException.class, waiter::run);
+        waiter.run();
+        Assertions.assertFalse(waiter.textFound());
+        Assertions.assertNull(waiter.getException());
 
         // In production the waiter is started as a thread
         // (SimpleTerminalInteractor.waitForString calls start()/join()), so
-        // the exception simply kills the thread and the caller observes a
-        // silent failure: textFound() false and getException() null. Pin
-        // that consequence as well.
+        // the old bug killed the thread silently. Now the thread completes
+        // normally with no uncaught exception.
         Throwable[] uncaught = new Throwable[1];
         InputWaiter threaded = new InputWaiter(
                 new ByteArrayInputStream("anything".getBytes(StandardCharsets.US_ASCII)),
@@ -179,15 +202,13 @@ public class InputWaiterTests {
         threaded.setUncaughtExceptionHandler((thread, error) -> uncaught[0] = error);
         threaded.start();
         threaded.join(5000);
-        Assertions.assertTrue(uncaught[0] instanceof StringIndexOutOfBoundsException,
-                "expected the waiter thread to die with a StringIndexOutOfBoundsException "
-                        + "but got: " + uncaught[0]);
+        Assertions.assertNull(uncaught[0],
+                "the waiter thread must complete without an uncaught exception but got: " + uncaught[0]);
         Assertions.assertFalse(threaded.textFound());
         Assertions.assertNull(threaded.getException());
 
-        // With an empty stream (immediate EOF) the charAt(0) path is never
-        // reached: the waiter times out and reports the text as not found
-        // without throwing.
+        // With an empty stream (immediate EOF) the behaviour is unchanged:
+        // the waiter reports the text as not found without throwing.
         InputWaiter emptyStream = new InputWaiter(
                 new ByteArrayInputStream(new byte[0]),
                 "",
