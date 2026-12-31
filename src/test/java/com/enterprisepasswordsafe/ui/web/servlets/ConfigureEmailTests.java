@@ -96,20 +96,12 @@ import static org.mockito.Mockito.when;
  * chain over an open transaction, proving a mid-loop failure leaves the
  * configuration half-updated state rolled back rather than committed.
  *
- * <p>Characterisations of actual (if imperfect) behaviour, pinned so that
- * any change is a deliberate one:
+ * <p>Failure and no-op behaviour is pinned so that any change is deliberate:
  * <ul>
- * <li>The POST failure message reads "The Email settings could not be
- * retrieved due to an error." even though the failing operation was an
- * update, not a retrieval (pinned verbatim, shared with doGet).</li>
- * <li>With no HTTP session at all, {@code SecurityUtils.getRemoteUser()}
- * dereferences the null session, so a raw NullPointerException leaks out of
- * doPost() (wrapped) instead of the friendly "Please log in again" message
- * that a session without a logged-in user produces. In production
- * AuthenticationFilter guarantees a session before this servlet is reached.</li>
- * <li>doPost() calls {@code ConfigurationDAO.set} for every parameter even
- * when its value did not change; only the audit event is skipped for
- * unchanged settings.</li>
+ * <li>GET retrieval failures and POST update failures use distinct messages.</li>
+ * <li>A missing HTTP session produces the same friendly login-again failure as
+ * a session without a logged-in user, rather than a NullPointerException.</li>
+ * <li>Unchanged settings produce neither audit events nor DAO writes.</li>
  * </ul>
  *
  * <p>The generic RoleFilter denial mechanics (403 + chain not invoked for a
@@ -122,8 +114,12 @@ public class ConfigureEmailTests {
 
     private static final String SETUP_PAGE = "/admin/setup_email_events.jsp";
     private static final String SUCCESS_MESSAGE = "The settings have been updated.";
-    private static final String ERROR_MESSAGE =
+    private static final String RETRIEVAL_ERROR_MESSAGE =
             "The Email settings could not be retrieved due to an error.";
+    private static final String UPDATE_ERROR_MESSAGE =
+            "The Email settings could not be updated due to an error.";
+    private static final String LOGIN_AGAIN_MESSAGE =
+            "Please log in again to continue using the EPS";
 
     /**
      * The nine configuration parameters the servlet reads and writes, in the
@@ -260,7 +256,7 @@ public class ConfigureEmailTests {
             ServletException thrown = assertThrows(ServletException.class,
                     () -> servlet.doGet(request, response));
 
-            assertEquals(ERROR_MESSAGE, thrown.getMessage());
+            assertEquals(RETRIEVAL_ERROR_MESSAGE, thrown.getMessage());
             assertSame(failure, thrown.getCause());
         }
 
@@ -359,6 +355,35 @@ public class ConfigureEmailTests {
         ordered.verify(response).sendRedirect("/eps/admin/ConfigureEmail");
     }
 
+    @Test
+    public void doPostSkipsConfigurationAndAuditWritesWhenEverySettingIsUnchanged()
+            throws Exception {
+        stubLoggedInAdmin();
+        when(request.getSession(true)).thenReturn(session);
+        when(request.getContextPath()).thenReturn("/eps");
+
+        ConfigurationDAO configuration = mock(ConfigurationDAO.class);
+        when(configuration.get(anyString(), any())).thenReturn("Y");
+        TamperproofEventLogDAO auditLog = mock(TamperproofEventLogDAO.class);
+
+        for (String parameterName : PARAMETER_NAMES) {
+            requestParameters.put(parameterName, "Y");
+        }
+
+        try (MockedStatic<ConfigurationDAO> config = mockStatic(ConfigurationDAO.class);
+                MockedStatic<TamperproofEventLogDAO> eventLog = mockStatic(TamperproofEventLogDAO.class)) {
+            config.when(ConfigurationDAO::getInstance).thenReturn(configuration);
+            eventLog.when(TamperproofEventLogDAO::getInstance).thenReturn(auditLog);
+
+            servlet.doPost(request, response);
+        }
+
+        verify(configuration, never()).set(anyString(), any());
+        verify(auditLog, never()).create(anyString(), any(), any(), anyString(), anyBoolean());
+        verify(session).setAttribute(BaseServlet.MESSAGE_ATTRIBUTE, SUCCESS_MESSAGE);
+        verify(response).sendRedirect("/eps/admin/ConfigureEmail");
+    }
+
     //------------------------
     // POST: failure paths.
     //------------------------
@@ -371,48 +396,48 @@ public class ConfigureEmailTests {
         ServletException thrown = assertThrows(ServletException.class,
                 () -> servlet.doPost(request, response));
 
-        assertEquals(ERROR_MESSAGE, thrown.getMessage());
-        assertEquals("Please log in again to continue using the EPS", thrown.getCause().getMessage());
+        assertEquals(UPDATE_ERROR_MESSAGE, thrown.getMessage());
+        assertEquals(LOGIN_AGAIN_MESSAGE, thrown.getCause().getMessage());
         verify(response, never()).sendRedirect(anyString());
     }
 
-    /**
-     * Characterisation: with no session at all the servlet dereferences the
-     * null session returned by {@code request.getSession(false)}, so a raw
-     * NullPointerException leaks out (wrapped) instead of the friendly
-     * "Please log in again" message.
-     */
     @Test
-    public void doPostWithoutAnySessionLeaksANullPointerExceptionThroughTheWrapper() throws Exception {
+    public void doPostWithoutAnySessionFailsWithFriendlyLoginAgainErrorWithoutRedirecting() throws Exception {
         when(request.getSession(false)).thenReturn(null);
 
         ServletException thrown = assertThrows(ServletException.class,
                 () -> servlet.doPost(request, response));
 
-        assertEquals(ERROR_MESSAGE, thrown.getMessage());
-        assertInstanceOf(NullPointerException.class, thrown.getCause());
+        assertEquals(UPDATE_ERROR_MESSAGE, thrown.getMessage());
+        assertInstanceOf(ServletException.class, thrown.getCause());
+        assertEquals(LOGIN_AGAIN_MESSAGE, thrown.getCause().getMessage());
         verify(response, never()).sendRedirect(anyString());
     }
 
     @Test
-    public void doPostWrapsAConfigurationDaoFailureInAServletExceptionWithoutRedirecting() throws Exception {
+    public void doPostWrapsAConfigurationUpdateFailureInAServletExceptionWithoutRedirecting() throws Exception {
         stubLoggedInAdmin();
         requestParameters.put("smtp.enabled.reports", "Y");
 
         SQLException failure = new SQLException("Configuration unavailable");
         ConfigurationDAO configuration = mock(ConfigurationDAO.class);
-        when(configuration.get(anyString(), any())).thenThrow(failure);
+        when(configuration.get(anyString(), any())).thenReturn(null);
+        doThrow(failure).when(configuration).set("smtp.enabled.reports", "Y");
+        TamperproofEventLogDAO auditLog = mock(TamperproofEventLogDAO.class);
 
-        try (MockedStatic<ConfigurationDAO> config = mockStatic(ConfigurationDAO.class)) {
+        try (MockedStatic<ConfigurationDAO> config = mockStatic(ConfigurationDAO.class);
+                MockedStatic<TamperproofEventLogDAO> eventLog = mockStatic(TamperproofEventLogDAO.class)) {
             config.when(ConfigurationDAO::getInstance).thenReturn(configuration);
+            eventLog.when(TamperproofEventLogDAO::getInstance).thenReturn(auditLog);
 
             ServletException thrown = assertThrows(ServletException.class,
                     () -> servlet.doPost(request, response));
 
-            assertEquals(ERROR_MESSAGE, thrown.getMessage());
+            assertEquals(UPDATE_ERROR_MESSAGE, thrown.getMessage());
             assertSame(failure, thrown.getCause());
         }
 
+        verify(configuration).set("smtp.enabled.reports", "Y");
         verify(response, never()).sendRedirect(anyString());
         verify(session, never()).setAttribute(eq(BaseServlet.MESSAGE_ATTRIBUTE), any());
     }
@@ -433,7 +458,7 @@ public class ConfigureEmailTests {
             ServletException thrown = assertThrows(ServletException.class,
                     () -> servlet.doPost(request, response));
 
-            assertEquals(ERROR_MESSAGE, thrown.getMessage());
+            assertEquals(UPDATE_ERROR_MESSAGE, thrown.getMessage());
             assertSame(failure, thrown.getCause());
         }
 
@@ -490,7 +515,7 @@ public class ConfigureEmailTests {
             ServletException thrown = assertThrows(ServletException.class,
                     () -> cleanupFilter.doFilter(request, response, chain));
 
-            assertEquals(ERROR_MESSAGE, thrown.getMessage());
+            assertEquals(UPDATE_ERROR_MESSAGE, thrown.getMessage());
             assertSame(failure, thrown.getCause());
         }
 

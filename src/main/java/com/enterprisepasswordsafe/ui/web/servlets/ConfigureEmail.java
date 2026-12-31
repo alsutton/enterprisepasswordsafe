@@ -32,6 +32,13 @@ import java.sql.SQLException;
 
 public final class ConfigureEmail extends HttpServlet {
 
+    private static final String RETRIEVAL_ERROR_MESSAGE =
+            "The Email settings could not be retrieved due to an error.";
+    private static final String UPDATE_ERROR_MESSAGE =
+            "The Email settings could not be updated due to an error.";
+    private static final String LOGIN_AGAIN_MESSAGE =
+            "Please log in again to continue using the EPS";
+
     private static final String[] PARAMETER_NAMES = {
             "smtp.enabled.authentication",
             "smtp.enabled.configuration",
@@ -54,7 +61,7 @@ public final class ConfigureEmail extends HttpServlet {
 
             request.getRequestDispatcher("/admin/setup_email_events.jsp").forward(request, response);
         } catch(SQLException e) {
-            throwServletException(e);
+            throw new ServletException(RETRIEVAL_ERROR_MESSAGE, e);
         }
     }
 
@@ -62,6 +69,9 @@ public final class ConfigureEmail extends HttpServlet {
 	protected void doPost(final HttpServletRequest request, final HttpServletResponse response)
     	throws ServletException {
     	try {
+            if (request.getSession(false) == null) {
+                throw new ServletException(LOGIN_AGAIN_MESSAGE);
+            }
 	        User thisUser = SecurityUtils.getRemoteUser(request);
 
 	        ConfigurationDAO cDAO = ConfigurationDAO.getInstance();
@@ -74,13 +84,8 @@ public final class ConfigureEmail extends HttpServlet {
 
             response.sendRedirect(request.getContextPath()+"/admin/ConfigureEmail");
     	} catch(Exception ex) {
-            throwServletException(ex);
+            throw new ServletException(UPDATE_ERROR_MESSAGE, ex);
     	}
-    }
-
-    private void throwServletException(final Exception e)
-        throws ServletException {
-        throw new ServletException("The Email settings could not be retrieved due to an error.", e);
     }
 
     private void transferSettingToRequest(final HttpServletRequest request,
@@ -117,8 +122,7 @@ public final class ConfigureEmail extends HttpServlet {
                             + '\"';
 
             telDAO.create( TamperproofEventLog.LOG_LEVEL_CONFIGURATION, thisUser, null, message, true );
+            cDAO.set(parameterName, value);
         }
-
-        cDAO.set(parameterName, value);
     }
 }
