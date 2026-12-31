@@ -37,7 +37,6 @@ import javax.servlet.http.HttpSession;
 
 import java.sql.SQLException;
 import java.util.List;
-import java.util.function.ToIntFunction;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -65,24 +64,9 @@ import static org.mockito.Mockito.when;
  * the schema is created, so every test starts from a cleared table.
  * </p>
  *
- * <p>
- * Characterisations of actual (if imperfect) behaviour, pinned so that any
- * change is a deliberate one:
- * <ul>
- * <li>A non-numeric {@code size_max} reuses the <em>minimum</em> length
- * error message ("The minimum length must be an integer value.") — a
- * copy-paste in production; the sibling {@link PasswordRestrictionsEditStage2}
- * correctly says "The maximum length must be an integer value.".</li>
- * <li>Issue #285 expected blank names, negative counts and a minimum length
- * greater than the maximum length to be rejected before persistence. They
- * are not: neither the servlet nor the DAO validates anything, so all three
- * are stored verbatim (and a blank name degenerates the success message to
- * " has been created."). The tests below pin the actual behaviour; adding
- * validation later must be a deliberate change.</li>
- * <li>A missing parameter and a non-numeric one are indistinguishable: both
- * reach {@code Integer.parseInt(null|value)} and produce the same
- * field-specific error.</li>
- * </ul>
+ * <p>Invalid names, negative numeric values and inverted length bounds are
+ * rejected before persistence. Zero remains valid, and the valid-request
+ * and DAO-failure tests below retain their original contracts.
  * </p>
  */
 @ExtendWith(MockitoExtension.class)
@@ -111,8 +95,7 @@ public class PasswordRestrictionsAddStage2Tests {
         "The minimum number of upper case characters must be an integer value.",
         "The minimum number of lower case characters must be an integer value.",
         "The minimum length must be an integer value.",
-        // Characterisation: size_max reuses the minimum-length message.
-        "The minimum length must be an integer value.",
+        "The maximum length must be an integer value.",
         "The default validity must be an integer value."
     };
 
@@ -199,64 +182,80 @@ public class PasswordRestrictionsAddStage2Tests {
     //------------------------
 
     @Test
-    public void blankNameIsPersistedInsteadOfRejected() throws Exception {
-        stubNumericParameters(VALID_NUMERIC_VALUES);
-        stubTextParameters("", "!@#$");
-        when(request.getContextPath()).thenReturn("/eps");
-        when(request.getSession(true)).thenReturn(session);
+    public void blankNamesAreRejectedAndCreateNothing() throws Exception {
+        for (String blankName : new String[] { null, "", "   ", "\t" }) {
+            stubNumericParameters(VALID_NUMERIC_VALUES);
+            stubTextParameters(blankName, "!@#$");
 
-        new PasswordRestrictionsAddStage2().doPost(request, response);
+            ServletException thrown = assertThrows(ServletException.class,
+                    () -> new PasswordRestrictionsAddStage2().doPost(request, response));
 
-        PasswordRestriction stored = onlyStoredRestriction();
-        assertEquals("", stored.getName(),
-                "Characterisation: a blank name is persisted as-is, not rejected");
-        assertEquals(2, stored.getMinSpecial());
-        verify(session).setAttribute(BaseServlet.MESSAGE_ATTRIBUTE, " has been created.");
-        verify(response).sendRedirect("/eps/admin/PasswordRestrictions");
-    }
-
-    @Test
-    public void negativeCountsArePersistedInsteadOfRejected() throws Exception {
-        when(request.getContextPath()).thenReturn("/eps");
-        when(request.getSession(true)).thenReturn(session);
-
-        List<NegativeCountCase> cases = List.of(
-                new NegativeCountCase(0, PasswordRestriction::getMinSpecial),
-                new NegativeCountCase(1, PasswordRestriction::getMinNumeric),
-                new NegativeCountCase(2, PasswordRestriction::getMinUpper),
-                new NegativeCountCase(3, PasswordRestriction::getMinLower));
-
-        for (NegativeCountCase testCase : cases) {
-            String[] numericValues = VALID_NUMERIC_VALUES.clone();
-            numericValues[testCase.parameterIndex()] = "-1";
-            stubNumericParameters(numericValues);
-            stubTextParameters("Negative Count " + testCase.parameterIndex(), "!@#$");
-
-            new PasswordRestrictionsAddStage2().doPost(request, response);
-
-            PasswordRestriction stored = onlyStoredRestriction();
-            assertEquals(-1, testCase.persistedValue().applyAsInt(stored),
-                    "Characterisation: a negative " + NUMERIC_PARAMETERS[testCase.parameterIndex()]
-                            + " is persisted as-is, not rejected");
-            clearTable();
+            assertEquals("The name must not be blank.", thrown.getMessage());
+            assertTrue(dao.getAll().isEmpty(),
+                    "A blank or missing name must not be persisted");
+            verify(response, never()).sendRedirect(anyString());
         }
     }
 
     @Test
-    public void minLengthGreaterThanMaxLengthIsPersistedInsteadOfRejected() throws Exception {
+    public void negativeNumericValuesAreRejectedAndCreateNothing() throws Exception {
+        List<String> errors = List.of(
+                "The minimum number of special characters must not be negative.",
+                "The minimum number of numeric characters must not be negative.",
+                "The minimum number of upper case characters must not be negative.",
+                "The minimum number of lower case characters must not be negative.",
+                "The minimum length must not be negative.",
+                "The maximum length must not be negative.",
+                "The default validity must not be negative.");
+
+        for (int i = 0; i < NUMERIC_PARAMETERS.length; i++) {
+            String[] numericValues = VALID_NUMERIC_VALUES.clone();
+            numericValues[i] = "-1";
+            stubNumericParameters(numericValues);
+            stubTextParameters("Negative Value " + i, "!@#$");
+
+            ServletException thrown = assertThrows(ServletException.class,
+                    () -> new PasswordRestrictionsAddStage2().doPost(request, response));
+
+            assertEquals(errors.get(i), thrown.getMessage());
+            assertTrue(dao.getAll().isEmpty(),
+                    "A negative " + NUMERIC_PARAMETERS[i] + " must not be persisted");
+            verify(response, never()).sendRedirect(anyString());
+        }
+    }
+
+    @Test
+    public void minLengthGreaterThanMaxLengthIsRejectedAndCreatesNothing() throws Exception {
         stubNumericParameters(new String[] { "2", "3", "1", "4", "100", "10", "90" });
         stubTextParameters("Inverted Lengths", "!@#$");
+
+        ServletException thrown = assertThrows(ServletException.class,
+                () -> new PasswordRestrictionsAddStage2().doPost(request, response));
+
+        assertEquals("The minimum length must not be greater than the maximum length.",
+                thrown.getMessage());
+        assertTrue(dao.getAll().isEmpty(),
+                "Inverted length bounds must not be persisted");
+        verify(response, never()).sendRedirect(anyString());
+    }
+
+    @Test
+    public void zeroValuesAreAcceptedAndCreateRestriction() throws Exception {
+        stubNumericParameters(new String[] { "0", "0", "0", "0", "0", "0", "0" });
+        stubTextParameters("Zero policy", "");
         when(request.getContextPath()).thenReturn("/eps");
         when(request.getSession(true)).thenReturn(session);
 
         new PasswordRestrictionsAddStage2().doPost(request, response);
 
         PasswordRestriction stored = onlyStoredRestriction();
-        assertEquals("Inverted Lengths", stored.getName());
-        assertEquals(100, stored.getMinLength(),
-                "Characterisation: an out-of-range size_min is persisted as-is");
-        assertEquals(10, stored.getMaxLength(),
-                "Characterisation: size_max < size_min is not validated");
+        assertEquals("Zero policy", stored.getName());
+        assertEquals(0, stored.getMinSpecial());
+        assertEquals(0, stored.getMinLength());
+        assertEquals(0, stored.getMaxLength());
+        assertEquals(0, stored.getLifetime());
+        verify(session).setAttribute(BaseServlet.MESSAGE_ATTRIBUTE,
+                "Zero policy has been created.");
         verify(response).sendRedirect("/eps/admin/PasswordRestrictions");
     }
 
@@ -373,15 +372,6 @@ public class PasswordRestrictionsAddStage2Tests {
     //------------------------
     // Helpers.
     //------------------------
-
-    /**
-     * One negative-count case: the index of the numeric form parameter in
-     * the servlet's parse order, and the getter that reads the value back
-     * from the stored restriction.
-     */
-    private record NegativeCountCase(int parameterIndex,
-            ToIntFunction<PasswordRestriction> persistedValue) {
-    }
 
     /** Stubs the first {@code count} numeric parameters with valid values. */
     private void stubNumericParametersUpTo(final HttpServletRequest req, final int count) {
