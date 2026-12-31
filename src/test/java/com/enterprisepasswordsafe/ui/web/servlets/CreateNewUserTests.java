@@ -57,7 +57,9 @@ import static org.mockito.Mockito.when;
 /**
  * Tests for {@link CreateNewUser}: the duplicate-username gate in front of
  * {@code UserDAO.createUser}, the validation-forward path back to
- * {@code /admin/CreateUser}, the null-email-to-empty-string coercion, the
+ * {@code /admin/CreateUser}, the null-email-to-empty-string coercion
+ * (including the issue #373 regression: the coercion must not skip the
+ * password-confirmation check), the
  * success redirect to {@code /admin/User?userId=<new-id>}, and the
  * ServletException wrapping of SQL/security failures.
  *
@@ -298,6 +300,7 @@ public class CreateNewUserTests {
         verify(response, never()).sendRedirect(anyString());
     }
 
+
     //------------------------
     // Success path (issue item 3)
     //------------------------
@@ -461,47 +464,35 @@ public class CreateNewUserTests {
 
     /**
      * Characterisation of a genuine production bug: the validation in
-     * {@code doPost} is an {@code else if} ladder in which the
-     * {@code email == null} branch (which coerces the email to an empty
-     * string) sits between the full-name check and the password check.
-     * When the email parameter is null, the ladder short-circuits at the
-     * email branch and the password validation is skipped entirely — so a
-     * submission with null email and mismatched passwords reaches
-     * {@code UserDAO.createUser} with the first password, instead of being
-     * rejected. The issue text ("null email becomes an empty string")
-     * describes the coercion, but the validation bypass it drags along is
-     * clearly unintended; it is characterised here, not fixed.
+     * Regression coverage for issue #373. {@code doPost} used to be an
+     * {@code else if} ladder in which the {@code email == null} branch
+     * (which coerces the email to an empty string) sat between the
+     * full-name check and the password check: a submission with a null
+     * email short-circuited at the email branch and skipped password
+     * validation entirely, so {@code UserDAO.createUser} was reached with
+     * an unconfirmed (possibly mistyped) password. The coercion now runs
+     * before the ladder, so the password-confirmation check always applies.
      */
     @Test
-    public void nullEmailWithMismatchedPasswordsBypassesPasswordValidation()
+    public void nullEmailWithMismatchedPasswordsIsRejectedWithoutCallingCreateUser()
             throws Exception {
         validParameters("alice");
         parameters.remove("em");
         parameters.put("password_2", "Password2!");
-        User remoteUser = mock(User.class);
-        User newUser = mock(User.class);
-        when(newUser.getId()).thenReturn("44");
-        lenient().when(request.getSession(true)).thenReturn(session);
-        lenient().when(request.getContextPath()).thenReturn("");
+        stubForwardPath();
 
-        try (MockedStatic<UserDAO> userDAOStatic = mockStatic(UserDAO.class);
-                MockedStatic<SecurityUtils> securityUtils = mockStatic(SecurityUtils.class)) {
+        try (MockedStatic<UserDAO> userDAOStatic = mockStatic(UserDAO.class)) {
             UserDAO dao = mock(UserDAO.class);
             userDAOStatic.when(UserDAO::getInstance).thenReturn(dao);
-            securityUtils.when(() -> SecurityUtils.getRemoteUser(request)).thenReturn(remoteUser);
-            when(dao.createUser(remoteUser, "alice", "Alice Example", "Password1!", ""))
-                    .thenReturn(newUser);
 
             servlet.doPost(request, response);
 
-            // BUG: despite the mismatched passwords, creation proceeds.
-            verify(dao).createUser(remoteUser, "alice", "Alice Example", "Password1!", "");
+            verify(dao, never()).createUser(any(), any(), any(), any(), any());
         }
 
-        // No error message was generated, and the user is sent on to the
-        // (nonexistent) new user's page.
-        verify(session, never()).setAttribute(eq(BaseServlet.ERROR_ATTRIBUTE), anyString());
-        verify(response).sendRedirect("/admin/User?userId=44");
+        verify(session).setAttribute(BaseServlet.ERROR_ATTRIBUTE,
+                "The passwords you typed did not match.");
+        verify(response, never()).sendRedirect(anyString());
     }
 
     //------------------------
