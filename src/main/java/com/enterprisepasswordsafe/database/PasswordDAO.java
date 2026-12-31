@@ -58,13 +58,15 @@ public final class PasswordDAO
 
     private static final String EMAILS_WITH_ACCESS_VIA_UAC = "SELECT users.email "
             + "  FROM application_users users, user_access_control uac "
-            + " WHERE uac.item_id = ? AND uac.rkey IS NOT NULL AND uac.user_id = users.user_id AND users.disabled is null ";
+            + " WHERE uac.item_id = ? AND uac.rkey IS NOT NULL AND uac.user_id = users.user_id "
+            + " AND (users.disabled is null OR users.disabled = 'N') ";
 
     private static final String EMAILS_WITH_ACCESS_VIA_GAC = "SELECT users.email "
             + "  FROM application_users users, group_access_control gac, membership mem, groups grp "
             + " WHERE gac.item_id = ? AND gac.rkey IS NOT NULL AND gac.group_id = grp.group_id "
             + "  AND  grp.status = " + Group.STATUS_ENABLED + " AND gac.group_id = mem.group_id "
-            + "  AND mem.user_id = users.user_id AND users.disabled is null ";
+            + "  AND mem.user_id = users.user_id "
+            + "  AND (users.disabled is null OR users.disabled = 'N') ";
 
     private static final String WRITE_PASSWORD_SQL =
             "INSERT INTO passwords(password_id, enabled, audited, history_stored, restriction_id, ra_enabled, "

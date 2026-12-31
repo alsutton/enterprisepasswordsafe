@@ -266,11 +266,80 @@ public class PasswordDAOTests extends EmbeddedDatabaseTestBase {
         Set<String> emails =
                 PasswordDAO.getInstance().getEmailsOfUsersWithAccess(password);
 
+        // The seeded admin user (disabled = 'N', email "unknown") holds a
+        // UAC on every password created through PasswordTestUtils; since the
+        // issue #371 fix the email queries treat disabled = 'N' users as
+        // enabled, so the admin's address is legitimately part of the result.
         Assertions.assertEquals(
-                Set.of(uacOnlyEmail, gacOnlyEmail, sharedEmail),
+                Set.of(uacOnlyEmail, gacOnlyEmail, sharedEmail, "unknown"),
                 emails,
                 "Emails must combine the UAC and GAC routes, deduplicate shared "
                         + "addresses and skip users without an email address");
+    }
+
+    @Test
+    public void testGetEmailsOfUsersWithAccessIncludesEnabledUsersWithDirectAccess()
+            throws SQLException, GeneralSecurityException, IOException, UnsupportedEncodingException {
+        String runId = Long.toString(System.nanoTime());
+        User adminUser = getAdminUser();
+        String passwordId = PasswordTestUtils.createPassword(runId, adminUser);
+        Password password = PasswordDAO.getInstance().getById(adminUser, passwordId);
+
+        // createUser() writes disabled = 'N' for new users; the email
+        // queries must treat those users as enabled (issue #371).
+        String email = "emailuser" + runId + "@example.com";
+        User newUser = UserDAO.getInstance().createUser(
+                adminUser, "emailuser" + runId, "Email User", "password123", email);
+
+        UserAccessControlDAO.getInstance().create(newUser, password, PasswordPermission.READ);
+
+        Set<String> emails = PasswordDAO.getInstance().getEmailsOfUsersWithAccess(password);
+        Assertions.assertTrue(emails.contains(email),
+                "Enabled users with access should receive the notification email");
+    }
+
+    @Test
+    public void testGetEmailsOfUsersWithAccessExcludesDisabledUsers()
+            throws SQLException, GeneralSecurityException, IOException, UnsupportedEncodingException {
+        String runId = Long.toString(System.nanoTime());
+        User adminUser = getAdminUser();
+        String passwordId = PasswordTestUtils.createPassword(runId, adminUser);
+        Password password = PasswordDAO.getInstance().getById(adminUser, passwordId);
+
+        String email = "disableduser" + runId + "@example.com";
+        User newUser = UserDAO.getInstance().createUser(
+                adminUser, "disableduser" + runId, "Disabled User", "password123", email);
+
+        UserAccessControlDAO.getInstance().create(newUser, password, PasswordPermission.READ);
+
+        newUser.setEnabled(false);
+        UserDAO.getInstance().update(newUser);
+
+        Set<String> emails = PasswordDAO.getInstance().getEmailsOfUsersWithAccess(password);
+        Assertions.assertFalse(emails.contains(email),
+                "Disabled users should not receive the notification email");
+    }
+
+    @Test
+    public void testGetEmailsOfUsersWithAccessIncludesEnabledUsersWithGroupAccess()
+            throws SQLException, GeneralSecurityException, IOException, UnsupportedEncodingException {
+        String runId = Long.toString(System.nanoTime());
+        User adminUser = getAdminUser();
+        String passwordId = PasswordTestUtils.createPassword(runId, adminUser);
+        Password password = PasswordDAO.getInstance().getById(adminUser, passwordId);
+
+        String email = "groupmember" + runId + "@example.com";
+        User newUser = UserDAO.getInstance().createUser(
+                adminUser, "groupmember" + runId, "Group Member", "password123", email);
+
+        Group newGroup = GroupDAO.getInstance().create(adminUser, "emailgroup" + runId);
+        Group decryptedGroup = GroupDAO.getInstance().getByIdDecrypted(newGroup.getId(), adminUser);
+        MembershipDAO.getInstance().create(newUser, decryptedGroup);
+        GroupAccessControlDAO.getInstance().create(decryptedGroup, password, PasswordPermission.READ);
+
+        Set<String> emails = PasswordDAO.getInstance().getEmailsOfUsersWithAccess(password);
+        Assertions.assertTrue(emails.contains(email),
+                "Enabled users with group access should receive the notification email");
     }
 
     //------------------------
@@ -284,10 +353,10 @@ public class PasswordDAOTests extends EmbeddedDatabaseTestBase {
     }
 
     /**
-     * Create a user for the email-address tests. The email queries in
-     * getEmailsOfUsersWithAccess only match rows where the disabled flag is
-     * NULL (legacy rows that never had the flag set), while UserDAO writes
-     * 'N' for enabled users, so normalise the fixture to match.
+     * Create a user for the email-address tests. The fixture normalises the
+     * disabled flag to NULL so the legacy row shape stays covered; the email
+     * queries now match both NULL and 'N' (issue #371), so normalising is no
+     * longer required for the queries to find the user.
      */
     private User createEmailTestUser(final User adminUser, final String runId,
             final String suffix, final String email)
