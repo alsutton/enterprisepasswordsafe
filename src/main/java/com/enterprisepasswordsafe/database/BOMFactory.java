@@ -53,13 +53,24 @@ public final class BOMFactory {
 	}
 
 	/**
-	 * Gets the current JDBC database connection object
+	 * Gets the current JDBC database connection object.
+	 */
+
+	public static Connection getCurrentConnection()
+		throws SQLException {
+		DatabaseAccessManager databaseAccessManager = getInstance();
+		return databaseAccessManager.getConnection();
+	}
+
+	/**
+	 * Gets the current JDBC database connection object.
+	 * Legacy spelling retained for compatibility; use
+	 * {@link #getCurrentConnection()} instead.
 	 */
 
 	public static Connection getCurrentConntection()
 		throws SQLException {
-		DatabaseAccessManager databaseAccessManager = getInstance();
-		return databaseAccessManager.getConnection();
+		return getCurrentConnection();
 	}
 
 	/**

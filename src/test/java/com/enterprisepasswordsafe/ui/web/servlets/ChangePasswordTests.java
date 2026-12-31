@@ -225,10 +225,9 @@ public class ChangePasswordTests {
     @Test
     public void testEmptyIdFollowsTheCreatePathToo() throws Exception {
         // The same broken guard meant an empty id skipped the create path
-        // and was rejected by the access-control lookup instead (with a
-        // message misspelling "password" as "passsword", still tracked in
-        // issue #398 for the genuine no-access case). With the fix, an
-        // empty id also creates a new password.
+        // and was rejected by the access-control lookup instead (whose
+        // rejection message misspelt "password"; corrected with issue
+        // #398). With the fix, an empty id also creates a new password.
         User admin = getAdminUser();
         loginUser(admin);
         parameters.put("id", "");
@@ -356,9 +355,7 @@ public class ChangePasswordTests {
                 () -> newServlet().doPost(request, response));
 
         assertEquals("The password could not be updated due to an error.", thrown.getMessage());
-        // The production message misspells "password" as "passsword"; the
-        // exact string is pinned deliberately.
-        assertEquals("You can not update the passsword.", thrown.getCause().getMessage());
+        assertEquals("You cannot update the password.", thrown.getCause().getMessage());
         Password after = PasswordDAO.getInstance().getById(admin, passwordId);
         assertEquals(before.getUsername(), after.getUsername());
         assertEquals(before.getPassword(), after.getPassword());
@@ -386,7 +383,7 @@ public class ChangePasswordTests {
                 () -> newServlet().doPost(request, response));
 
         assertEquals("The password could not be updated due to an error.", thrown.getMessage());
-        assertEquals("You can not update the passsword.", thrown.getCause().getMessage());
+        assertEquals("You cannot update the password.", thrown.getCause().getMessage());
         verify(response, never()).sendRedirect(anyString());
     }
 

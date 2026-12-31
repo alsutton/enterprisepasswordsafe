@@ -122,7 +122,7 @@ public final class ChangePassword extends AbstractPasswordManipulatingServlet {
 
         AccessControl ac = AccessControlDAO.getInstance().getAccessControlEvenIfDisabled(user, passwordId);
         if (ac == null || ac.getModifyKey() == null) {
-            throw new ServletException("You can not update the passsword.");
+            throw new ServletException("You cannot update the password.");
         }
         return new Context(UnfilteredPasswordDAO.getInstance().getById(passwordId, ac), ac);
     }
