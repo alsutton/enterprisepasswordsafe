@@ -89,7 +89,9 @@ public final class IntegrationModuleScript {
         name     	 = rs.getString(idx++);
 
         byte[] scriptBytes = rs.getBytes(idx);
-        script = new String( scriptBytes, Constants.STRING_CODING_FORMAT );
+        // A script stored with a null body reads back as NULL; guard the
+        // decode so the entity round-trips instead of throwing an NPE.
+        script = (scriptBytes == null) ? null : new String( scriptBytes, Constants.STRING_CODING_FORMAT );
     }
 
     /**
