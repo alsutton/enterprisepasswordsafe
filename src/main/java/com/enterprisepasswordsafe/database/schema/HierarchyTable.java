@@ -130,7 +130,7 @@ public final class HierarchyTable
 					while (rs.next()) {
 						String name = rs.getString(2).intern();
 
-						if (!lastLocation.equals(name)) {
+						if (lastLocation == null || !lastLocation.equals(name)) {
 							String newId = IDGenerator.getID();
 							ps.setString(1, name);
 							ps.setString(2, HierarchyNode.ROOT_NODE_ID);
