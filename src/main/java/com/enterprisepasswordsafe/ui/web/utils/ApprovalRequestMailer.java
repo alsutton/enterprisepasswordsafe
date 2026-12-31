@@ -85,7 +85,7 @@ public class ApprovalRequestMailer
         smtpServer = ConfigurationDAO.getValue(ConfigurationOption.SMTP_HOST);
 
 		sender = requester.getEmail();
-		if( sender == null ) {
+		if( sender == null || sender.isBlank() ) {
 			sender = "eps@enterprise-password-safe.com";
 		}
 		subject = "EPS Access Request : "+request.getRequestId();
@@ -119,18 +119,21 @@ public class ApprovalRequestMailer
 
 	@Override
 	public void run() {
-		for(AccessRole.ApproverSummary summary : recipients) {
-			String mailAddress = summary.getEmail();
-			try {
-				sendEmail(mailAddress);
-			} catch(Exception ex) {
-	            Logger.
-	            	getLogger(ApprovalRequestMailer.class.getName()).
-                    	log(Level.SEVERE, "Unable to send mail to "+mailAddress, ex);
+		try {
+			for(AccessRole.ApproverSummary summary : recipients) {
+				String mailAddress = summary.getEmail();
+				try {
+					sendEmail(mailAddress);
+				} catch(Exception ex) {
+					Logger.
+						getLogger(ApprovalRequestMailer.class.getName()).
+							log(Level.SEVERE, "Unable to send mail to "+mailAddress, ex);
 
+				}
 			}
+		} finally {
+			activeMailers.remove(this);
 		}
-		activeMailers.remove(this);
 	}
 
     /**

@@ -118,6 +118,31 @@ public class ApprovalRequestMailerTests {
     }
 
     @Test
+    public void constructorUsesDefaultSenderWhenRequesterEmailIsBlank()
+            throws Exception {
+        setSmtpHost(SMTP_HOST);
+
+        for (String email : new String[]{"", "   "}) {
+            User requester = mockUser("requester", "Requester User", email);
+
+            ApprovalRequestMailer mailer = new ApprovalRequestMailer(
+                    approvers(new AccessRole.ApproverSummary("approver-1", "approver@example.com")),
+                    requester,
+                    mockPassword("payroll@dbserver"),
+                    mockRequest("REQ-1", "I need access"),
+                    "https://eps.example.com/approve/REQ-1");
+
+            List<MimeMessage> sent = sendAndCapture(mailer, "approver@example.com");
+
+            assertEquals(1, sent.size());
+            Address[] from = sent.get(0).getFrom();
+            assertEquals(1, from.length);
+            assertEquals(DEFAULT_SENDER, ((InternetAddress) from[0]).getAddress(),
+                    "A blank requester email must use the built-in fallback address");
+        }
+    }
+
+    @Test
     public void constructorBuildsRequestDetailsAndSubject()
             throws Exception {
         setSmtpHost(SMTP_HOST);
@@ -336,6 +361,33 @@ public class ApprovalRequestMailerTests {
         // run() must deregister the mailer once it has finished.
         assertFalse(getActiveMailers().contains(mailer),
                 "run() must remove the mailer from the active mailers list");
+    }
+
+    @Test
+    @SuppressWarnings("DoNotCall") // run() is called directly to simulate an exceptional thread exit.
+    public void runCleansUpWhenRecipientFailureIsAnError()
+            throws Exception {
+        setSmtpHost(SMTP_HOST);
+
+        ApprovalRequestMailer mailer = new ApprovalRequestMailer(
+                approvers(new AccessRole.ApproverSummary("approver-1", "approver@example.com")),
+                mockUser("jdoe", "John Doe", "sender@example.com"),
+                mockPassword("reports@dbserver"),
+                mockRequest("REQ-9", "Reason"),
+                "https://eps.example.com/approve/REQ-9") {
+            @Override
+            public void sendEmail(final String recipient) {
+                throw new AssertionError("Simulated exceptional exit");
+            }
+        };
+
+        assertTrue(getActiveMailers().contains(mailer),
+                "The constructor must register the mailer as active");
+
+        AssertionError error = assertThrows(AssertionError.class, mailer::run);
+        assertEquals("Simulated exceptional exit", error.getMessage());
+        assertFalse(getActiveMailers().contains(mailer),
+                "run() must remove the mailer even when an Error escapes the recipient loop");
     }
 
     //------------------------
