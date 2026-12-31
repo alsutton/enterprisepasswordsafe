@@ -113,7 +113,10 @@ public final class ChangePassword extends AbstractPasswordManipulatingServlet {
 
     private Context getPasswordContext(User user, String passwordId)
             throws GeneralSecurityException, ServletException, SQLException, IOException {
-        if (passwordId == null && passwordId.length() == 0) {
+        // A missing or empty id means "create a new password"; the
+        // guard must be a disjunction — with && the condition could
+        // never be true and a null id dereferenced instead (issue #374).
+        if (passwordId == null || passwordId.length() == 0) {
             return new Context(new Password(), null);
         }
 
