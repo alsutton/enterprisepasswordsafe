@@ -63,13 +63,13 @@ import static org.mockito.Mockito.when;
  * Tests for {@link DeleteAuthSource}, the servlet behind
  * {@code /admin/DeleteAuthSource}.
  *
- * <p>The mock-based tests cover the servlet's decision table: unknown and
- * default source IDs are rejected without deletion, unused sources are
- * deleted with a success message and a redirect to {@code /admin/AuthSources},
- * in-use sources are kept with an error naming every associated user, and
- * SQLExceptions from the DAO or the configuration are wrapped in the
- * deletion error and land on the AuthSources error page via the
- * {@code BaseServlet.service} catch-all.</p>
+ * <p>The mock-based tests cover the servlet's decision table: missing, blank,
+ * unknown and default source IDs are rejected without deletion or a success
+ * message, unused sources are deleted with a success message and a redirect to
+ * {@code /admin/AuthSources}, in-use sources are kept with an error naming
+ * every associated user, and SQLExceptions from the DAO or the configuration
+ * are wrapped in the deletion error and land on the AuthSources error page via
+ * the {@code BaseServlet.service} catch-all.</p>
  *
  * <p>The embedded-Derby tests re-run the interesting paths against the real
  * {@link AuthenticationSourceDAO} to prove the database effect (or the
@@ -163,6 +163,7 @@ public class DeleteAuthSourceTests {
 
         verify(dao, never()).getUsernames(any(AuthenticationSource.class));
         verify(dao, never()).delete(any(AuthenticationSource.class));
+        verify(session, never()).setAttribute(eq(BaseServlet.MESSAGE_ATTRIBUTE), any());
         verify(response, never()).sendRedirect(any(String.class));
     }
 
@@ -193,9 +194,36 @@ public class DeleteAuthSourceTests {
     }
 
     @Test
+    public void syntheticDefaultIsRejectedWhenAnotherSourceIsConfiguredDefault() throws Exception {
+        AuthenticationSourceDAO dao = mock(AuthenticationSourceDAO.class);
+        when(request.getParameter("id")).thenReturn(AuthenticationSource.DEFAULT_SOURCE_ID);
+        when(dao.getById(AuthenticationSource.DEFAULT_SOURCE_ID))
+                .thenReturn(AuthenticationSource.DEFAULT_SOURCE);
+
+        try (MockedStatic<AuthenticationSourceDAO> daoStatic = mockStatic(AuthenticationSourceDAO.class);
+                MockedStatic<ConfigurationDAO> configuration = mockStatic(ConfigurationDAO.class)) {
+            daoStatic.when(AuthenticationSourceDAO::getInstance).thenReturn(dao);
+            configuration
+                    .when(() -> ConfigurationDAO.getValue(
+                            ConfigurationOption.DEFAULT_AUTHENTICATION_SOURCE_ID))
+                    .thenReturn("src-other-default");
+
+            ServletException thrown = assertThrows(ServletException.class,
+                    () -> servlet.doGet(request, response));
+
+            assertEquals(DEFAULT_SOURCE_MESSAGE, thrown.getMessage());
+        }
+
+        verify(dao, never()).getUsernames(any(AuthenticationSource.class));
+        verify(dao, never()).delete(any(AuthenticationSource.class));
+        verify(session, never()).setAttribute(eq(BaseServlet.MESSAGE_ATTRIBUTE), any());
+        verify(response, never()).sendRedirect(any(String.class));
+    }
+
+    @Test
     public void configuredDefaultSourceIsRejectedWithoutDeletingAnything() throws Exception {
-        // The guard compares the *configured* default ID against the raw
-        // request parameter, so a non-"0" default must be rejected too.
+        // The guard compares the configured default ID with the resolved
+        // source ID, so a non-"0" default must be rejected too.
         AuthenticationSource corpDefault = new AuthenticationSource("src-corp-default",
                 "Corporate LDAP", EPSJAASConfiguration.LDAP_APPLICATION_CONFIGURATION,
                 new HashMap<>());
@@ -223,42 +251,50 @@ public class DeleteAuthSourceTests {
     }
 
     /**
-     * BUG characterisation (mechanism): a request with no id parameter is
-     * <em>not</em> rejected. {@link AuthenticationSourceDAO#getById} maps a
-     * null ID to the synthetic default source rather than returning null, and
-     * the default-source guard compares the configured default against the
-     * raw (null) request parameter, so the check never fires. The servlet
-     * therefore walks the unused-source path and reports success, calling
-     * delete() on the synthetic default source. See
-     * {@link #missingIdDeletesNothingButStillReportsSuccess()} for the
-     * database-level confirmation that this deletes nothing.
+     * Regression: a missing ID must be rejected before the DAO's intentional
+     * null-to-default mapping can turn it into a deletion request.
      */
     @Test
-    public void missingIdIsNotRejectedAndFalselyReportsSuccess() throws Exception {
+    public void missingIdIsRejectedWithoutDeletingAnythingOrReportingSuccess() throws Exception {
         AuthenticationSourceDAO dao = mock(AuthenticationSourceDAO.class);
         when(request.getParameter("id")).thenReturn(null);
-        when(request.getContextPath()).thenReturn(CONTEXT_PATH);
-        when(request.getSession(true)).thenReturn(session);
-        // Faithful to the real DAO, which resolves a null ID to the
-        // synthetic default source instead of returning null.
-        when(dao.getById(null)).thenReturn(AuthenticationSource.DEFAULT_SOURCE);
-        when(dao.getUsernames(AuthenticationSource.DEFAULT_SOURCE))
-                .thenReturn(Collections.emptyList());
 
-        try (MockedStatic<AuthenticationSourceDAO> daoStatic = mockStatic(AuthenticationSourceDAO.class);
-                MockedStatic<ConfigurationDAO> configuration = mockStatic(ConfigurationDAO.class)) {
+        try (MockedStatic<AuthenticationSourceDAO> daoStatic = mockStatic(AuthenticationSourceDAO.class)) {
             daoStatic.when(AuthenticationSourceDAO::getInstance).thenReturn(dao);
-            configuration
-                    .when(() -> ConfigurationDAO.getValue(
-                            ConfigurationOption.DEFAULT_AUTHENTICATION_SOURCE_ID))
-                    .thenReturn(AuthenticationSource.DEFAULT_SOURCE_ID);
 
-            servlet.doGet(request, response);
+            ServletException thrown = assertThrows(ServletException.class,
+                    () -> servlet.doGet(request, response));
+
+            assertEquals(NOT_FOUND_MESSAGE, thrown.getMessage());
         }
 
-        verify(dao).delete(AuthenticationSource.DEFAULT_SOURCE);
-        verify(session).setAttribute(BaseServlet.MESSAGE_ATTRIBUTE, SUCCESS_MESSAGE);
-        verify(response).sendRedirect(CONTEXT_PATH + AUTH_SOURCES_PAGE);
+        verify(dao, never()).getById(any());
+        verify(dao, never()).getUsernames(any(AuthenticationSource.class));
+        verify(dao, never()).delete(any(AuthenticationSource.class));
+        verify(session, never()).setAttribute(eq(BaseServlet.MESSAGE_ATTRIBUTE), any());
+        verify(response, never()).sendRedirect(any(String.class));
+    }
+
+    @Test
+    public void blankIdsAreRejectedWithoutDeletingAnythingOrReportingSuccess() throws Exception {
+        AuthenticationSourceDAO dao = mock(AuthenticationSourceDAO.class);
+
+        try (MockedStatic<AuthenticationSourceDAO> daoStatic = mockStatic(AuthenticationSourceDAO.class)) {
+            daoStatic.when(AuthenticationSourceDAO::getInstance).thenReturn(dao);
+
+            for (String id : List.of("", " ", "\t")) {
+                when(request.getParameter("id")).thenReturn(id);
+                ServletException thrown = assertThrows(ServletException.class,
+                        () -> servlet.doGet(request, response));
+                assertEquals(NOT_FOUND_MESSAGE, thrown.getMessage());
+            }
+        }
+
+        verify(dao, never()).getById(any());
+        verify(dao, never()).getUsernames(any(AuthenticationSource.class));
+        verify(dao, never()).delete(any(AuthenticationSource.class));
+        verify(session, never()).setAttribute(eq(BaseServlet.MESSAGE_ATTRIBUTE), any());
+        verify(response, never()).sendRedirect(any(String.class));
     }
 
     //------------------------
@@ -509,30 +545,27 @@ public class DeleteAuthSourceTests {
     }
 
     /**
-     * BUG characterisation (database-level outcome of
-     * {@link #missingIdIsNotRejectedAndFalselyReportsSuccess()}): a request
-     * without an id parameter completes "successfully" — the user is shown
-     * "The authentication source has been deleted" and redirected to
-     * /admin/AuthSources — although nothing was deleted, because the delete
-     * targets the synthetic default source, which has no rows in
-     * auth_sources.
+     * Regression against the real DAO: a missing ID is rejected before its
+     * null-to-default mapping, with neither a success message nor a redirect.
      */
     @Test
-    public void missingIdDeletesNothingButStillReportsSuccess() throws Exception {
+    public void missingIdIsRejectedWithoutSuccessWithRealDao() throws Exception {
         AuthenticationSourceDAO dao = AuthenticationSourceDAO.getInstance();
+        assertSame(AuthenticationSource.DEFAULT_SOURCE, dao.getById(null),
+                "the DAO's synthetic-default contract must remain unchanged");
         assertEquals(0, countRows("SELECT COUNT(*) FROM auth_sources"),
                 "the fixture must start from an empty auth_sources table");
 
         when(request.getParameter("id")).thenReturn(null);
-        when(request.getContextPath()).thenReturn(CONTEXT_PATH);
-        when(request.getSession(true)).thenReturn(session);
 
-        servlet.doGet(request, response);
+        ServletException thrown = assertThrows(ServletException.class,
+                () -> servlet.doGet(request, response));
 
-        verify(session).setAttribute(BaseServlet.MESSAGE_ATTRIBUTE, SUCCESS_MESSAGE);
-        verify(response).sendRedirect(CONTEXT_PATH + AUTH_SOURCES_PAGE);
+        assertEquals(NOT_FOUND_MESSAGE, thrown.getMessage());
+        verify(session, never()).setAttribute(eq(BaseServlet.MESSAGE_ATTRIBUTE), any());
+        verify(response, never()).sendRedirect(any(String.class));
         assertEquals(0, countRows("SELECT COUNT(*) FROM auth_sources"),
-                "BUG: the success message is misleading - no source was deleted");
+                "a missing ID must not delete anything");
     }
 
     //------------------------
