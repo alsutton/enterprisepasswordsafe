@@ -23,6 +23,7 @@ import com.enterprisepasswordsafe.ui.web.utils.SecurityUtils;
 import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
 
 import javax.imageio.ImageIO;
+import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -59,23 +60,45 @@ public final class ViewPasswordImage extends HttpServlet {
 	            accessControlDAO.getAccessControlEvenIfDisabled(user, id) :
 	            accessControlDAO.getAccessControl(user, id);
 
-	        PasswordBase password;
-	        if (dt == null || dt.length() == 0) {
-	            password = UnfilteredPasswordDAO.getInstance().getById(id, ac);
-	        } else {
-	        	long timestamp = Long.parseLong(dt);
-	            password = HistoricalPasswordDAO.getInstance().getByIdForTime(ac, id, timestamp);
-	            request.setAttribute(BaseServlet.DATE_TIME_PARAMETER, dt);
-	        }
-
+	        // Check access before loading or decrypting anything: a user
+	        // with no access control must get the intended 403 rather than
+	        // an exception from decrypting with a null access control.
 	        if (ac == null) {
 	        	response.sendError(HttpServletResponse.SC_FORBIDDEN);
 	            return;
 	        }
 
+	        PasswordBase password;
+	        if (dt == null || dt.length() == 0) {
+	            password = UnfilteredPasswordDAO.getInstance().getById(id, ac);
+	        } else {
+	        	long timestamp;
+	        	try {
+	        		timestamp = Long.parseLong(dt);
+	        	} catch(NumberFormatException nfe) {
+	        		response.sendError(HttpServletResponse.SC_BAD_REQUEST,
+	        				"The date/time parameter must be a number.");
+	        		return;
+	        	}
+	            password = HistoricalPasswordDAO.getInstance().getByIdForTime(ac, id, timestamp);
+	            request.setAttribute(BaseServlet.DATE_TIME_PARAMETER, dt);
+	        }
+
+	        if (password == null) {
+	        	response.sendError(HttpServletResponse.SC_NOT_FOUND);
+	            return;
+	        }
+
 	        passwordText = password.getPassword();
+        } catch(ServletException se) {
+        	// No logged-in user (or no session): tell the client instead
+        	// of returning a silent empty 200.
+        	log("Error creating password image", se);
+        	response.sendError(HttpServletResponse.SC_FORBIDDEN, se.getMessage());
+        	return;
         } catch(Exception ex) {
         	log("Error creating password image", ex);
+        	response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         	return;
         }
 
