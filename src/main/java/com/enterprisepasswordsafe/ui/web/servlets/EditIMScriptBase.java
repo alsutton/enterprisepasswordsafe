@@ -136,7 +136,13 @@ public abstract class EditIMScriptBase extends BaseServlet {
 
 		@Override
 		public int compareTo(ScriptProperties otherObject) {
-			return displayName.compareTo(otherObject.displayName);
+			int result = displayName.compareTo(otherObject.displayName);
+			if (result == 0) {
+				// Internal names identify properties, providing a deterministic
+				// tie-breaker so equal display names do not collapse in a TreeSet.
+				result = internalName.compareTo(otherObject.internalName);
+			}
+			return result;
 		}
     }
 }
