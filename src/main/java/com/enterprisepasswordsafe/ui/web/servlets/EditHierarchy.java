@@ -169,11 +169,16 @@ public final class EditHierarchy extends HttpServlet {
     private HierarchyNode findAccessibleAncestor(User user, List<HierarchyNode> parentage)
             throws SQLException, GeneralSecurityException {
         HierarchyNodeAccessRuleDAO hnarDAO = HierarchyNodeAccessRuleDAO.getInstance();
-        HierarchyNode node;
-        for( HierarchyNode thisNode : parentage ) {
-            node = thisNode;
+        // HierarchyTools.getParentage() lists the ancestors from the root
+        // down to the node's immediate parent (the list feeds the breadcrumb
+        // display), so the nearest ancestors are at the end. Walk backwards
+        // to find the nearest accessible ancestor: iterating forwards would
+        // start at the always-accessible root and divert every denied node
+        // there instead of to its closest accessible folder (issue #383).
+        for( int i = parentage.size() - 1; i >= 0; i-- ) {
+            HierarchyNode thisNode = parentage.get(i);
             if(hnarDAO.getAccessibilityForUser(thisNode, user) != HierarchyNodeAccessRuleDAO.ACCESIBILITY_DENIED) {
-                return node;
+                return thisNode;
             }
         }
         return HierarchyNodeDAO.getInstance().getById(HierarchyNode.ROOT_NODE_ID);

@@ -35,6 +35,7 @@ import java.io.UnsupportedEncodingException;
 import java.security.GeneralSecurityException;
 import java.sql.SQLException;
 import java.util.Comparator;
+import java.util.List;
 
 
 /**
@@ -104,7 +105,14 @@ public final class Explorer extends HttpServlet {
         }
         ServletUtils.getInstance().generateErrorMessage(request, "You are not allowed access to the folder "+
                 "you requested. You have been diverted to a folder you can access.");
-        for(HierarchyNode thisNode : hierarchyTools.getParentage(node)) {
+        // HierarchyTools.getParentage() lists the ancestors from the root
+        // down to the node's immediate parent, so the nearest ancestors are
+        // at the end of the list: walk backwards to divert to the nearest
+        // accessible folder rather than to the always-accessible root
+        // (issue #383, same defect as the one fixed in EditHierarchy).
+        List<HierarchyNode> parentage = hierarchyTools.getParentage(node);
+        for( int i = parentage.size() - 1; i >= 0; i-- ) {
+            HierarchyNode thisNode = parentage.get(i);
             if(hnarDAO.getAccessibilityForUser(thisNode, user) != HierarchyNodeAccessRuleDAO.ACCESIBILITY_DENIED) {
                 return thisNode;
             }

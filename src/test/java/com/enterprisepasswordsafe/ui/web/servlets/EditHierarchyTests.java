@@ -160,15 +160,44 @@ public class EditHierarchyTests {
     }
 
     /**
-     * Characterisation: {@code HierarchyTools.getParentage()} builds the list
-     * by repeatedly inserting at index zero, so the walk in
-     * {@code findAccessibleAncestor} starts at the root. The root is always
-     * accessible, therefore a denied node is always diverted to root rather
-     * than to the nearest accessible ancestor. This test pins the actual
-     * behaviour rather than the behaviour implied by the method name.
+     * Regression coverage for issue #383: {@code HierarchyTools.getParentage()}
+     * builds the list by repeatedly inserting at index zero, so it runs from
+     * the root down to the node's immediate parent (that order feeds the
+     * breadcrumb display). {@code findAccessibleAncestor} must walk the list
+     * backwards and divert a denied node to its nearest accessible ancestor,
+     * not to the always-accessible root at the head of the list.
      */
     @Test
-    public void deniedNodeDivertsToRootBecauseTheParentageWalkStartsWithRoot() throws Exception {
+    public void deniedNodeDivertsToTheNearestAccessibleAncestor() throws Exception {
+        User admin = adminUser();
+        User regularUser = regularUser(admin);
+        configuration().set(ConfigurationOption.EDIT_USER_MINIMUM_USER_LEVEL, "U");
+        stubSessionUser(regularUser);
+        stubForward(EDIT_SUBNODES_JSP);
+
+        HierarchyNode top = createNode("Accessible top", HierarchyNode.ROOT_NODE_ID);
+        HierarchyNode middle = createNode("Accessible middle", top.getNodeId());
+        HierarchyNode leaf = createNode("Denied leaf", middle.getNodeId());
+        HierarchyNodeAccessRuleDAO.getInstance().setAccessibleByUser(leaf, regularUser,
+                HierarchyNodeAccessRuleDAO.ACCESIBILITY_DENIED);
+        when(request.getParameter(ServletUtils.NODE_ID_PARAMETER)).thenReturn(leaf.getNodeId());
+
+        servlet.doGet(request, response);
+
+        assertEquals(middle.getNodeId(),
+                ((HierarchyNode) attribute(BaseServlet.NODE)).getNodeId());
+        assertEquals(List.of(HierarchyNode.ROOT_NODE_ID, top.getNodeId()),
+                nodeIds((List<HierarchyNode>) attribute(BaseServlet.NODE_PARENTAGE)));
+        verify(session).setAttribute(BaseServlet.ERROR_ATTRIBUTE, DIVERSION_ERROR);
+        verify(dispatcher).forward(request, response);
+    }
+
+    /**
+     * When several ancestors are denied, the diversion must land on the
+     * closest accessible one rather than on the root (issue #383).
+     */
+    @Test
+    public void deniedNodeDivertsToTheClosestAccessibleAncestorWhenSeveralAreDenied() throws Exception {
         User admin = adminUser();
         User regularUser = regularUser(admin);
         configuration().set(ConfigurationOption.EDIT_USER_MINIMUM_USER_LEVEL, "U");
@@ -178,15 +207,18 @@ public class EditHierarchyTests {
         HierarchyNode top = createNode("Accessible top", HierarchyNode.ROOT_NODE_ID);
         HierarchyNode middle = createNode("Denied middle", top.getNodeId());
         HierarchyNode leaf = createNode("Denied leaf", middle.getNodeId());
+        HierarchyNodeAccessRuleDAO.getInstance().setAccessibleByUser(middle, regularUser,
+                HierarchyNodeAccessRuleDAO.ACCESIBILITY_DENIED);
         HierarchyNodeAccessRuleDAO.getInstance().setAccessibleByUser(leaf, regularUser,
                 HierarchyNodeAccessRuleDAO.ACCESIBILITY_DENIED);
         when(request.getParameter(ServletUtils.NODE_ID_PARAMETER)).thenReturn(leaf.getNodeId());
 
         servlet.doGet(request, response);
 
-        assertEquals(HierarchyNode.ROOT_NODE_ID,
+        assertEquals(top.getNodeId(),
                 ((HierarchyNode) attribute(BaseServlet.NODE)).getNodeId());
-        assertEquals(List.of(), attribute(BaseServlet.NODE_PARENTAGE));
+        assertEquals(List.of(HierarchyNode.ROOT_NODE_ID),
+                nodeIds((List<HierarchyNode>) attribute(BaseServlet.NODE_PARENTAGE)));
         verify(session).setAttribute(BaseServlet.ERROR_ATTRIBUTE, DIVERSION_ERROR);
         verify(dispatcher).forward(request, response);
     }
