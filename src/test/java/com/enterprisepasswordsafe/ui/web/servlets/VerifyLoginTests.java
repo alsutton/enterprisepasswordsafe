@@ -361,11 +361,11 @@ public class VerifyLoginTests {
 
         List<String> events = auditEventsLike("%the user failuser%");
         assertEquals(1, events.size(), "Exactly one failed-login audit entry expected");
-        // The JAAS layer reports the module's FailedLoginException by its
-        // toString(), so the audit message carries the exception class name
-        // too — pinned verbatim.
+        // DatabaseLoginModule now preserves its FailedLoginException instead
+        // of re-wrapping it into a plain LoginException (issue #388), so the
+        // audit carries the exception's own message without the class name.
         assertEquals("An attempt to log in as the user failuser from " + REMOTE_HOST
-                + " failed (javax.security.auth.login.FailedLoginException: The details specified were not correct). ",
+                + " failed (The details specified were not correct). ",
                 events.get(0));
     }
 
