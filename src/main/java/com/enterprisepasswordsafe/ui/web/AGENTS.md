@@ -1,8 +1,8 @@
 # Web layer — AGENTS.md
 
-Scope: `com.enterprisepasswordsafe.ui.web` (servlets, filters, JSP tag
-libraries, raw API). JSP pages themselves live in `src/main/webapp/` (see the
-`AGENTS.md` there).
+Scope: `com.enterprisepasswordsafe.ui.web` (servlets, filters, the raw API,
+plus the `spring/` classes that register them from configuration). JSP pages
+themselves live in `src/main/webapp/` (see the `AGENTS.md` there).
 
 ## Servlet registration
 
@@ -16,10 +16,13 @@ libraries, raw API). JSP pages themselves live in `src/main/webapp/` (see the
   name; URL patterns are `/CamelCase` paths grouped by area
   (`/admin/*`, `/subadmin/*`, `/system/*`, `/support/*`, `/nomenu/*`,
   `/api/*`).
-- Servlets extend `BaseServlet` (constants, message/error attributes, redirect
-  handling) or `PasswordSafeBaseServlet` (adds session/hierarchy-node helpers).
-  Handlers are plain `doGet`/`doPost` overrides; follow an existing servlet
-  (e.g. `CreateNewGroup`) for the shape.
+- Most servlets extend `HttpServlet` directly. `BaseServlet` (itself an
+  `HttpServlet`) adds constants, message/error attributes and redirect handling
+  and underlies most of the admin/CRUD servlets; `ImporterServlet`,
+  `AuthSourceModificationServlet`, `AbstractPasswordManipulatingServlet` and
+  `LoginAuthenticationServlet` are abstract bases for their own areas. Handlers
+  are plain `doGet`/`doPost` overrides; follow an existing servlet (e.g.
+  `CreateNewGroup`) for the shape.
 - `utils/ServletPaths.java` centralises internal paths (e.g. `/system/Explorer`);
   use it instead of hard-coding URLs in Java code.
 
@@ -56,9 +59,12 @@ libraries, raw API). JSP pages themselves live in `src/main/webapp/` (see the
 ## Raw API (`rawapi/`)
 
 - `RawAPIServlet` base class: POST-only (`doGet` → 400), credentials passed as
-  **request parameters** (`username`, `password`); each servlet authenticates
-  the caller itself via `UserDAO.authenticateUser` and then decrypts the user's
-  access key. Responses are plain text.
+  **request parameters** (`username`, `password`). Its `final` `doPost` is the
+  template: it authenticates the caller (`getAndAuthenticateUser` →
+  `UserDAO.authenticateUser`), decrypts the user's access key, switches the
+  response to plain text and then calls the endpoint's `handlePost`. Any failure
+  — unknown user, bad password, database or crypto error — is logged under the
+  endpoint's class name and answered with a 400.
 - Current endpoints: `GetPassword` (plain-text password body for `id`),
   `FindIds` (lookup by `searchUsername`/`searchSystem`), `CreatePassword`,
   `UpdatePassword`. They are mapped at `/api/*`.
@@ -76,12 +82,13 @@ only render and forward votes.
 
 ## Misc
 
-- Root-level standalone pages (`login.jsp`, `passwordsync.jsp`) render
-  outside the decorators and include `bootstrap.min.css` directly — check
+- `login.jsp` is the only page that includes `bootstrap.min.css` itself;
+  the other root-level pages (`passwordsync.jsp`, `configure_jdbc.jsp`) are
+  content pages that take the stylesheet from the `default` decorator — check
   `AllJspBootstrapTest`/`BootstrapUITest`/`LoginFormTest` expectations before
   moving or restyling them.
-- Password generation lives in `utils/PasswordGenerator.java`;
-  `ServletUtils`/`StringUtils` hold shared helpers (redirect/back-button
-  handling, numeric checks, etc.).
+- Password generation lives in `engine/utils/PasswordGenerator.java`;
+  `ui/web/utils/ServletUtils` and `engine/utils/StringUtils` hold shared helpers
+  (redirect/back-button handling, numeric checks, etc.).
 - CSRF: forms are regular POST forms; there is no CSRF token framework yet, so
   avoid turning state-changing GET links into endpoints.
