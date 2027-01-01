@@ -42,8 +42,10 @@ don't hand-edit both.
   `password_with_links.jsp`, …). They are pulled in with
   `<jsp:include page="/WEB-INF/includes/...">` and are **not** rendered standalone —
   `DenyFilter` blocks `/includes/*` at the filter level.
-- Root-level standalone pages (include Bootstrap themselves): `login.jsp`,
-  `passwordsync.jsp`. `index.jsp` is a meta-refresh to the
+- Root-level pages: `login.jsp` is the only page in the tree that includes
+  Bootstrap itself; `passwordsync.jsp` and `configure_jdbc.jsp` are content
+  pages that take it from the `default` decorator (`AllJspBootstrapTest` accepts
+  either route, but only those two). `index.jsp` is a meta-refresh to the
   `VerifyJDBCConfiguration` servlet. Most feature pages are grouped by area:
   `admin/`, `subadmin/`, `system/`, `nomenu/`. (The SiteMesh exclude
   `/subadminsupport/*` and the `subadminsupport/*` filter mappings exist in

@@ -83,7 +83,7 @@ target name (lower-snake-case of the class simple name) from each path —
 
 `java_library(name = "enterprise_password_safe", ...)` in the root `BUILD.bazel`
 runs the Immutables processor as a plugin; main sources reference generated
-`Immutable*` classes (e.g. `ImmutablePasswordSummary`) that don't exist in the
+`Immutable*` classes (e.g. `ImmutableUserSummary`) that don't exist in the
 source tree. Generated code is not checked in — always `bazel build //...`
 rather than expecting an IDE to find everything, and keep the `plugins` and the
 `org_immutables_value` dep in sync.
@@ -150,7 +150,7 @@ transitivity.
 
 On linux/x86_64 hosts a hermetic JDK is fetched for the Java bootstrap
 toolchain (`tools/jdk25.BUILD`, see `MODULE.bazel`). If builds fail on a
-non-standard host, check `tools/setup_jdk.sh` and the `local_jdk`/`remotejdk_21`
+non-standard host, check `tools/setup_jdk.sh` and the `local_jdk`/`eps_jdk25`
 sections of `MODULE.bazel` before blaming the code.
 
 ## Repository layout
@@ -181,18 +181,20 @@ More detail on the trickier areas lives in nested `AGENTS.md` files:
 Changes here need extra care and, ideally, a second pair of eyes:
 
 - **Cryptography**: `engine/users/UserPasswordEncryptionHandler.java` (PBE key
-  derivation), `engine/users/UserAccessKeyEncryptionHandler.java`,
-  `database/{User,Group,Membership,UserAccessControl}.java`,
-  `engine/accesscontrol/AccessControl.java`, `engine/utils/KeyUtils.java`,
-  `database/Decrypter.java` / `Encrypter.java`, and `org.bouncycastle.*` usage.
+  derivation), `database/AccessKeyEncryptionHandler.java`,
+  `database/{User,Group,Membership}.java`,
+  `engine/accesscontrol/{AccessControl,UserAccessControl}.java`,
+  `engine/utils/KeyUtils.java`, and
+  `database/Decrypter.java` / `Encrypter.java`.
   The project is actively modernising away from weak algorithms — do **not**
   weaken cipher choices, key sizes, IV handling or padding.
 - **Authentication**: `engine/jaas/` (JAAS login modules, incl. LDAP/AD and
   database), `ui/web/servlets/{Login,LoginAuthenticationServlet,VerifyLogin}.java`,
   `ui/web/servletfilter/AuthenticationFilter.java`.
 - **Authorisation**: `engine/accesscontrol/`, `engine/permissions/`,
-  `ui/web/servletfilter/{Admin,Subadmin}Filter.java`,
-  `ui/web/servlets/authorisation/`.
+  `ui/web/servletfilter/RoleFilter.java` — registered twice in
+  `application.properties` under the names `AdminFilter` and `SubadminFilter` —
+  and `ui/web/servlets/authorisation/`.
 - **Raw API** (`/api/*`): authenticates by itself with username/password
   request parameters; not behind the UI filters.
 - **Event log**: `database/TamperproofEventLogDAO.java` (tamper-evident audit
