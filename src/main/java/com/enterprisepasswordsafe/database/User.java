@@ -21,7 +21,6 @@ import com.enterprisepasswordsafe.engine.users.UserPasswordEncryptionHandler;
 import com.enterprisepasswordsafe.engine.users.UserClassifier;
 import com.enterprisepasswordsafe.engine.utils.IDGenerator;
 
-import javax.crypto.spec.SecretKeySpec;
 import java.security.GeneralSecurityException;
 import java.security.NoSuchAlgorithmException;
 import java.sql.ResultSet;
@@ -279,8 +278,13 @@ public final class User
     /**
      * Whether or not the password given is the users password.
      *
+     * <p>Prefer this to the {@link String} form whenever the caller already has
+     * characters: verifying a credential should not be what puts a login
+     * password in the heap permanently, and only a caller holding an array can
+     * go on to clear it.</p>
+     *
      * @param userPassword
-     *            The password to test.
+     *            The password to test. Not modified.
      *
      * @return true if the password is correct, false if not.
      *
@@ -293,7 +297,7 @@ public final class User
             return false;
         }
 
-        return checkPassword(new String(userPassword));
+        return passwordHasher.equalsSaltedHash(userPassword, getPassword());
     }
 
     public boolean checkPassword(final String password)
@@ -343,7 +347,7 @@ public final class User
         }
 
         byte[] keyBytes = new UserPasswordEncryptionHandler(decryptionPassword).decrypt(encodedAccessKey);
-        setAccessKey(new SecretKeySpec(keyBytes, ACCESS_KEY_ALGORITHM));
+        setAccessKeyFrom(keyBytes);
     }
 
     /**
@@ -362,7 +366,7 @@ public final class User
         }
 
         byte[] keyBytes = adminGroup.getKeyDecrypter().decrypt( encodedAdminAccessKey );
-        setAccessKey(new SecretKeySpec(keyBytes, ACCESS_KEY_ALGORITHM));
+        setAccessKeyFrom(keyBytes);
     }
 
     /**

@@ -17,6 +17,7 @@
 package com.enterprisepasswordsafe.engine.users;
 
 import java.nio.ByteBuffer;
+import java.nio.CharBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -107,6 +108,31 @@ public class PasswordHasher {
             throw new IllegalArgumentException("A null password cannot be hashed");
         }
 
+        // The characters are copied out of the String either way, so copy them
+        // here where there is something that can be done with the copy
+        // afterwards, and destroy it.
+        char[] passwordChars = password.toCharArray();
+        try {
+            return createHashWithRandomSalt(passwordChars);
+        } finally {
+            Arrays.fill(passwordChars, '\0');
+        }
+    }
+
+    /**
+     * As {@link #createHashWithRandomSalt(String)}, for a caller holding the
+     * password as characters.
+     *
+     * <p>The array is not modified or cleared: a caller that can destroy its
+     * password should decide when, and a caller that cannot should not be made
+     * to think it has.</p>
+     */
+    public byte[] createHashWithRandomSalt(final char[] password)
+            throws NoSuchAlgorithmException {
+        if (password == null) {
+            throw new IllegalArgumentException("A null password cannot be hashed");
+        }
+
         byte[] salt = new byte[PBKDF2_SALT_LENGTH_BYTES];
         new SecureRandom().nextBytes(salt);
 
@@ -189,6 +215,37 @@ public class PasswordHasher {
 
     public boolean equalsSaltedHash(final String password, final byte[] saltedHash)
             throws NoSuchAlgorithmException {
+        if (password == null) {
+            return false;
+        }
+
+        char[] passwordChars = password.toCharArray();
+        try {
+            return equalsSaltedHash(passwordChars, saltedHash);
+        } finally {
+            Arrays.fill(passwordChars, '\0');
+        }
+    }
+
+    /**
+     * As {@link #equalsSaltedHash(String, byte[])}, for a caller holding the
+     * password as characters.
+     *
+     * <p>This is the only form that can keep a credential out of the heap
+     * permanently: {@code String}s are immutable and their arrays are
+     * unreachable, so a password that becomes one stays readable in a heap dump
+     * for the life of the process. A caller that received {@code char[]}s — a
+     * JAAS {@code PasswordCallback}, for instance — should not turn them into a
+     * {@code String} to get here, and should clear them once it has the answer.</p>
+     *
+     * @param password The password presented. Never written to.
+     * @param saltedHash The credential as stored.
+     * @return true if the password matches. A null, unknown or malformed
+     *         credential never matches.
+     * @throws NoSuchAlgorithmException If the password cannot be verified.
+     */
+    public boolean equalsSaltedHash(final char[] password, final byte[] saltedHash)
+            throws NoSuchAlgorithmException {
         if (password == null || saltedHash == null || saltedHash.length == 0) {
             return false;
         }
@@ -206,7 +263,7 @@ public class PasswordHasher {
         }
     }
 
-    private boolean matchesPbkdf2Hash(final String password, final byte[] saltedHash)
+    private boolean matchesPbkdf2Hash(final char[] password, final byte[] saltedHash)
             throws NoSuchAlgorithmException {
         if (!isCurrentFormat(saltedHash)) {
             return malformedCredential(saltedHash, "version 3");
@@ -245,7 +302,7 @@ public class PasswordHasher {
      * byte is the first byte of the digest and is never read), version 2 a
      * salted digest.
      */
-    private boolean matchesLegacyMd5Hash(final String password, final byte[] saltedHash)
+    private boolean matchesLegacyMd5Hash(final char[] password, final byte[] saltedHash)
             throws NoSuchAlgorithmException {
         boolean salted = saltedHash[0] == SALTED_MD5_VERSION;
         int saltLength = salted ? saltedHash[1] & 0xFF : 0;
@@ -274,10 +331,11 @@ public class PasswordHasher {
         return false;
     }
 
-    private static byte[] createPbkdf2Hash(final String password, final byte[] salt, final int iterations)
+    private static byte[] createPbkdf2Hash(final char[] password, final byte[] salt, final int iterations)
             throws NoSuchAlgorithmException {
-        PBEKeySpec keySpec = new PBEKeySpec(
-                password.toCharArray(), salt, iterations, PBKDF2_HASH_LENGTH_BYTES * 8);
+        // PBEKeySpec copies the characters and clears its own copy on
+        // clearPassword, so the caller's array stays the caller's to destroy.
+        PBEKeySpec keySpec = new PBEKeySpec(password, salt, iterations, PBKDF2_HASH_LENGTH_BYTES * 8);
         try {
             return SecretKeyFactory.getInstance(PBKDF2_ALGORITHM).generateSecret(keySpec).getEncoded();
         } catch (GeneralSecurityException e) {
@@ -291,19 +349,25 @@ public class PasswordHasher {
         }
     }
 
-    private static byte[] createMd5Hash(final byte[] salt, final String userPassword)
+    private static byte[] createMd5Hash(final byte[] salt, final char[] userPassword)
             throws NoSuchAlgorithmException {
         MessageDigest digester = MessageDigest.getInstance(MD5_ALGORITHM);
 
-        byte[] passwordBytes = userPassword.getBytes(StandardCharsets.UTF_8);
-        if (salt != null) {
-            byte[] saltedBytes = new byte[salt.length + passwordBytes.length];
-            System.arraycopy(passwordBytes, 0, saltedBytes, 0, passwordBytes.length);
-            System.arraycopy(salt, 0, saltedBytes, passwordBytes.length, salt.length);
-            passwordBytes = saltedBytes;
-        }
+        // Encoded into a buffer and digested from it rather than turned into a
+        // password byte array that nothing owns. The bytes fed to the digest are
+        // the same as ever: the password, then the salt.
+        ByteBuffer passwordBytes = StandardCharsets.UTF_8.encode(CharBuffer.wrap(userPassword));
+        try {
+            digester.update(passwordBytes);
+            if (salt != null) {
+                digester.update(salt);
+            }
 
-        digester.update(passwordBytes);
-        return digester.digest();
+            return digester.digest();
+        } finally {
+            if (passwordBytes.hasArray()) {
+                Arrays.fill(passwordBytes.array(), (byte) 0);
+            }
+        }
     }
 }

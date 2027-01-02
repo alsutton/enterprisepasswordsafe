@@ -152,6 +152,40 @@ public class PasswordHasherTests {
     }
 
     /**
+     * Verification accepts characters as well as a {@code String}, so that a
+     * caller holding a JAAS password does not have to turn it into one: a
+     * {@code String} cannot be erased and its characters cannot be reached, which
+     * leaves a login password readable in the heap for the life of the process.
+     * The two forms must decide identically for every stored format — including
+     * the legacy ones, where the digest is taken over the password's bytes.
+     */
+    @Test
+    public void testCharactersVerifyExactlyAsAStringDoes() throws Exception {
+        String password = "p\u00e4ssw\u00f6rd \uD834\uDD19";
+        char[] characters = password.toCharArray();
+        byte[] salt = {0, 1, 2, 3, (byte) 200};
+
+        byte[] current = hasher.createHashWithRandomSalt(password);
+
+        Assertions.assertTrue(hasher.equalsSaltedHash(characters, current),
+                "PBKDF2 must be given the same characters however they arrive");
+        Assertions.assertTrue(hasher.equalsSaltedHash(characters, unsaltedMd5Blob(password)),
+                "The unsalted MD5 path must agree with the String path");
+        Assertions.assertTrue(hasher.equalsSaltedHash(characters, saltedMd5Blob(password, salt)),
+                "The salted MD5 path must agree with the String path");
+
+        Assertions.assertFalse(hasher.equalsSaltedHash("anything-else".toCharArray(), current),
+                "A different password must not match");
+        Assertions.assertFalse(hasher.equalsSaltedHash((char[]) null, current),
+                "A missing password must not match anything");
+        Assertions.assertFalse(hasher.equalsSaltedHash(new char[0], current),
+                "An empty password must not match a stored one");
+
+        Assertions.assertArrayEquals(password.toCharArray(), characters,
+                "Verifying must leave the caller's array alone: clearing it is the caller's decision");
+    }
+
+    /**
      * A credential which cannot be the format it claims to be fails
      * authentication. It used to throw — an ArrayIndexOutOfBounds or
      * NegativeArraySize exception, or a bare RuntimeException for an unknown
@@ -162,7 +196,7 @@ public class PasswordHasherTests {
     public void testMalformedAndUnknownCredentialsFailAuthentication() throws Exception {
         Assertions.assertFalse(hasher.equalsSaltedHash("password", null), "Null credential");
         Assertions.assertFalse(hasher.equalsSaltedHash("password", new byte[0]), "Empty credential");
-        Assertions.assertFalse(hasher.equalsSaltedHash(null, new byte[]{PBKDF2_VERSION, 16}),
+        Assertions.assertFalse(hasher.equalsSaltedHash((String) null, new byte[]{PBKDF2_VERSION, 16}),
                 "Null password must not match anything");
         Assertions.assertFalse(hasher.equalsSaltedHash("password", new byte[]{4, 1, 2, 3, 4}),
                 "Unknown version byte");
@@ -193,6 +227,26 @@ public class PasswordHasherTests {
     public void testFewerIterationsThanCurrentFlagsAnUpgrade() throws Exception {
         Assertions.assertTrue(PasswordHasher.isUpgradeRequired(blobWithIterations("password", salt(16), 1000)),
                 "A credential below the current cost must be scheduled for rewriting");
+    }
+
+    /** A version 1 blob: an unsalted MD5 of the password. */
+    private static byte[] unsaltedMd5Blob(final String password) throws NoSuchAlgorithmException {
+        byte[] digest = MessageDigest.getInstance("MD5").digest(password.getBytes(StandardCharsets.UTF_8));
+        byte[] blob = new byte[1 + digest.length];
+        blob[0] = UNHALTED_MD5_VERSION;
+        System.arraycopy(digest, 0, blob, 1, digest.length);
+        return blob;
+    }
+
+    /** A version 2 blob: MD5 over the password followed by a salt. */
+    private static byte[] saltedMd5Blob(final String password, final byte[] salt) throws NoSuchAlgorithmException {
+        byte[] digest = md5(password, salt);
+        byte[] blob = new byte[2 + salt.length + digest.length];
+        blob[0] = SALTED_MD5_VERSION;
+        blob[1] = (byte) salt.length;
+        System.arraycopy(salt, 0, blob, 2, salt.length);
+        System.arraycopy(digest, 0, blob, 2 + salt.length, digest.length);
+        return blob;
     }
 
     private static byte[] salt(final int length) {

@@ -85,11 +85,23 @@ public final class SecurityUtils {
     public static void clearLoggedInUserDetails(final HttpServletRequest request) {
     	HttpSession session = request.getSession();
     	if( session != null ) {
+            Object loggedUser = session.getAttribute(
+                    LoginAuthenticationServlet.USER_OBJECT_SESSION_ATTRIBUTE);
+
     		session.removeAttribute(AuthenticationFilter.USER_IS_ADMIN);
     		session.removeAttribute(AuthenticationFilter.USER_IS_SUBADMIN);
             session.removeAttribute(AuthenticationFilter.ACCESS_KEY_PARAMETER);
             session.removeAttribute(AuthenticationFilter.USER_NAME_PARAMETER);
             session.removeAttribute(SecurityUtils.USER_ID_PARAMETER);
+
+            // Invalidating the session drops the references to an access key,
+            // which is not the same as destroying one: the decrypted key of an
+            // entity that could read the vault otherwise stays reachable through
+            // the user object until it is collected.
+            if (loggedUser instanceof User) {
+                ((User) loggedUser).clearAccessKey();
+            }
+
     		session.invalidate();
     	}
     }

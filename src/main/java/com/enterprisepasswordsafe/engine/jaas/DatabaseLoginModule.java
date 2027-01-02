@@ -26,6 +26,7 @@ import javax.security.auth.login.LoginException;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.sql.SQLException;
+import java.util.Arrays;
 import java.util.Map;
 
 public final class DatabaseLoginModule extends BaseLoginModule {
@@ -52,7 +53,20 @@ public final class DatabaseLoginModule extends BaseLoginModule {
         try {
             // Verify the information.
             User theUser = UserDAO.getInstance().getByName(nameCallback.getName());
-            if (theUser == null || !theUser.checkPassword(passwordCallback.getPassword())) {
+            char[] password = passwordCallback.getPassword();
+            boolean passwordMatches;
+            try {
+                passwordMatches = theUser != null && theUser.checkPassword(password);
+            } finally {
+                // The callback hands out a copy of the password, so this is the
+                // only thing that can erase the credential this login read.
+                if (password != null) {
+                    Arrays.fill(password, '\0');
+                }
+                passwordCallback.clearPassword();
+            }
+
+            if (!passwordMatches) {
                 throw new FailedLoginException("The details specified were not correct");
             }
 
