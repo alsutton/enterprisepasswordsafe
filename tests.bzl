@@ -42,6 +42,9 @@ TEST_SUPPORT_SRCS = [
     "src/test/java/com/enterprisepasswordsafe/engine/configuration/TestConfigurationJDBCConfigurationRepository.java",
     "src/test/java/com/enterprisepasswordsafe/engine/configuration/TestJDBCConfiguration.java",
     "src/test/java/com/enterprisepasswordsafe/engine/tests/utils/PasswordTestUtils.java",
+    # Counts the statements prepared during a block, for tests that hold the
+    # number of database round trips a path takes still.
+    "src/test/java/com/enterprisepasswordsafe/testing/CountedDatabaseCalls.java",
     # Test-only fixture used to ensure the removed legacy short-name fallback
     # cannot be reintroduced unnoticed.
     "src/test/java/com/enterprisepasswordsafe/passwordsafe/integration/integrators/LegacyIntegrator.java",

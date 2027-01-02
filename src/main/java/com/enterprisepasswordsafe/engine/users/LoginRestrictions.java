@@ -47,6 +47,20 @@ import java.util.List;
  * {@code HttpServletRequest.getRemoteAddr()} — behind a proxy that is the
  * proxy's own address, which is why the proxy has to be configured to present
  * the client's address for these rules to mean anything.</p>
+ *
+ * <h2>What it costs, and why it is not cached</h2>
+ *
+ * <p>Each evaluation asks the database one indexed question — the rules this
+ * user has for zones containing that address — and the installation default
+ * that decides for users with no rule of their own comes from the
+ * {@link ConfigurationDAO} cache rather than a second read. Against an embedded
+ * database that measures around eighty microseconds, where verifying the
+ * credential of the same login measures around half a second, so caching the
+ * decision would put a staleness window across the nodes of a deployment to
+ * save a few thousandths of a login. {@code LoginRestrictionsTests} counts the
+ * queries instead, so the cost cannot grow unnoticed; if raw-API traffic ever
+ * makes it matter, the cache belongs between here and the DAO with an explicit
+ * invalidation from the zone and restriction writes, not instead of them.</p>
  */
 
 public final class LoginRestrictions {
