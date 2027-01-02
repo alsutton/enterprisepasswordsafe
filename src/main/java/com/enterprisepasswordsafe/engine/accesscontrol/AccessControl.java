@@ -9,13 +9,14 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.io.UnsupportedEncodingException;
 import java.security.*;
+import java.security.interfaces.RSAKey;
 
 public class AccessControl implements Comparable<AccessControl> {
 
     private static final String FIRST_LEVEL_ENCRYPTION_ALGORITHM = "RSA";
     private static final String SECOND_LEVEL_ENCRYPTION_ALGORITHM = "AES";
     private static final int AES_KEY_SIZE_IN_BITS = 128;
-    private static final int JCE_PROVIDER_BITS_PER_BYTE = 8;
+    private static final int BITS_PER_BYTE = 8;
 
     private final String itemId;
     private final String accessorId;
@@ -120,15 +121,23 @@ public class AccessControl implements Comparable<AccessControl> {
             throw new GeneralSecurityException("Illegal attempt to read an object");
         }
 
+        // A record is the wrapped second level key followed by the data that
+        // key encrypts, and only the RSA key says where the first part ends.
+        int wrappedKeyLength = rsaBlockSizeInBytes(readKey);
+        if (data.length <= wrappedKeyLength) {
+            throw new GeneralSecurityException(
+                    "The encrypted record contains nothing beyond its wrapped key");
+        }
+
         // Extract the second level key and decode it.
-        byte[] keyData = decryptVersionOneData(data);
+        byte[] keyData = decryptVersionOneData(data, wrappedKeyLength);
 
         // This is needed because the bouncy castle provider drops leading zeros.
-        int encryptionKeySizeByes =  AES_KEY_SIZE_IN_BITS / JCE_PROVIDER_BITS_PER_BYTE;
-        int missingBytes = encryptionKeySizeByes - keyData.length;
-        if (missingBytes != 0) {
+        int encryptionKeySizeBytes = AES_KEY_SIZE_IN_BITS / BITS_PER_BYTE;
+        int missingBytes = encryptionKeySizeBytes - keyData.length;
+        if (missingBytes > 0) {
             byte[] oldkeyData = keyData;
-            keyData = new byte[encryptionKeySizeByes];
+            keyData = new byte[encryptionKeySizeBytes];
             int i = 0;
             for (; i < missingBytes; i++) {
                 keyData[i] = 0;
@@ -140,18 +149,33 @@ public class AccessControl implements Comparable<AccessControl> {
 
         Cipher cipher = getVersionTwoCipher();
         cipher.init(Cipher.DECRYPT_MODE, skeySpec);
-        return cipher.doFinal(data, AES_KEY_SIZE_IN_BITS, (data.length - AES_KEY_SIZE_IN_BITS));
+        return cipher.doFinal(data, wrappedKeyLength, data.length - wrappedKeyLength);
     }
 
-    private byte[] decryptVersionOneData(final byte[] data)
+    private byte[] decryptVersionOneData(final byte[] data, final int wrappedKeyLength)
             throws GeneralSecurityException {
-        if (readKey == null) {
-            throw new GeneralSecurityException("Illegal attempt to read an object");
-        }
-
         Cipher cipher = getVersionOneCipher();
         cipher.init(Cipher.DECRYPT_MODE, readKey);
-        return cipher.doFinal(data, 0, AccessControl.AES_KEY_SIZE_IN_BITS);
+        return cipher.doFinal(data, 0, wrappedKeyLength);
+    }
+
+    /**
+     * The number of bytes an RSA cipher writes for a given key, which is how
+     * long the wrapped second level key at the front of a record is.
+     *
+     * <p>This is a property of the RSA key, not of the AES key it seals. The
+     * two are the same number only for an RSA-1024 key sealing a 128 bit AES
+     * key; taking one from the other makes every record unreadable the moment
+     * either size changes.</p>
+     */
+    private static int rsaBlockSizeInBytes(final Key key)
+            throws GeneralSecurityException {
+        if (! (key instanceof RSAKey)) {
+            throw new GeneralSecurityException(
+                    "Encrypted records can only be read using an RSA key");
+        }
+
+        return ((RSAKey) key).getModulus().bitLength() / BITS_PER_BYTE;
     }
 
     private static Cipher getVersionTwoCipher() throws NoSuchAlgorithmException, NoSuchPaddingException {
