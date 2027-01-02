@@ -300,12 +300,68 @@ Before moving beyond a local demo:
   persistent and backed-up database.
 - Change `admin`/`admin`, protect database and application secrets, and use TLS
   or an appropriate reverse proxy.
+- If something sits between users and EPS, read
+  [client addresses and TLS behind a proxy or load balancer](#client-addresses-and-tls-behind-a-proxy-or-load-balancer)
+  first: network zones and the session cookie both follow the socket peer, so a
+  proxy has to be configured for either to mean what it appears to.
 - Configure network zones, auditing/event-log settings, and email alerts as
   required by your security policy.
 - Test schema upgrades and backup/restore procedures before upgrading or
   migrating a real database.
 - Review the [manual](manual.htm) for access control, import/export, API, and
   credential-handling warnings.
+
+### Client addresses and TLS behind a proxy or load balancer
+
+Two security controls in EPS read the *peer of the socket*, never a request
+header:
+
+- **Network-zone login rules** — `HttpServletRequest.getRemoteAddr()` decides
+  the per-user IP-zone restrictions, and the installation-wide default that
+  decides for users with no rule of their own.
+- **The session cookie's `Secure` flag** — set by the container when the request
+  is secure (Tomcat: configured `secure` *or* `request.isSecure()`).
+
+Terminate TLS in a proxy, load balancer or ingress in front of EPS and the peer
+becomes that device, so both controls start describing the proxy instead of the
+user: a DENY rule stops matching anybody, an ALLOW default stops meaning
+anything, and the session cookie is issued without `Secure` because the
+container only ever sees plain HTTP. Nothing in EPS reports that this has
+happened — a deployment can look hardened and not be.
+
+Configure the container to derive the client address and the original protocol
+from headers, and to believe those headers only from proxies you name. For
+Tomcat 9, in the `<Host>` element of `server.xml`:
+
+```xml
+<Valve className="org.apache.catalina.valves.RemoteIpValve"
+       internalProxies="10\.0\.0\.12"
+       remoteIpHeader="x-forwarded-for"
+       protocolHeader="x-forwarded-proto" />
+```
+
+- Narrow `internalProxies` to your proxy's address. It is a regular expression,
+  and the default covers every private range, so any proxy you did not intend to
+  trust — including a client that reaches the container directly — gets to choose
+  the address EPS authorises against.
+- `protocolHeader` is what makes `request.isSecure()`, and so the `Secure`
+  cookie flag, reflect the scheme the client actually used. Add Tomcat's
+  `SSLValve` as well if certificate information is needed.
+- Nothing above is a control if a client can reach the container port without
+  going through the proxy. Block that path at the network.
+
+EPS deliberately does not read `X-Forwarded-For` itself: until a container has
+been told which hops may name a client, that header is client input, and
+`VerifyLoginTests` fails if the login flow ever starts reading it.
+
+Both the standalone runner (`bazel run //:run`) and the Docker image listen for
+plain HTTP, so on those the cookie is only flagged `Secure` when something in
+front terminates TLS and forwards the protocol.
+
+To check what a deployment actually presents: log in and read the audit event the
+login wrote — it names the address the zone rule was applied to — and look at the
+`JSESSIONID` cookie in the browser, which should be `HttpOnly` and, on an HTTPS
+URL, `Secure`.
 
 ## 10. Troubleshooting
 
