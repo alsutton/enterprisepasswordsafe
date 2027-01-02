@@ -26,6 +26,7 @@ import com.enterprisepasswordsafe.database.UserDAO;
 import com.enterprisepasswordsafe.database.UserIPZoneRestriction;
 import com.enterprisepasswordsafe.database.UserIPZoneRestrictionDAO;
 import com.enterprisepasswordsafe.engine.configuration.TestJDBCConfiguration;
+import com.enterprisepasswordsafe.testing.CountedDatabaseCalls;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -190,6 +191,39 @@ public class LoginRestrictionsTests {
 
         assertEquals(0, auditEventsLike("%zonecleanuser from the restricted address%").size(),
                 "A permitted login must not be audited as a refusal");
+    }
+
+    /**
+     * What asking the rule costs the authentication that asks it, counted rather
+     * than assumed (issue #442): one indexed lookup for the user's rules, and
+     * nothing for the installation default once it is known.
+     *
+     * <p>The counts are pinned for the second evaluation because the first of
+     * anything has to read what it is answering with. The point of the test is
+     * that a login does not grow a second and third round trip for the same
+     * answer — the installation default used to be a database read every time,
+     * because only a row that existed was remembered.</p>
+     */
+    @Test
+    public void theRuleIsDecidedByASingleQueryPerAuthentication()
+            throws Exception {
+        User userWithNoRule = createUser("zonenoruleuser");
+        User userWithARule = createUser("zonecounteduser");
+        restrictUserToZone(userWithARule, "zonecountedzone", UserIPZoneRestriction.ALLOW_INT);
+
+        assertTrue(LoginRestrictions.isAllowed(userWithNoRule, ADDRESS_OUTSIDE_ZONE));
+        assertTrue(LoginRestrictions.isAllowed(userWithARule, ADDRESS_IN_ZONE));
+
+        int withoutARule = CountedDatabaseCalls.statementsPreparedDuring(
+                () -> LoginRestrictions.isAllowed(userWithNoRule, ADDRESS_OUTSIDE_ZONE));
+        int withAMatchingRule = CountedDatabaseCalls.statementsPreparedDuring(
+                () -> LoginRestrictions.isAllowed(userWithARule, ADDRESS_IN_ZONE));
+
+        assertEquals(1, withoutARule,
+                "A user with no rule is one lookup, not a lookup plus a read of the "
+                        + "installation default: the raw API asks on every request");
+        assertEquals(1, withAMatchingRule,
+                "A user whose own rule decides should not read the default at all");
     }
 
     //------------------------

@@ -38,6 +38,17 @@ public final class ConfigurationDAO
     private static final String DELETE_SQL =
             "DELETE FROM configuration WHERE property_name = ?";
 
+    /**
+     * Answers already read, keyed by property name, each valid for
+     * {@link CachedValue#CACHE_LIFETIME}. An entry with no value is an answer
+     * too — the name is not in the table — because an option nobody has set is
+     * read far more often than it is ever set.
+     *
+     * <p>The lifetime is also how long a change made by another node of a
+     * deployment takes to appear here, and that was already true of values
+     * before their absence was remembered; a node's own writes are seen at once,
+     * because {@code set} and {@code delete} update this map.</p>
+     */
 	private static final Map<String,CachedValue> cache = new HashMap<>();
 
 	private ConfigurationDAO() {
@@ -59,9 +70,9 @@ public final class ConfigurationDAO
             return null;
         }
 
-        String cachedValue = getValueFromCache(name);
-        if(cachedValue != null) {
-            return cachedValue;
+        CachedValue cached = getValueFromCache(name);
+        if (cached != null) {
+            return cached.hasValue() ? cached.getValue() : defaultValue;
         }
 
         try(PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(GET_SQL)) {
@@ -69,20 +80,19 @@ public final class ConfigurationDAO
             ps.setMaxRows(1);
 
             try(ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) {
-                    return defaultValue;
+                String value = rs.next() ? rs.getString(1) : null;
+                if (value != null && rs.wasNull()) {
+                    value = null;
                 }
 
-                String value = rs.getString(1);
-                if(rs.wasNull()) {
-                    return defaultValue;
-                }
+                // An option nobody has set is read on nearly every request —
+                // the login asks for its access default, every failed login
+                // asks for the attempt limit — so the absence of a row is
+                // worth remembering for exactly as long as the presence of
+                // one already is.
+                putValueInCache(name, value);
 
-                synchronized(cache) {
-                    cache.put(name, new CachedValue(value));
-                }
-
-                return value;
+                return value != null ? value : defaultValue;
             }
         }
     }
@@ -149,22 +159,28 @@ public final class ConfigurationDAO
 
     private void putValueInCache(final String name, final String value) {
         synchronized(cache) {
-            if (value == null) {
-                cache.remove(name);
-                return;
-            }
+            // A null is remembered rather than dropped: it is a name with no
+            // answer, which the reader resolves with its own default. Only a
+            // delete forgets, so that a row put there behind this DAO's back
+            // is still found again.
             cache.put(name, new CachedValue(value));
         }
     }
 
-    private String getValueFromCache(final String name) {
+    /**
+     * The cached entry for a name, or null if there is none. An entry with no
+     * value means the database has no answer for the name, which is not the
+     * same as not knowing.
+     */
+
+    private CachedValue getValueFromCache(final String name) {
         synchronized(cache) {
             CachedValue cachedValue = cache.get(name);
             if( cachedValue != null ) {
                 if( cachedValue.hasExpired() ) {
                     cache.remove(name);
                 } else {
-                    return cachedValue.getValue();
+                    return cachedValue;
                 }
             }
         }
@@ -213,6 +229,15 @@ public final class ConfigurationDAO
 
     	boolean hasExpired() {
     		return System.currentTimeMillis() > (insertTime + CACHE_LIFETIME);
+    	}
+
+    	/**
+    	 * Whether this entry holds a value, as opposed to having established
+    	 * that there isn't one.
+    	 */
+
+    	boolean hasValue() {
+    		return value != null;
     	}
 
     	/**
