@@ -58,10 +58,10 @@ public final class VerifyLogin extends LoginAuthenticationServlet {
         try {
             User theUser = getUser(request, username);
             authenticateUser(request, theUser, password);
+			rotateSessionId(request);
 			storeUserInformation(session, theUser);
 			storeTimeoutInformation(session);
-			String redirect = response.encodeRedirectURL(request.getContextPath() + NEXT_PAGE_REDIRECT);
-			response.sendRedirect(redirect);
+			response.sendRedirect(request.getContextPath() + NEXT_PAGE_REDIRECT);
         } catch (NavigationException e) {
             ServletUtils.getInstance().handleNavigation(request, response, e);
 		} catch (DatabaseUnavailableException e) {
@@ -82,6 +82,24 @@ public final class VerifyLogin extends LoginAuthenticationServlet {
         }
         return session;
 	}
+
+    /**
+     * Replaces the identifier of the session being authenticated into with a
+     * new one, once the credentials have been accepted.
+     *
+     * A session can exist before a user logs in — the login page, or any
+     * filtered page, creates one — so its identifier may be known to an
+     * attacker (a planted cookie, or one captured from a URL). Rotating the
+     * identifier at the point the session gains a privileged owner stops such
+     * a session being replayed after login. The session's attributes, and any
+     * reference to the session object itself, survive the change.
+     *
+     * The session always exists here: {@link #getClearSession} created it if
+     * the request did not already carry one.
+     */
+    private void rotateSessionId(final HttpServletRequest request) {
+        request.changeSessionId();
+    }
 
 	private User getUser(HttpServletRequest request, final String username)
             throws SQLException, UnsupportedEncodingException, GeneralSecurityException {

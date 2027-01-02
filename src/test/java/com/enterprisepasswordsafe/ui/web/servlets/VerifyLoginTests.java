@@ -247,7 +247,7 @@ public class VerifyLoginTests {
     //------------------------
 
     @Test
-    public void successfulLocalLoginDecryptsTheAccessKeyResetsFailedLoginsAndRedirectsToTheEncodedWelcome()
+    public void successfulLocalLoginRotatesTheSessionDecryptsTheAccessKeyAndRedirectsToTheWelcome()
             throws Exception {
         User user = UserDAO.getInstance().createUser(adminUser,
                 "successuser", "Success User", "successpass", "success@example.com");
@@ -257,14 +257,18 @@ public class VerifyLoginTests {
 
         when(request.getParameter("username")).thenReturn("successuser");
         when(request.getParameter("password")).thenReturn("successpass");
-        when(response.encodeRedirectURL(anyString()))
-                .thenAnswer(invocation -> "encoded:" + invocation.getArgument(0, String.class));
 
         servlet.doPost(request, response);
 
-        // The Welcome redirect goes through the response's URL encoder.
-        verify(response).encodeRedirectURL("/system/Welcome");
-        verify(response).sendRedirect("encoded:/system/Welcome");
+        // The identifier the client used to log in must not be the one it
+        // goes forward with, otherwise a session fixed before authentication
+        // stays valid afterwards (issue #438).
+        verify(request).changeSessionId();
+
+        // The redirect is sent as it is: encoding it would put the session
+        // identifier into the redirect target.
+        verify(response, never()).encodeRedirectURL(anyString());
+        verify(response).sendRedirect("/system/Welcome");
 
         // The failed-login counter is reset to zero.
         assertEquals(0, UserDAO.getInstance().getFailedLoginAttempts(user));
@@ -349,6 +353,9 @@ public class VerifyLoginTests {
 
         verify(response).sendRedirect(LOGIN_PAGE);
         verify(session).setAttribute(BaseServlet.ERROR_ATTRIBUTE, GENERIC_LOGIN_ERROR);
+        // Nothing was authenticated, so there is no privilege to move to a
+        // fresh identifier: the session is left alone.
+        verify(request, never()).changeSessionId();
         assertEquals(1, UserDAO.getInstance().getFailedLoginAttempts(user),
                 "A failed local login must increment the failed-login counter");
 
@@ -409,8 +416,6 @@ public class VerifyLoginTests {
     public void allowIpZoneRuleLetsTheLoginProceedToTheWelcomePage() throws Exception {
         User user = createZoneRestrictedUser("allowuser", "allowpass", UserIPZoneRestriction.ALLOW_INT,
                 "allow-zone", "127000000001", "127000000255");
-        when(response.encodeRedirectURL(anyString()))
-                .thenAnswer(invocation -> invocation.getArgument(0, String.class));
 
         when(request.getParameter("username")).thenReturn("allowuser");
         when(request.getParameter("password")).thenReturn("allowpass");
