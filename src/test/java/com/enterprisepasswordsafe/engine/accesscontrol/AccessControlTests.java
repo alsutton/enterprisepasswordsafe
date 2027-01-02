@@ -16,18 +16,35 @@
 
 package com.enterprisepasswordsafe.engine.accesscontrol;
 
+import com.enterprisepasswordsafe.engine.utils.Constants;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.spec.SecretKeySpec;
 import java.io.UnsupportedEncodingException;
+import java.nio.ByteBuffer;
 import java.security.GeneralSecurityException;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
+import java.util.Arrays;
 
 public class AccessControlTests {
 
     private final String TEST_DATA = getClass().getName();
+
+    /** The header a record written by the current release begins with. */
+    private static final byte[] RECORD_MAGIC = { 'E', 'P', 'S' };
+
+    private static final int RECORD_VERSION = 1;
+
+    /** The content key length a current record seals. */
+    private static final int CONTENT_KEY_LENGTH_BYTES = 32;
+
+    /** The content key length a record written before headers had. */
+    private static final int LEGACY_CONTENT_KEY_LENGTH_BYTES = 16;
 
     @Test
     public void testNullDataDoesntCauseEncryptToCrash()
@@ -159,6 +176,108 @@ public class AccessControlTests {
         System.arraycopy(record, 0, truncated, 0, truncated.length);
 
         Assertions.assertThrows(GeneralSecurityException.class, () -> accessControl.decrypt(truncated));
+    }
+
+    /**
+     * A record written by this release says what it is: the magic, the version
+     * of the format, and how long the content key it seals is.
+     */
+    @Test
+    public void testARecordDescribesItself()
+            throws GeneralSecurityException, UnsupportedEncodingException {
+        byte[] record = accessControlFor(2048).encrypt(TEST_DATA);
+
+        Assertions.assertArrayEquals(RECORD_MAGIC, Arrays.copyOf(record, RECORD_MAGIC.length));
+        Assertions.assertEquals(RECORD_VERSION, record[RECORD_MAGIC.length] & 0xFF);
+        Assertions.assertEquals(CONTENT_KEY_LENGTH_BYTES, record[RECORD_MAGIC.length + 1] & 0xFF);
+    }
+
+    /**
+     * Records already stored were written as a wrapped key and an AES-ECB
+     * payload with nothing in front of them, and they have to keep reading
+     * until they are written again.
+     */
+    @Test
+    public void testARecordWrittenBeforeRecordsWereDescribedStillReads()
+            throws GeneralSecurityException, UnsupportedEncodingException {
+        KeyPair keys = generateTestKeys(1024);
+        AccessControl accessControl = new AccessControl(null, null, keys.getPrivate(), keys.getPublic());
+
+        Assertions.assertEquals(TEST_DATA, accessControl.decrypt(legacyRecord(keys, TEST_DATA)));
+    }
+
+    /**
+     * A record is written again whenever it is saved, so at any moment a
+     * database holds both formats — sometimes under the same key pair, which is
+     * what this checks.
+     */
+    @Test
+    public void testBothRecordFormatsReadUnderTheSameKeyPair()
+            throws GeneralSecurityException, UnsupportedEncodingException {
+        KeyPair keys = generateTestKeys(2048);
+        AccessControl accessControl = new AccessControl(null, null, keys.getPrivate(), keys.getPublic());
+
+        Assertions.assertEquals(TEST_DATA, accessControl.decrypt(legacyRecord(keys, TEST_DATA)));
+        Assertions.assertEquals(TEST_DATA, accessControl.decrypt(accessControl.encrypt(TEST_DATA)));
+    }
+
+    /**
+     * The payload is sealed with an authenticated cipher, so an altered record
+     * is refused outright rather than decrypting into something else. Both
+     * causes travel with the failure: the bytes were tried as the format they
+     * claim to be, and as the format used before records claimed anything.
+     */
+    @Test
+    public void testATamperedRecordIsRefused()
+            throws GeneralSecurityException, UnsupportedEncodingException {
+        AccessControl accessControl = accessControlFor(2048);
+        byte[] record = accessControl.encrypt(TEST_DATA);
+        record[record.length - 1] ^= 0x01;
+
+        GeneralSecurityException refused = Assertions.assertThrows(GeneralSecurityException.class,
+                () -> accessControl.decrypt(record));
+        Assertions.assertEquals(2, refused.getSuppressed().length,
+                "Both record formats should be tried before giving up");
+    }
+
+    @Test
+    public void testARecordIsNotReadableUnderAnotherKeyPair()
+            throws GeneralSecurityException, UnsupportedEncodingException {
+        byte[] record = accessControlFor(2048).encrypt(TEST_DATA);
+
+        Assertions.assertThrows(GeneralSecurityException.class, () -> accessControlFor(2048).decrypt(record));
+    }
+
+    /**
+     * A record as it was written before records described themselves: the
+     * content key sealed in the modifier's private key, then the payload in
+     * electronic codebook mode, with no header, no IV, and nothing
+     * authenticating either part.
+     */
+    private static byte[] legacyRecord(final KeyPair keys, final String data)
+            throws GeneralSecurityException, UnsupportedEncodingException {
+        KeyGenerator keyGenerator = KeyGenerator.getInstance("AES");
+        keyGenerator.init(LEGACY_CONTENT_KEY_LENGTH_BYTES * 8);
+        byte[] contentKey = keyGenerator.generateKey().getEncoded();
+
+        Cipher wrapper = Cipher.getInstance("RSA/ECB/PKCS1Padding");
+        wrapper.init(Cipher.ENCRYPT_MODE, keys.getPrivate());
+        byte[] wrappedKey = wrapper.doFinal(contentKey);
+
+        Cipher payload = Cipher.getInstance("AES/ECB/PKCS5Padding");
+        payload.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(contentKey, "AES"));
+        byte[] encryptedPayload = payload.doFinal(data.getBytes(Constants.STRING_CODING_FORMAT));
+
+        return ByteBuffer.allocate(wrappedKey.length + encryptedPayload.length)
+                .put(wrappedKey)
+                .put(encryptedPayload)
+                .array();
+    }
+
+    private AccessControl accessControlFor(final int keySizeInBits)
+            throws NoSuchAlgorithmException {
+        KeyPair keys = generateTestKeys(keySizeInBits);
+        return new AccessControl(null, null, keys.getPrivate(), keys.getPublic());
     }
 
     private KeyPair generateTestKeys()

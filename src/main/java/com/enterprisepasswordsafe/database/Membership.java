@@ -30,6 +30,14 @@ import java.sql.SQLException;
 public class Membership {
 
     /**
+     * The transformation the group access key is stored in. Named in full
+     * rather than left to the provider's default for a bare {@code "AES"}:
+     * with the standard provider the two are the same, so saying so changes no
+     * bytes, but it stops a different provider re-reading stored keys.
+     */
+    private static final String ACCESS_KEY_TRANSFORMATION = "AES/ECB/PKCS5Padding";
+
+    /**
      * The ID of the user involved in the membership.
      */
 
@@ -120,7 +128,7 @@ public class Membership {
             return null;
         }
 
-        Cipher cipher = Cipher.getInstance("AES");
+        Cipher cipher = Cipher.getInstance(ACCESS_KEY_TRANSFORMATION);
         cipher.init(Cipher.DECRYPT_MODE, accessKey);
 
         return cipher.doFinal(data);

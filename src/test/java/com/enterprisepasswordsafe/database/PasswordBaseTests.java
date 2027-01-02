@@ -24,6 +24,7 @@ import org.mockito.Mockito;
 import java.security.NoSuchAlgorithmException;
 import java.security.PrivateKey;
 import java.security.PublicKey;
+import java.security.interfaces.RSAPublicKey;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -391,6 +392,31 @@ public class PasswordBaseTests {
         assertSame(readKey, readOnly.getReadKey());
         assertNull(readOnly.getModifyKey());
         assertFalse(readOnly.isModifiable());
+    }
+
+    // ------------------------------------------------------------------
+    // generateKeys()
+    // ------------------------------------------------------------------
+
+    /**
+     * A password's key pair is what stands between a copy of the database and
+     * the password record inside it, and 1024 bit RSA has been below the line
+     * since it was withdrawn from recommendation. The generated key is measured
+     * rather than the constant asserted, so what ships is what is checked.
+     */
+    @Test
+    public void testGeneratedKeyPairIsAtLeast2048Bits()
+            throws NoSuchAlgorithmException {
+        TestPassword password = new TestPassword("generated-keys");
+        password.generateKeys();
+
+        PublicKey readKey = password.getReadKey();
+        assertTrue(readKey instanceof RSAPublicKey,
+                "A password's read key should be an RSA public key");
+
+        int keySizeInBits = ((RSAPublicKey) readKey).getModulus().bitLength();
+        assertTrue(keySizeInBits >= 2048,
+                "A generated key pair of " + keySizeInBits + " bits is small enough to factor");
     }
 
     // ------------------------------------------------------------------
