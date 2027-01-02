@@ -105,10 +105,71 @@ public class AccessControlTests {
         Assertions.assertTrue(accessControl1.compareTo(accessControl2) == 0);
     }
 
+    /**
+     * Where the wrapped second level key ends and the data begins is decided by
+     * the RSA key, so a record has to round trip for any RSA key size and not
+     * only for the one whose block length happens to equal the AES key length.
+     */
+    @Test
+    public void testEncryptionRoundTripForOtherRsaKeySizes()
+            throws GeneralSecurityException, UnsupportedEncodingException {
+        for (int keySizeInBits : new int[]{ 1024, 2048, 3072 }) {
+            KeyPair keys = generateTestKeys(keySizeInBits);
+            AccessControl accessControl = new AccessControl(null, null,
+                    keys.getPrivate(), keys.getPublic());
+
+            Assertions.assertEquals(TEST_DATA, accessControl.decrypt(accessControl.encrypt(TEST_DATA)),
+                    "A record written with an " + keySizeInBits + " bit key should read back");
+        }
+    }
+
+    /**
+     * A record carries no header, so the reader has to be told the key size by
+     * the key it is given. Until records describe themselves (#436) a store
+     * holding more than one RSA key size cannot tell its records apart, which
+     * is why raising the key size has to come with re-encryption rather than a
+     * switch of constant.
+     */
+    @Test
+    public void testARecordWrittenWithALargerKeyIsNotReadWithASmallerOne()
+            throws GeneralSecurityException, UnsupportedEncodingException {
+        KeyPair larger = generateTestKeys(2048);
+        byte[] record = new AccessControl(null, null, larger.getPrivate(), larger.getPublic())
+                .encrypt(TEST_DATA);
+
+        KeyPair smaller = generateTestKeys(1024);
+        AccessControl reader = new AccessControl(null, null, smaller.getPrivate(), smaller.getPublic());
+
+        Assertions.assertThrows(GeneralSecurityException.class, () -> reader.decrypt(record));
+    }
+
+    /**
+     * A record with no data in it is not something a cipher can be pointed at:
+     * the arithmetic on the block length would otherwise run past the array.
+     */
+    @Test
+    public void testATruncatedRecordIsRefused()
+            throws GeneralSecurityException, UnsupportedEncodingException {
+        KeyPair keys = generateTestKeys(1024);
+        AccessControl accessControl = new AccessControl(null, null,
+                keys.getPrivate(), keys.getPublic());
+        byte[] record = accessControl.encrypt(TEST_DATA);
+
+        byte[] truncated = new byte[64];
+        System.arraycopy(record, 0, truncated, 0, truncated.length);
+
+        Assertions.assertThrows(GeneralSecurityException.class, () -> accessControl.decrypt(truncated));
+    }
+
     private KeyPair generateTestKeys()
             throws NoSuchAlgorithmException {
+        return generateTestKeys(1024);
+    }
+
+    private KeyPair generateTestKeys(final int keySizeInBits)
+            throws NoSuchAlgorithmException {
         KeyPairGenerator kpg = KeyPairGenerator.getInstance("RSA");
-        kpg.initialize(1024);
+        kpg.initialize(keySizeInBits);
         return kpg.generateKeyPair();
     }
 }

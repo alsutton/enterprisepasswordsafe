@@ -18,6 +18,7 @@ package com.enterprisepasswordsafe.database;
 
 import com.enterprisepasswordsafe.engine.jaas.EPSJAASConfiguration;
 import com.enterprisepasswordsafe.engine.jaas.WebLoginCallbackHandler;
+import com.enterprisepasswordsafe.engine.users.PasswordHasher;
 import com.enterprisepasswordsafe.engine.users.UserClassifier;
 import com.enterprisepasswordsafe.engine.users.UserPasswordEncryptionHandler;
 import com.enterprisepasswordsafe.engine.utils.KeyUtils;
@@ -159,6 +160,9 @@ public final class UserDAO extends StoredObjectManipulator<User>
 
     private static final String UPDATE_LOGIN_PASSWORD_SQL =
             "UPDATE application_users SET user_pass_b = ?, pwd_last_changed_l = ?, akey = ? WHERE user_id = ?";
+
+    private static final String UPDATE_STORED_CREDENTIAL_SQL =
+            "UPDATE application_users SET user_pass_b = ? WHERE user_id = ?";
 
     /**
      * The SQL to rewrite only the wrapped access key of a user, leaving their
@@ -541,6 +545,50 @@ public final class UserDAO extends StoredObjectManipulator<User>
 	        }
 
 	        upgradeSupersededAccessKeyWrapping(theUser, loginPassword);
+	        upgradeSupersededCredential(theUser, loginPassword);
+        }
+    }
+
+    /**
+     * Rewrites a stored login credential whose hash format has been
+     * superseded, so that it is replaced the next time the password proves
+     * itself rather than surviving until somebody thinks to change it.
+     *
+     * <p>Superseded formats stay verifiable — an account written before
+     * PBKDF2 existed has to be able to log in — so without this step its hash
+     * would never be improved. This is the one place every authentication path
+     * (interactive login, password synchronisation and the raw API) arrives
+     * with the plaintext and an accepted password.</p>
+     *
+     * <p>The rewrite is conditional on the submitted password matching the
+     * stored credential, not merely on a login having succeeded. A user
+     * authenticated by an external source need not have presented their local
+     * password at all — bringing the two into step is {@code SyncPasswords}'
+     * job, and it rewrites the credential explicitly — so this must not turn
+     * somebody else's credential into a hash of a password that credential was
+     * never checked against.</p>
+     *
+     * <p>The stored "password last changed" time is deliberately left alone:
+     * re-encoding a credential is not the user changing their password, and
+     * moving that timestamp would silently reset any expiry policy.</p>
+     */
+
+    private void upgradeSupersededCredential(final User theUser, final String loginPassword)
+            throws SQLException, GeneralSecurityException {
+        // The version check comes first so that a current credential costs
+        // nothing, and the extra verification only ever runs for a legacy blob
+        // — where it is a single MD5, not a second PBKDF2.
+        if (!PasswordHasher.isUpgradeRequired(theUser.getPassword())
+                || !theUser.checkPassword(loginPassword)) {
+            return;
+        }
+
+        theUser.setLoginPassword(loginPassword);
+
+        try(PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(UPDATE_STORED_CREDENTIAL_SQL)) {
+            ps.setBytes(1, theUser.getPassword());
+            ps.setString(2, theUser.getId());
+            ps.executeUpdate();
         }
     }
 

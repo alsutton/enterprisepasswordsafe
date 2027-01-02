@@ -25,6 +25,26 @@
 
     <session-config>
 		<session-timeout>30</session-timeout>
+		<!--
+		  Session identifiers are never to be carried in a URL: the container
+		  adds ";jsessionid=..." to every encoded URL, which then lands in
+		  browser history, Referer headers and access logs. COOKIE-only
+		  tracking disables that, and HttpOnly keeps a page-injection flaw
+		  from reading the cookie from script.
+
+		  The Secure attribute is deliberately not set here. The container
+		  sets it on the session cookie whenever the request itself was made
+		  over HTTPS, so a TLS deployment is covered; forcing it in this file
+		  would break the plain-HTTP listeners used by "bazel run //:run" and
+		  the Docker image. Deployments which terminate TLS in front of the
+		  container must also map the client protocol (for example Tomcat's
+		  RemoteIpValve) so requests are seen as secure and cookies are
+		  flagged accordingly.
+		-->
+		<cookie-config>
+			<http-only>true</http-only>
+		</cookie-config>
+		<tracking-mode>COOKIE</tracking-mode>
 	</session-config>
 	<welcome-file-list>
 		<welcome-file>index.jsp</welcome-file>

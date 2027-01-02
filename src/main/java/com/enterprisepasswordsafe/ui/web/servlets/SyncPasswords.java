@@ -18,6 +18,7 @@ package com.enterprisepasswordsafe.ui.web.servlets;
 
 import com.enterprisepasswordsafe.database.User;
 import com.enterprisepasswordsafe.database.UserDAO;
+import com.enterprisepasswordsafe.engine.users.LoginRestrictions;
 import com.enterprisepasswordsafe.ui.web.utils.SecurityUtils;
 import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
 
@@ -114,12 +115,27 @@ public final class SyncPasswords extends LoginAuthenticationServlet {
 	            return;
 	        }
 
+	        // This page authenticates credentials and hands out an
+	        // authenticated session, and it is reachable directly rather than
+	        // only through VerifyLogin, so the IP-zone login rule has to be
+	        // applied here too — a rule enforced by only one login path can be
+	        // stepped around by using another.
+	        if (!LoginRestrictions.isAllowed(theUser, request.getRemoteAddr())) {
+	        	ServletUtils.getInstance().generateErrorMessage(request, LoginRestrictions.DENIAL_MESSAGE);
+	            request.getRequestDispatcher(ERROR_PAGE).forward(request, response);
+	            return;
+	        }
+
 	        // Synchronize the users passwords.
 	        theUser.decryptAccessKey(internalpassword);
 	        uDAO.updatePassword(theUser, externalpassword);
 
-	        // Store the new details in a session and continue.
+	        // Store the new details in a session and continue. The identifier
+	        // is rotated first — the session this request arrives with is one
+	        // the caller authenticated into, so its identifier cannot be
+	        // allowed to survive into the authenticated session.
 	        HttpSession session = request.getSession();
+	        request.changeSessionId();
 	        storeUserInformation(session, theUser);
 	        storeTimeoutInformation(session);
 
