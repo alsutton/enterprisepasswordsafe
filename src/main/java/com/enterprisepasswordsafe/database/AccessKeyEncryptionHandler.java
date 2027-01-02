@@ -29,21 +29,21 @@ import java.security.GeneralSecurityException;
  * transformation inline with a cached Cipher; both now share this one
  * implementation so the two cannot diverge.
  *
- * <p><strong>Note for the crypto-modernisation effort:</strong>
- * {@code Cipher.getInstance("AES")} selects the provider's default
- * transformation, which with the standard JCE provider is
- * <em>AES/ECB/PKCS5Padding</em> — deterministic and unauthenticated. This
- * is the historical wire format for the access-key blobs held in the
- * database, so it is preserved here byte-for-byte: changing the
- * transformation would make existing stored keys undecryptable without a
- * data migration. The mode/padding choice is deliberately <em>not</em>
- * changed as part of unifying Group's cipher path with this handler; it is
- * flagged for a dedicated, migration-aware security change.</p>
+ * <p><strong>Note for the crypto-modernisation effort:</strong> the wire
+ * format of these blobs is AES in electronic codebook mode with PKCS#5
+ * padding — deterministic and unauthenticated. It is named in full rather
+ * than left to the provider's default for a bare {@code "AES"}, so that a
+ * provider change cannot silently re-read what is stored, but it is otherwise
+ * the historical format the database holds: replacing it would make existing
+ * access keys undecryptable without a data migration, which is deliberately
+ * left to a dedicated, migration-aware change rather than being done as part
+ * of unifying Group's cipher path with this handler.</p>
  */
 public class AccessKeyEncryptionHandler
         implements Encrypter, Decrypter {
 
-    private static final String ACCESS_KEY_ENCRYPTION_ALGORITHM = "AES";
+    /** The transformation the stored access-key blobs are in. */
+    private static final String ACCESS_KEY_ENCRYPTION_ALGORITHM = "AES/ECB/PKCS5Padding";
 
     /**
      * The access key to encrypt and decrypt with.
