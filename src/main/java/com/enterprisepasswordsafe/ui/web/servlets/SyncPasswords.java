@@ -18,6 +18,7 @@ package com.enterprisepasswordsafe.ui.web.servlets;
 
 import com.enterprisepasswordsafe.database.User;
 import com.enterprisepasswordsafe.database.UserDAO;
+import com.enterprisepasswordsafe.engine.users.LoginRestrictions;
 import com.enterprisepasswordsafe.ui.web.utils.SecurityUtils;
 import com.enterprisepasswordsafe.ui.web.utils.ServletUtils;
 
@@ -110,6 +111,17 @@ public final class SyncPasswords extends LoginAuthenticationServlet {
 
 	        if (!theUser.checkPassword(internalpassword)) {
 	        	ServletUtils.getInstance().generateErrorMessage(request, "The details you entered are incorrect");
+	            request.getRequestDispatcher(ERROR_PAGE).forward(request, response);
+	            return;
+	        }
+
+	        // This page authenticates credentials and hands out an
+	        // authenticated session, and it is reachable directly rather than
+	        // only through VerifyLogin, so the IP-zone login rule has to be
+	        // applied here too — a rule enforced by only one login path can be
+	        // stepped around by using another.
+	        if (!LoginRestrictions.isAllowed(theUser, request.getRemoteAddr())) {
+	        	ServletUtils.getInstance().generateErrorMessage(request, LoginRestrictions.DENIAL_MESSAGE);
 	            request.getRequestDispatcher(ERROR_PAGE).forward(request, response);
 	            return;
 	        }

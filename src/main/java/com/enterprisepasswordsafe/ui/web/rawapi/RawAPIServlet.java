@@ -18,6 +18,7 @@ package com.enterprisepasswordsafe.ui.web.rawapi;
 
 import com.enterprisepasswordsafe.database.User;
 import com.enterprisepasswordsafe.database.UserDAO;
+import com.enterprisepasswordsafe.engine.users.LoginRestrictions;
 
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
@@ -62,10 +63,30 @@ public abstract class RawAPIServlet extends HttpServlet {
 			response.setCharacterEncoding("UTF-8");
 
 			handlePost(request, response, user);
+		} catch (AddressRefusedException refused) {
+			// The caller is not wrong about their credentials, they are just
+			// not somewhere they may use them. Refused with its own status so
+			// a client can tell the two apart, and not logged as an error
+			// because it is a policy decision, not a fault; the audit entry is
+			// written by the rule itself.
+			response.sendError(HttpServletResponse.SC_FORBIDDEN);
 		} catch (Exception ex) {
 			Logger.getLogger(getClass().getName()).log(Level.WARNING,
 					"Error during " + getClass().getSimpleName(), ex);
 			response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+		}
+	}
+
+	/**
+	 * Raised when the address the request arrived from may not log in as the
+	 * requested user.
+	 */
+
+	public static class AddressRefusedException extends IOException {
+		private static final long serialVersionUID = 1L;
+
+		public AddressRefusedException(final String message) {
+			super(message);
 		}
 	}
 
@@ -113,8 +134,18 @@ public abstract class RawAPIServlet extends HttpServlet {
 	/**
 	 * Get and authenticate the user who is trying to use the system.
 	 *
+	 * <p>This endpoint group authenticates callers itself — it sits outside the
+	 * session filters which guard the UI — so it also has to apply the access
+	 * rules the UI applies. The IP-zone login rule is checked here, before the
+	 * password is tried: the address a request arrives from is a property of
+	 * the request, not of the credentials, and refusing before authentication
+	 * also means this method's distinct failure cannot be used to tell a
+	 * correct password from a wrong one.</p>
+	 *
 	 * @param request The request being serviced.
 	 * @return The User attempting to use the service.
+	 * @throws AddressRefusedException if the user may not log in from the
+	 *             address the request arrived from.
 	 */
 	protected User getAndAuthenticateUser(HttpServletRequest request)
 		throws IOException, SQLException, GeneralSecurityException {
@@ -123,6 +154,10 @@ public abstract class RawAPIServlet extends HttpServlet {
 
         UserDAO uDAO = UserDAO.getInstance();
         User theUser = uDAO.getByName(username);
+        if (!LoginRestrictions.isAllowed(theUser, request.getRemoteAddr())) {
+            throw new AddressRefusedException(
+                    "Logging in as " + username + " is not permitted from " + request.getRemoteAddr());
+        }
         uDAO.authenticateUser(theUser, password);
         theUser.decryptAccessKey(password);
 

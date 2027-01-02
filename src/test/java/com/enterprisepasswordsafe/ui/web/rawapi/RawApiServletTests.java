@@ -16,10 +16,14 @@
 
 package com.enterprisepasswordsafe.ui.web.rawapi;
 
+import com.enterprisepasswordsafe.database.IPZone;
+import com.enterprisepasswordsafe.database.IPZoneDAO;
 import com.enterprisepasswordsafe.database.Password;
 import com.enterprisepasswordsafe.database.PasswordDAO;
 import com.enterprisepasswordsafe.database.User;
 import com.enterprisepasswordsafe.database.UserDAO;
+import com.enterprisepasswordsafe.database.UserIPZoneRestriction;
+import com.enterprisepasswordsafe.database.UserIPZoneRestrictionDAO;
 import com.enterprisepasswordsafe.engine.configuration.TestJDBCConfiguration;
 import com.enterprisepasswordsafe.engine.tests.utils.PasswordTestUtils;
 import org.junit.jupiter.api.Assertions;
@@ -212,6 +216,75 @@ public class RawApiServletTests {
                 .performRawAPISearch(getAdminUser(), "u" + runId, "l" + runId);
         Assertions.assertFalse(ids.isEmpty(),
                 "the CSV row should have created a searchable password");
+    }
+
+    /**
+     * These endpoints authenticate their callers from request parameters and
+     * sit outside the session filters which guard the UI, so the IP-zone login
+     * rule — an access control an administrator sets — has to be applied here
+     * as well as at /Login. Before it was, an address refused by the rule
+     * could read the same plaintext through /api/GetPassword that it was
+     * denied at the login form.
+     */
+    @Test
+    public void anAddressRefusedByTheLoginRuleIsRefusedByEveryEndpoint() throws Exception {
+        String runId = Long.toString(System.currentTimeMillis());
+        User restrictedUser = UserDAO.getInstance().createUser(getAdminUser(),
+                "zonerefused" + runId, "Zone Refused", "zonepassword",
+                "zonerefused" + runId + "@example.com");
+
+        IPZone localZone = new IPZone("local-" + runId, 4, "127000000001", "127000000255");
+        IPZoneDAO.getInstance().store(localZone);
+        UserIPZoneRestrictionDAO.getInstance().create(localZone.getId(), restrictedUser.getId(),
+                UserIPZoneRestriction.DENY_INT);
+
+        for (RawAPIServlet endpoint : ALL_ENDPOINTS) {
+            StringWriter body = new StringWriter();
+            HttpServletResponse response = plainTextResponse(body);
+            HttpServletRequest request = requestWith(
+                    "username", restrictedUser.getUserName(),
+                    "password", "zonepassword");
+            Mockito.when(request.getRemoteAddr()).thenReturn("127.0.0.1");
+
+            endpoint.service(request, response);
+
+            String which = endpoint.getClass().getSimpleName();
+            Mockito.verify(response).sendError(HttpServletResponse.SC_FORBIDDEN);
+            Mockito.verify(response, Mockito.never()).sendError(HttpServletResponse.SC_BAD_REQUEST);
+            Assertions.assertEquals("", body.toString(),
+                    which + " must not write a body for a refused address");
+        }
+    }
+
+    /**
+     * The refusal must not depend on the credentials being wrong or right: the
+     * rule is about the address, so a request from a refused address never
+     * reaches authentication and cannot be turned into an oracle for the
+     * password.
+     */
+    @Test
+    public void anAddressRefusedByTheLoginRuleIsNotAuthenticatedAgainst() throws Exception {
+        String runId = Long.toString(System.currentTimeMillis());
+        User restrictedUser = UserDAO.getInstance().createUser(getAdminUser(),
+                "zonenoauth" + runId, "Zone No Auth", "zonepassword",
+                "zonenoauth" + runId + "@example.com");
+
+        IPZone localZone = new IPZone("local-noauth-" + runId, 4, "127000000001", "127000000255");
+        IPZoneDAO.getInstance().store(localZone);
+        UserIPZoneRestrictionDAO.getInstance().create(localZone.getId(), restrictedUser.getId(),
+                UserIPZoneRestriction.DENY_INT);
+
+        HttpServletResponse response = plainTextResponse(new StringWriter());
+        HttpServletRequest request = requestWith(
+                "username", restrictedUser.getUserName(),
+                "password", "not-the-password-but-never-tried");
+        Mockito.when(request.getRemoteAddr()).thenReturn("127.0.0.1");
+
+        new GetPassword().service(request, response);
+
+        Mockito.verify(response).sendError(HttpServletResponse.SC_FORBIDDEN);
+        Assertions.assertEquals(0, UserDAO.getInstance().getFailedLoginAttempts(restrictedUser),
+                "A refused address must not be counted as a failed login");
     }
 
     /**
