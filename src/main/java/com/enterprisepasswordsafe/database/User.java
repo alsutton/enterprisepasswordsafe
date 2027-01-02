@@ -289,6 +289,10 @@ public final class User
 
     public boolean checkPassword(final char[] userPassword)
             throws NoSuchAlgorithmException {
+        if (userPassword == null) {
+            return false;
+        }
+
         return checkPassword(new String(userPassword));
     }
 
