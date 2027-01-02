@@ -46,6 +46,14 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
             </select>
         </div>
 
+        <p class="help-block">
+            Logins are matched against the peer address of the connection, never a
+            forwarded-request header. Behind a proxy or load balancer that is the
+            proxy's own address until the container is configured to present the
+            client's; see the proxy section of
+            <code>docs/GETTING_STARTED.md</code>.
+        </p>
+
         <div class="form-group">
             <label for="start">Start Address :</label>
             <input type="text" size="40" name="start" id="start" class="form-control" value="${ipzone.startIpText}" />

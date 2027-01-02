@@ -454,6 +454,41 @@ public class VerifyLoginTests {
         assertEquals(1, events.size(), "Exactly one refused-login audit entry expected");
     }
 
+    /**
+     * A network zone is an access control, and {@code X-Forwarded-For} is a
+     * string any client can put in a request. The rule is applied to the peer
+     * address of the connection and EPS reads no forwarding header at all:
+     * deciding which hop may name a client is a deployment decision about who is
+     * trusted, which is why it belongs to the container (Tomcat's
+     * {@code RemoteIpValve} and its {@code internalProxies}) and not to a
+     * {@code getHeader} call that cannot tell a proxy from a forgery.
+     *
+     * <p>The header here names an address the user is refused from, the socket
+     * peer is one they are allowed from. Believing the header would redirect this
+     * login to the login page; ignoring it is what the deployment documentation
+     * promises.</p>
+     */
+    @Test
+    public void aForwardedForHeaderNamingADeniedAddressDoesNotDecideTheRule()
+            throws Exception {
+        createZoneRestrictedUser("forwardedforuser", "forwardedpass", UserIPZoneRestriction.DENY_INT,
+                "forwarded-zone", "192168001001", "192168001255");
+
+        when(request.getParameter("username")).thenReturn("forwardedforuser");
+        when(request.getParameter("password")).thenReturn("forwardedpass");
+        when(response.encodeRedirectURL(anyString()))
+                .thenAnswer(invocation -> invocation.getArgument(0, String.class));
+        // Lenient because the point of the test is that nothing asks for it.
+        lenient().when(request.getHeader("X-Forwarded-For")).thenReturn("192.168.1.10");
+
+        servlet.doPost(request, response);
+
+        verify(response).sendRedirect("/system/Welcome");
+        verify(request, never()).getHeader("X-Forwarded-For");
+        assertEquals(0, auditEventsLike("%forwardedforuser from the restricted address%").size(),
+                "A permitted login must not be refused, or audited as refused, for a header it sent");
+    }
+
     @Test
     public void allowIpZoneRuleLetsTheLoginProceedToTheWelcomePage() throws Exception {
         User user = createZoneRestrictedUser("allowuser", "allowpass", UserIPZoneRestriction.ALLOW_INT,
