@@ -42,6 +42,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import javax.servlet.RequestDispatcher;
@@ -63,13 +64,16 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -101,11 +105,12 @@ import static org.mockito.Mockito.when;
  * applies to the default administrator.</li>
  * <li>{@code VerifyLogin.getServletInfo()} returns "Servlet to delete a
  * group from the system" — a copy-and-paste leftover from another servlet.</li>
- * <li>The {@code !user.checkPassword(password)} guard in
- * {@code VerifyLogin.authenticateUser} (and hence the failed-login increment
- * in {@code handleFailedLogin}) is unreachable in production: a successful
- * {@code DatabaseLoginModule} login proves the submitted password matches
- * the stored hash, so {@code checkPassword} cannot fail afterwards.</li>
+ * <li>The servlet verifies nothing itself once
+ * {@code UserDAO.authenticateUser} has returned: that call is what proves the
+ * submitted password and counts a failed attempt. It used to be followed by an
+ * unreachable {@code checkPassword} guard, which issue #444 removed;
+ * {@code aLocalLoginVerifiesTheSubmittedCredentialExactlyOnce} is what stops it
+ * coming back.</li>
  * </ul>
  */
 @ExtendWith(MockitoExtension.class)
@@ -293,6 +298,41 @@ public class VerifyLoginTests {
 
         // SESSION_TIMEOUT defaults to 30 minutes.
         verify(session).setMaxInactiveInterval(30 * 60);
+    }
+
+    /**
+     * A login verifies the credential it was given, but once: what
+     * {@code UserDAO.authenticateUser} verified is what the session is issued
+     * on. A second verification can only agree with the first, and a credential
+     * is a deliberately expensive thing to derive — issue #433 put a ~0.5s
+     * PBKDF2 where the MD5 that made a second one harmless used to be.
+     *
+     * <p>The verification is counted on the user the login flow reads, which is
+     * why both lookups hand out the same watched instance: the JAAS module's
+     * check and any the servlet adds land on it alike.</p>
+     */
+    @Test
+    public void aLocalLoginVerifiesTheSubmittedCredentialExactlyOnce()
+            throws Exception {
+        UserDAO.getInstance().createUser(adminUser,
+                "onceuser", "Once User", "oncepass", "once@example.com");
+
+        User watchedUser = Mockito.spy(UserDAO.getInstance().getByNameIncludingDisabled("onceuser"));
+        UserDAO watchedDao = Mockito.spy(UserDAO.getInstance());
+        Mockito.doReturn(watchedUser).when(watchedDao).getByNameIncludingDisabled("onceuser");
+        Mockito.doReturn(watchedUser).when(watchedDao).getByName("onceuser");
+
+        when(request.getParameter("username")).thenReturn("onceuser");
+        when(request.getParameter("password")).thenReturn("oncepass");
+        when(response.encodeRedirectURL(anyString())).thenReturn("/system/Welcome");
+
+        try (MockedStatic<UserDAO> userDao = mockStatic(UserDAO.class, CALLS_REAL_METHODS)) {
+            userDao.when(UserDAO::getInstance).thenReturn(watchedDao);
+            servlet.doPost(request, response);
+        }
+
+        verify(response).sendRedirect("/system/Welcome");
+        verify(watchedUser, times(1)).checkPassword(any(String.class));
     }
 
     //------------------------
