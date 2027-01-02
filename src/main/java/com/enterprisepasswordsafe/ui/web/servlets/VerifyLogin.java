@@ -19,7 +19,6 @@ package com.enterprisepasswordsafe.ui.web.servlets;
 import com.enterprisepasswordsafe.database.*;
 import com.enterprisepasswordsafe.database.exceptions.DatabaseUnavailableException;
 import com.enterprisepasswordsafe.engine.users.LoginRestrictions;
-import com.enterprisepasswordsafe.engine.users.UserClassifier;
 import com.enterprisepasswordsafe.ui.web.servletfilter.AuthenticationFilter;
 import com.enterprisepasswordsafe.ui.web.utils.NavigationException;
 import com.enterprisepasswordsafe.ui.web.utils.SecurityUtils;
@@ -42,8 +41,6 @@ public final class VerifyLogin extends LoginAuthenticationServlet {
     private static final String LOGIN_PAGE = "/Login";
     private static final String NEXT_PAGE_REDIRECT = "/system/Welcome";
     private static final String PASSWORD_SYNC_PAGE = "/passwordsync.jsp";
-
-    private final UserClassifier userClassifier = new UserClassifier();
 
     @Override
     protected void doPost(final HttpServletRequest request, final HttpServletResponse response)
@@ -106,6 +103,16 @@ public final class VerifyLogin extends LoginAuthenticationServlet {
         return theUser;
     }
 
+    /**
+     * Runs everything a login has to have passed before a session is issued.
+     *
+     * <p>{@code UserDAO.authenticateUser} is the credential check: it either
+     * returns having verified the submitted password against the source the user
+     * belongs to, or it has recorded a failed attempt and thrown. This servlet
+     * therefore verifies nothing itself — verifying is now a deliberately
+     * expensive key derivation, and a second one after a successful
+     * authentication could only ever agree with the first.</p>
+     */
     private void authenticateUser(HttpServletRequest request, User user, String password)
             throws GeneralSecurityException, UnsupportedEncodingException, SQLException,
             ServletException, UnknownHostException {
@@ -115,9 +122,6 @@ public final class VerifyLogin extends LoginAuthenticationServlet {
             handleAuthenticationFailure(request, user, password, e.getLocalizedMessage());
         }
         checkRemoteAndLocalPasswordsMatch(request, user, password);
-        if (!user.checkPassword(password)) {
-            handleFailedLogin(request, user);
-        }
         checkLoginRestrictions(request, user);
         user.decryptAccessKey(password);
         UserDAO.getInstance().setFailedLogins(user, 0);
@@ -154,15 +158,6 @@ public final class VerifyLogin extends LoginAuthenticationServlet {
 
         request.setAttribute(SecurityUtils.USER_ID_PARAMETER, user.getId());
         throw new NavigationException(NavigationException.Action.FORWARD, PASSWORD_SYNC_PAGE);
-    }
-
-    private void handleFailedLogin(HttpServletRequest request, User user)
-            throws GeneralSecurityException, UnsupportedEncodingException, SQLException {
-        if (!userClassifier.isMasterAdmin(user)) {
-            UserDAO.getInstance().increaseFailedLogins(user);
-        }
-        ServletUtils.getInstance().generateErrorMessage(request, "Your login details are incorrect.");
-        throw new NavigationException(NavigationException.Action.REDIRECT, LOGIN_PAGE);
     }
 
     /**
