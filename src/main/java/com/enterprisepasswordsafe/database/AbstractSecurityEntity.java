@@ -20,7 +20,9 @@ import com.enterprisepasswordsafe.engine.AccessControlDecryptor;
 
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 import java.security.NoSuchAlgorithmException;
+import java.util.Arrays;
 
 /**
  * Base class for the security entities that carry an AES access key:
@@ -139,6 +141,43 @@ public abstract class AbstractSecurityEntity
 
     public void setAccessKey(final SecretKey newAccessKey) {
         accessKey = newAccessKey;
+    }
+
+    /**
+     * Sets this entity's access key from the bytes of a key that has just been
+     * unwrapped, and destroys those bytes.
+     *
+     * <p>Use this whenever the caller is holding a key as a plain array — the
+     * result of decrypting a stored key blob. {@code SecretKeySpec} copies the
+     * array it is given, which leaves a second copy of the key in memory with
+     * nothing owning it; an unwrapped access key unlocks everything the entity
+     * can read, so the copy this code makes is destroyed here. The copy inside
+     * the {@code SecretKey} cannot be reached through that interface and stays
+     * until the key is garbage collected.</p>
+     *
+     * @param rawAccessKey The unwrapped key. Always overwritten.
+     */
+
+    public final void setAccessKeyFrom(final byte[] rawAccessKey) {
+        try {
+            setAccessKey(new SecretKeySpec(rawAccessKey, ACCESS_KEY_ALGORITHM));
+        } finally {
+            Arrays.fill(rawAccessKey, (byte) 0);
+        }
+    }
+
+    /**
+     * Discards this entity's access key.
+     *
+     * <p>An entity's decrypted access key is normally held for as long as the
+     * session it was decrypted for; a session that is going away should not take
+     * a live key with it, so this drops the reference rather than leaving the key
+     * reachable through an entity nobody logged out of properly. A cleared
+     * entity cannot decrypt anything and must not be used again.</p>
+     */
+
+    public final void clearAccessKey() {
+        accessKey = null;
     }
 
     /**

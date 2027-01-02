@@ -517,6 +517,14 @@ public final class UserDAO extends StoredObjectManipulator<User>
     /**
      * Authenticates the user.
      *
+     * <p>The password is a {@code String} because that is what the servlet API
+     * hands over for a request parameter and this is where every authentication
+     * path meets: a String cannot be erased and its characters cannot be reached,
+     * so a login password stays readable in the heap until it is collected. What
+     * this method can do is make sure it is the <em>only</em> thing that stays:
+     * the copy given to the login modules is destroyed before returning, and the
+     * verification path never turns it into another String.</p>
+     *
      * @param theUser The user to authenticate
      * @param loginPassword The password the user has logged in with.
      */
@@ -529,13 +537,15 @@ public final class UserDAO extends StoredObjectManipulator<User>
 
         synchronized( theUser.getId().intern() )
         {
-	        try {
+	        // The characters the login modules are given are a copy made here, so
+	        // they are the ones that can be destroyed here.
+	        try (WebLoginCallbackHandler callbackHandler = new WebLoginCallbackHandler(
+	                theUser.getUserName(), loginPassword.toCharArray())) {
 	            AuthenticationSource authSource = theUser.getAuthenticationSource();
 
 	            EPSJAASConfiguration configuration = new EPSJAASConfiguration(authSource.getProperties());
 	            javax.security.auth.login.Configuration.setConfiguration(configuration);
-	            LoginContext loginContext = new LoginContext(authSource.getJaasType(),
-	                    new WebLoginCallbackHandler(theUser.getUserName(), loginPassword.toCharArray()));
+	            LoginContext loginContext = new LoginContext(authSource.getJaasType(), callbackHandler);
 	            loginContext.login();
 	        } catch(LoginException ex) {
 	            if(!userClassifier.isMasterAdmin(theUser)) {

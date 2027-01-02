@@ -24,6 +24,7 @@ import javax.crypto.spec.SecretKeySpec;
 import java.security.*;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
+import java.util.Arrays;
 
 public final class KeyUtils {
 
@@ -60,7 +61,13 @@ public final class KeyUtils {
             return null;
         }
     	byte[] key = keyDecrypter.decrypt(encryptedKey);
-		return new SecretKeySpec(key, "AES");
+        try {
+            return new SecretKeySpec(key, "AES");
+        } finally {
+            // SecretKeySpec copies the bytes it is given, so this unwrapped key
+            // is a leftover the moment the constructor returns.
+            Arrays.fill(key, (byte) 0);
+        }
     }
 
     /**
