@@ -240,6 +240,7 @@ public class ApplyUpgradesTests {
     public void doGetDoesNotRewriteExistingGroups()
             throws Exception {
         GroupDAO groupDAO = mock(GroupDAO.class);
+        UserDAO userDAO = mock(UserDAO.class);
 
         when(groupDAO.idExists(Group.ALL_USERS_GROUP_ID)).thenReturn(true);
         when(groupDAO.idExists(Group.NON_VIEWING_GROUP_ID)).thenReturn(true);
@@ -252,12 +253,16 @@ public class ApplyUpgradesTests {
                 MockedStatic<UserDAO> userDAOs = mockStatic(UserDAO.class)) {
             securityUtils.when(() -> SecurityUtils.getRemoteUser(request)).thenReturn(adminUser);
             groupDAOs.when(GroupDAO::getInstance).thenReturn(groupDAO);
+            userDAOs.when(UserDAO::getInstance).thenReturn(userDAO);
 
             servlet.doGet(request, response);
 
             // Neither the user enumeration nor any membership/group writes
-            // happen when both groups already exist.
-            userDAOs.verify(UserDAO::getInstance, never());
+            // happen when both groups already exist. The credential sweep is
+            // not part of that decision: which accounts are still hashed with
+            // MD5 has nothing to do with which system groups exist.
+            verify(userDAO, never()).getAll();
+            verify(userDAO).requireNewPasswordForSupersededCredentials(adminUser);
             membershipDAOs.verify(MembershipDAO::getInstance, never());
         }
 
@@ -268,6 +273,37 @@ public class ApplyUpgradesTests {
         // The success message and forward still happen.
         verify(session).setAttribute(BaseServlet.MESSAGE_ATTRIBUTE, SUCCESS_MESSAGE);
         verify(dispatcher).forward(request, response);
+    }
+
+    /**
+     * An administrator who clicked "apply upgrades" is owed to know what the
+     * click did to people: the count of accounts that will be asked for a new
+     * password at their next login is in the message, not only in the audit log.
+     */
+    @Test
+    public void theSuccessMessageNamesTheAccountsAskedForANewPassword()
+            throws Exception {
+        GroupDAO groupDAO = mock(GroupDAO.class);
+        UserDAO userDAO = mock(UserDAO.class);
+
+        when(groupDAO.idExists(Group.ALL_USERS_GROUP_ID)).thenReturn(true);
+        when(groupDAO.idExists(Group.NON_VIEWING_GROUP_ID)).thenReturn(true);
+        when(userDAO.requireNewPasswordForSupersededCredentials(adminUser)).thenReturn(4);
+        when(request.getSession(true)).thenReturn(session);
+        when(request.getRequestDispatcher(ServletPaths.getExplorerPath())).thenReturn(dispatcher);
+
+        try (MockedStatic<SecurityUtils> securityUtils = mockStatic(SecurityUtils.class);
+                MockedStatic<GroupDAO> groupDAOs = mockStatic(GroupDAO.class);
+                MockedStatic<UserDAO> userDAOs = mockStatic(UserDAO.class)) {
+            securityUtils.when(() -> SecurityUtils.getRemoteUser(request)).thenReturn(adminUser);
+            groupDAOs.when(GroupDAO::getInstance).thenReturn(groupDAO);
+            userDAOs.when(UserDAO::getInstance).thenReturn(userDAO);
+
+            servlet.doGet(request, response);
+        }
+
+        verify(session).setAttribute(BaseServlet.MESSAGE_ATTRIBUTE,
+                "The upgrades have been performed. 4 accounts will choose a new password when they next log in.");
     }
 
     @Test

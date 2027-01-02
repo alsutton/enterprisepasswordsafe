@@ -54,6 +54,7 @@ public final class ApplyUpgrades extends HttpServlet {
 
     	User adminUser = SecurityUtils.getRemoteUser(request);
     	GroupDAO groupDAO = GroupDAO.getInstance();
+        int passwordsToReplace = 0;
     	try {
 	    	if( !groupDAO.idExists(Group.ALL_USERS_GROUP_ID)) {
 	        	Group adminGroup = groupDAO.getAdminGroup(adminUser);
@@ -76,11 +77,24 @@ public final class ApplyUpgrades extends HttpServlet {
             if(!groupDAO.idExists(Group.NON_VIEWING_GROUP_ID)) {
                 groupDAO.write(new Group(Group.NON_VIEWING_GROUP_ID, "Non-viewing Users", true));
             }
+
+            // The upgrade the list can offer that no login will do by itself:
+            // accounts whose credential is hashed with MD5 are only re-hashed as
+            // the same password when they next log in, so the password itself has
+            // to be asked for as well.
+            passwordsToReplace = UserDAO.getInstance()
+                    .requireNewPasswordForSupersededCredentials(adminUser);
     	} catch(SQLException | GeneralSecurityException sqle) {
     		throw new ServletException("The upgrades could not be performed", sqle);
     	}
 
-        ServletUtils.getInstance().generateMessage(request, "The upgrades have been performed");
+        if (passwordsToReplace > 0) {
+            ServletUtils.getInstance().generateMessage(request,
+                    "The upgrades have been performed. " + passwordsToReplace
+                            + " accounts will choose a new password when they next log in.");
+        } else {
+            ServletUtils.getInstance().generateMessage(request, "The upgrades have been performed");
+        }
         request.getRequestDispatcher(ServletPaths.getExplorerPath()).forward(request, response);
     }
 

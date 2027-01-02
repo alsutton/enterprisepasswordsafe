@@ -23,6 +23,9 @@ import com.enterprisepasswordsafe.database.PasswordDAO;
 import com.enterprisepasswordsafe.database.PasswordRestriction;
 import com.enterprisepasswordsafe.database.PasswordRestrictionDAO;
 import com.enterprisepasswordsafe.database.User;
+import com.enterprisepasswordsafe.database.UserDAO;
+import com.enterprisepasswordsafe.database.derived.AbstractCredentialFormatCounts;
+import com.enterprisepasswordsafe.database.derived.ImmutableCredentialFormatCounts;
 import com.enterprisepasswordsafe.ui.web.utils.SecurityUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,9 +50,11 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -74,6 +79,13 @@ public class WelcomeTests {
 
     @Mock
     HttpServletRequest request;
+    /**
+     * What an installation with nothing superseded reports, which is the default
+     * handed to a scenario unless it says otherwise.
+     */
+    private static final AbstractCredentialFormatCounts NO_SUPERSERVED_CREDENTIALS =
+            ImmutableCredentialFormatCounts.builder().pbkdf2(1).build();
+
     @Mock
     HttpServletResponse response;
     @Mock
@@ -93,7 +105,8 @@ public class WelcomeTests {
                 MockedStatic<MembershipDAO> membershipDAOClass = mockStatic(MembershipDAO.class);
                 MockedStatic<PasswordRestrictionDAO> restrictionDAOClass = mockStatic(PasswordRestrictionDAO.class);
                 MockedStatic<GroupDAO> groupDAOClass = mockStatic(GroupDAO.class);
-                MockedStatic<PasswordDAO> passwordDAOClass = mockStatic(PasswordDAO.class)) {
+                MockedStatic<PasswordDAO> passwordDAOClass = mockStatic(PasswordDAO.class);
+                MockedStatic<UserDAO> userDAOClass = mockStatic(UserDAO.class)) {
 
             WelcomeEnvironment environment = new WelcomeEnvironment(
                     request,
@@ -103,10 +116,12 @@ public class WelcomeTests {
                     restrictionDAOClass,
                     groupDAOClass,
                     passwordDAOClass,
+                    userDAOClass,
                     mock(MembershipDAO.class),
                     mock(PasswordRestrictionDAO.class),
                     mock(GroupDAO.class),
-                    mock(PasswordDAO.class));
+                    mock(PasswordDAO.class),
+                    mock(UserDAO.class));
 
             // The servlet's UserClassifier captures the MembershipDAO at
             // construction time, so the servlet must be built while the
@@ -114,6 +129,13 @@ public class WelcomeTests {
             membershipDAOClass.when(MembershipDAO::getInstance)
                     .thenReturn(environment.membershipDAO);
             environment.servlet = new Welcome();
+
+            // Only an administrator reaches the credential-format count, and
+            // most scenarios are not an administrator, so the default is
+            // lenient: an installation with nothing superseded.
+            userDAOClass.when(UserDAO::getInstance).thenReturn(environment.userDAO);
+            lenient().when(environment.userDAO.getCredentialFormatCounts())
+                    .thenReturn(NO_SUPERSERVED_CREDENTIALS);
 
             scenario.run(environment);
         }
@@ -136,10 +158,12 @@ public class WelcomeTests {
         final MockedStatic<PasswordRestrictionDAO> restrictionDAOClass;
         final MockedStatic<GroupDAO> groupDAOClass;
         final MockedStatic<PasswordDAO> passwordDAOClass;
+        final MockedStatic<UserDAO> userDAOClass;
         final MembershipDAO membershipDAO;
         final PasswordRestrictionDAO passwordRestrictionDAO;
         final GroupDAO groupDAO;
         final PasswordDAO passwordDAO;
+        final UserDAO userDAO;
         Welcome servlet;
 
         WelcomeEnvironment(final HttpServletRequest request,
@@ -149,10 +173,12 @@ public class WelcomeTests {
                 final MockedStatic<PasswordRestrictionDAO> restrictionDAOClass,
                 final MockedStatic<GroupDAO> groupDAOClass,
                 final MockedStatic<PasswordDAO> passwordDAOClass,
+                final MockedStatic<UserDAO> userDAOClass,
                 final MembershipDAO membershipDAO,
                 final PasswordRestrictionDAO passwordRestrictionDAO,
                 final GroupDAO groupDAO,
-                final PasswordDAO passwordDAO) {
+                final PasswordDAO passwordDAO,
+                final UserDAO userDAO) {
             this.request = request;
             this.user = user;
             this.securityUtils = securityUtils;
@@ -164,6 +190,8 @@ public class WelcomeTests {
             this.passwordRestrictionDAO = passwordRestrictionDAO;
             this.groupDAO = groupDAO;
             this.passwordDAO = passwordDAO;
+            this.userDAOClass = userDAOClass;
+            this.userDAO = userDAO;
         }
 
         void stubRemoteUser() {
@@ -186,6 +214,15 @@ public class WelcomeTests {
             groupDAOClass.when(GroupDAO::getInstance).thenReturn(groupDAO);
         }
 
+        /**
+         * What the database holds in the way of stored login credentials, which
+         * only an administrator's upgrade list looks at.
+         */
+        void stubCredentialCounts(final AbstractCredentialFormatCounts counts)
+                throws SQLException {
+            when(userDAO.getCredentialFormatCounts()).thenReturn(counts);
+        }
+
         void stubHasExpiringPasswords(final boolean expiring)
                 throws SQLException, GeneralSecurityException, IOException {
             passwordDAOClass.when(PasswordDAO::getInstance).thenReturn(passwordDAO);
@@ -203,6 +240,7 @@ public class WelcomeTests {
             restrictionDAOClass.verifyNoInteractions();
             groupDAOClass.verifyNoInteractions();
             passwordDAOClass.verifyNoInteractions();
+            userDAOClass.verifyNoInteractions();
         }
 
         /**
@@ -214,6 +252,7 @@ public class WelcomeTests {
             restrictionDAOClass.verifyNoInteractions();
             groupDAOClass.verifyNoInteractions();
             passwordDAOClass.verifyNoInteractions();
+            verifyNoInteractions(userDAO);
         }
     }
 
@@ -369,6 +408,9 @@ public class WelcomeTests {
             environment.stubGroupDAO();
             when(environment.groupDAO.idExists(Group.ALL_USERS_GROUP_ID)).thenReturn(false);
             when(environment.groupDAO.idExists(Group.NON_VIEWING_GROUP_ID)).thenReturn(false);
+            environment.stubCredentialCounts(ImmutableCredentialFormatCounts.builder()
+                    .unsaltedMd5(2)
+                    .build());
             when(request.getRequestDispatcher(UPGRADES_PAGE)).thenReturn(dispatcher);
 
             environment.servlet.doGet(request, response);
@@ -378,7 +420,10 @@ public class WelcomeTests {
             verify(request).setAttribute(eq("upgrade_list"), upgradesCaptor.capture());
             assertEquals(
                     List.of("Group containing all users",
-                            "Ability to have users who can't view passwords"),
+                            "Ability to have users who can't view passwords",
+                            "2 accounts have a login credential hashed with MD5, which should be treated as"
+                                    + " already known. Applying requires each of them to choose a new password when they"
+                                    + " next log in; their passwords are not changed by this."),
                     upgradesCaptor.getValue());
             verify(dispatcher).forward(request, response);
             verify(response, never()).sendRedirect(anyString());
@@ -436,6 +481,47 @@ public class WelcomeTests {
             verify(response).sendRedirect(EXPLORER_PAGE);
         });
     }
+
+    /**
+     * Accounts still holding an MD5 credential is an upgrade in its own right:
+     * the system groups can both exist and the administrator still has to be
+     * told, because nothing else in the product will ever mention the accounts
+     * whose owners never log in.
+     */
+    @Test
+    public void doGetTellsAnAdministratorAboutAccountsStillHashedWithMd5()
+            throws Exception {
+        exerciseWelcome(environment -> {
+            when(request.getSession()).thenReturn(session);
+            environment.stubRemoteUser();
+            when(user.getId()).thenReturn("42");
+            when(user.getPasswordLastChanged()).thenReturn(System.currentTimeMillis());
+            environment.stubPasswordRestriction(null);
+            environment.stubAdministratorMembership(true);
+            environment.stubGroupDAO();
+            when(environment.groupDAO.idExists(Group.ALL_USERS_GROUP_ID)).thenReturn(true);
+            when(environment.groupDAO.idExists(Group.NON_VIEWING_GROUP_ID)).thenReturn(true);
+            environment.stubCredentialCounts(ImmutableCredentialFormatCounts.builder()
+                    .pbkdf2(10)
+                    .unsaltedMd5(1)
+                    .saltedMd5(2)
+                    .build());
+            when(request.getRequestDispatcher(UPGRADES_PAGE)).thenReturn(dispatcher);
+
+            environment.servlet.doGet(request, response);
+
+            @SuppressWarnings("unchecked")
+            ArgumentCaptor<Object> upgradesCaptor = ArgumentCaptor.forClass(Object.class);
+            verify(request).setAttribute(eq("upgrade_list"), upgradesCaptor.capture());
+            @SuppressWarnings("unchecked")
+            List<String> upgrades = (List<String>) upgradesCaptor.getValue();
+            assertEquals(1, upgrades.size(), "Only the credentials are behind: " + upgrades);
+            assertTrue(upgrades.get(0).startsWith("3 accounts have a login credential hashed with MD5"),
+                    "The entry should say how many: " + upgrades.get(0));
+            verify(dispatcher).forward(request, response);
+        });
+    }
+
 
     // -----------------------------------------------------------------------
     // Issue item 5: expiring passwords vs. Explorer.

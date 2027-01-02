@@ -16,8 +16,11 @@
 
 package com.enterprisepasswordsafe.database;
 
+import com.enterprisepasswordsafe.database.derived.AbstractCredentialFormatCounts;
+import com.enterprisepasswordsafe.database.derived.ImmutableCredentialFormatCounts;
 import com.enterprisepasswordsafe.engine.jaas.EPSJAASConfiguration;
 import com.enterprisepasswordsafe.engine.jaas.WebLoginCallbackHandler;
+import com.enterprisepasswordsafe.engine.users.CredentialFormat;
 import com.enterprisepasswordsafe.engine.users.PasswordHasher;
 import com.enterprisepasswordsafe.engine.users.UserClassifier;
 import com.enterprisepasswordsafe.engine.users.UserPasswordEncryptionHandler;
@@ -34,6 +37,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.List;
@@ -160,6 +164,17 @@ public final class UserDAO extends StoredObjectManipulator<User>
 
     private static final String UPDATE_LOGIN_PASSWORD_SQL =
             "UPDATE application_users SET user_pass_b = ?, pwd_last_changed_l = ?, akey = ? WHERE user_id = ?";
+
+    /**
+     * Every stored credential, with the format written inside the blob rather
+     * than in a column of its own.
+     */
+    private static final String GET_ALL_STORED_CREDENTIALS_SQL =
+            "SELECT user_id, user_pass_b FROM application_users ORDER BY user_id";
+
+    /** The statement that asks an account for a new password at its next login. */
+    private static final String REQUIRE_NEW_PASSWORD_SQL =
+            "UPDATE application_users SET pwd_last_changed_l = ? WHERE user_id = ?";
 
     private static final String UPDATE_STORED_CREDENTIAL_SQL =
             "UPDATE application_users SET user_pass_b = ? WHERE user_id = ?";
@@ -642,6 +657,117 @@ public final class UserDAO extends StoredObjectManipulator<User>
         }
 
         Arrays.fill(accessKey, (byte) 0);
+    }
+
+    /**
+     * How the accounts of this installation store their login credential,
+     * counted by the format the stored blob is actually in.
+     *
+     * <p>Every credential is looked at, because the format lives inside the blob
+     * and no column says what it is; what is read is a version byte from a few
+     * dozen bytes per account. The question is asked from an administrator's
+     * page, not from a request path.</p>
+     */
+
+    public final AbstractCredentialFormatCounts getCredentialFormatCounts()
+            throws SQLException {
+        int unsaltedMd5 = 0;
+        int saltedMd5 = 0;
+        int pbkdf2 = 0;
+        int behindOnCost = 0;
+        int unrecognised = 0;
+
+        try (PreparedStatement ps = BOMFactory.getCurrentConntection()
+                                        .prepareStatement(GET_ALL_STORED_CREDENTIALS_SQL);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                byte[] storedCredential = rs.getBytes(2);
+                CredentialFormat format = PasswordHasher.classify(storedCredential);
+
+                switch (format) {
+                    case UNSALTED_MD5:
+                        unsaltedMd5++;
+                        break;
+                    case SALTED_MD5:
+                        saltedMd5++;
+                        break;
+                    case PBKDF2:
+                        pbkdf2++;
+                        if (PasswordHasher.isUpgradeRequired(storedCredential)) {
+                            behindOnCost++;
+                        }
+                        break;
+                    case UNRECOGNISED:
+                    default:
+                        unrecognised++;
+                        break;
+                }
+            }
+        }
+
+        return ImmutableCredentialFormatCounts.builder()
+                .unsaltedMd5(unsaltedMd5)
+                .saltedMd5(saltedMd5)
+                .pbkdf2(pbkdf2)
+                .behindOnCost(behindOnCost)
+                .unrecognised(unrecognised)
+                .build();
+    }
+
+    /**
+     * Requires every account whose credential is hashed so cheaply that the
+     * password behind it has to be assumed known to choose a new one the next
+     * time it logs in.
+     *
+     * <p>Re-hashing is not enough for those accounts, and it is worth being
+     * clear why: a superseded credential is replaced by a strong hash of
+     * <em>the same password</em> on the next successful login, which protects
+     * nothing if the old hash could already be read. The password has to change
+     * with the format.</p>
+     *
+     * <p>An account that never logs in is marked and then waits, which is the
+     * design rather than a limitation: EPS has no way to hand someone a new
+     * password who will not prove the old one, and a marked account that is
+     * disabled, external or unused does not need one either.</p>
+     *
+     * @param administrator The administrator applying the requirement, for the audit log.
+     * @return The number of accounts asked for a new password.
+     */
+
+    public final int requireNewPasswordForSupersededCredentials(final User administrator)
+            throws SQLException, GeneralSecurityException, UnsupportedEncodingException {
+        List<String> userIds = new ArrayList<>();
+        try (PreparedStatement ps = BOMFactory.getCurrentConntection()
+                                        .prepareStatement(GET_ALL_STORED_CREDENTIALS_SQL);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                if (PasswordHasher.classify(rs.getBytes(2)).isPasswordConsideredKnown()) {
+                    userIds.add(rs.getString(1));
+                }
+            }
+        }
+
+        if (userIds.isEmpty()) {
+            return 0;
+        }
+
+        try (PreparedStatement ps = BOMFactory.getCurrentConntection()
+                                        .prepareStatement(REQUIRE_NEW_PASSWORD_SQL)) {
+            for (String userId : userIds) {
+                ps.setLong(1, User.PASSWORD_LAST_CHANGED_FORCE);
+                ps.setString(2, userId);
+                ps.addBatch();
+            }
+            ps.executeBatch();
+        }
+
+        TamperproofEventLogDAO.getInstance().create(TamperproofEventLog.LOG_LEVEL_USER_MANIPULATION,
+                administrator,
+                "The " + userIds.size() + " accounts whose login credential was hashed with MD5"
+                        + " were required to choose a new password at their next login. ",
+                false);
+
+        return userIds.size();
     }
 
 

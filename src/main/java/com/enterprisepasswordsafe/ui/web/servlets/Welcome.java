@@ -17,6 +17,7 @@
 package com.enterprisepasswordsafe.ui.web.servlets;
 
 import com.enterprisepasswordsafe.database.*;
+import com.enterprisepasswordsafe.database.derived.AbstractCredentialFormatCounts;
 import com.enterprisepasswordsafe.engine.users.UserClassifier;
 import com.enterprisepasswordsafe.engine.utils.DateFormatter;
 import com.enterprisepasswordsafe.ui.web.utils.SecurityUtils;
@@ -158,6 +159,22 @@ public final class Welcome extends BaseServlet {
                 returnValue = new ArrayList<>();
             }
             returnValue.add("Ability to have users who can't view passwords");
+        }
+
+        // A superseded credential is re-hashed when the account next logs in,
+        // which does nothing at all for the accounts that never log in, and
+        // nothing for the passwords behind hashes that can already be read.
+        // Counting what is stored is the only way an administrator can see the
+        // remainder rather than assume it has gone away.
+        AbstractCredentialFormatCounts credentials = UserDAO.getInstance().getCredentialFormatCounts();
+        if (credentials.requiringNewPassword() > 0) {
+            if(returnValue == null) {
+                returnValue = new ArrayList<>();
+            }
+            returnValue.add(credentials.requiringNewPassword()
+                    + " accounts have a login credential hashed with MD5, which should be treated as"
+                    + " already known. Applying requires each of them to choose a new password when they"
+                    + " next log in; their passwords are not changed by this.");
         }
 
         return returnValue;

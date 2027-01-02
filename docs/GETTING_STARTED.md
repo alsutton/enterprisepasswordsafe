@@ -303,7 +303,10 @@ Before moving beyond a local demo:
 - Configure network zones, auditing/event-log settings, and email alerts as
   required by your security policy.
 - Test schema upgrades and backup/restore procedures before upgrading or
-  migrating a real database.
+  migrating a real database, and read
+  [Upgrading EPS](UPGRADING.md) for what an upgrade does and does not change —
+  in particular, an existing login credential is only replaced when that
+  account next logs in.
 - Review the [manual](manual.htm) for access control, import/export, API, and
   credential-handling warnings.
 

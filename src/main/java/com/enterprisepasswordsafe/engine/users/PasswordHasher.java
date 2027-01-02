@@ -137,11 +137,44 @@ public class PasswordHasher {
      */
 
     public static boolean isUpgradeRequired(final byte[] storedHash) {
-        if (!isCurrentFormat(storedHash)) {
+        if (classify(storedHash) != CredentialFormat.PBKDF2) {
             return true;
         }
 
         return iterationsFor(storedHash) < PBKDF2_ITERATIONS;
+    }
+
+    /**
+     * The format a stored credential is in, according to the blob itself.
+     *
+     * <p>Superseded credentials are replaced as they are used, so the accounts
+     * that are still waiting are only discoverable by reading what is stored.
+     * This is that reading, and it is the same shape test
+     * {@link #equalsSaltedHash} applies, so a row cannot be counted as one
+     * format and refused as another.</p>
+     *
+     * @param storedHash The credential as stored.
+     * @return The format, or {@link CredentialFormat#UNRECOGNISED} for a
+     *         credential that is not one — which is also what authenticates.
+     */
+
+    public static CredentialFormat classify(final byte[] storedHash) {
+        if (storedHash == null || storedHash.length < 2) {
+            return CredentialFormat.UNRECOGNISED;
+        }
+
+        switch (storedHash[0]) {
+            case UNSALTED_MD5_VERSION:
+                return CredentialFormat.UNSALTED_MD5;
+            case SALTED_MD5_VERSION:
+                return CredentialFormat.SALTED_MD5;
+            case PBKDF2_VERSION:
+                return isCurrentFormat(storedHash)
+                        ? CredentialFormat.PBKDF2
+                        : CredentialFormat.UNRECOGNISED;
+            default:
+                return CredentialFormat.UNRECOGNISED;
+        }
     }
 
     /**
