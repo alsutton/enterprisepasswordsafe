@@ -62,5 +62,9 @@ def e2e_jupiter_tests(test_srcs):
             # //:run carries the complete WAR in its data runfiles. The
             # framework launches it from this test's runfiles working directory.
             data = ["//:run"],
-            size = 'small',
+            # Every target boots its own standalone server and drives it with a
+            # browser, so a target running alongside the rest of a
+            # `bazel test //...` run takes most of the 60 seconds a small test
+            # is allowed — and a login now pays for real key derivation on top.
+            size = 'medium',
         )
