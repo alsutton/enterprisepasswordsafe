@@ -74,10 +74,17 @@ public abstract class PasswordBase
     public static final int EXPIRY_OK = 2;
 
     /**
-     * The encyrption algorythm used to encrypt passwords in the database.
+     * The size of the RSA key pair generated for a password.
+     *
+     * <p>RSA below 2048 bits has been outside recommendation since NIST
+     * SP 800-57 part 1 withdrew 1024, and FIPS 186 will not accept it at all.
+     * Raising this only affects passwords created from here on — an existing
+     * password keeps the pair it was given until it is next written — which is
+     * why a record first had to become able to say what sealed it, see
+     * {@code AccessControl}.</p>
      */
 
-    public static final int PASSWORD_KEY_SIZE = 1024;
+    public static final int PASSWORD_KEY_SIZE = 3072;
 
     /**
      * The algorythm used for encryption in version 1.
