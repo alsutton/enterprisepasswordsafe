@@ -118,8 +118,12 @@ public final class SyncPasswords extends LoginAuthenticationServlet {
 	        theUser.decryptAccessKey(internalpassword);
 	        uDAO.updatePassword(theUser, externalpassword);
 
-	        // Store the new details in a session and continue.
+	        // Store the new details in a session and continue. The identifier
+	        // is rotated first — the session this request arrives with is one
+	        // the caller authenticated into, so its identifier cannot be
+	        // allowed to survive into the authenticated session.
 	        HttpSession session = request.getSession();
+	        request.changeSessionId();
 	        storeUserInformation(session, theUser);
 	        storeTimeoutInformation(session);
 
