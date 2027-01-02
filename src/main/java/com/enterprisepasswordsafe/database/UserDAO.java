@@ -24,6 +24,7 @@ import com.enterprisepasswordsafe.engine.utils.KeyUtils;
 
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 import javax.security.auth.login.LoginContext;
 import javax.security.auth.login.LoginException;
 import java.io.UnsupportedEncodingException;
@@ -32,6 +33,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.List;
 
@@ -157,6 +159,14 @@ public final class UserDAO extends StoredObjectManipulator<User>
 
     private static final String UPDATE_LOGIN_PASSWORD_SQL =
             "UPDATE application_users SET user_pass_b = ?, pwd_last_changed_l = ?, akey = ? WHERE user_id = ?";
+
+    /**
+     * The SQL to rewrite only the wrapped access key of a user, leaving their
+     * credential and every other column alone.
+     */
+
+    private static final String UPDATE_WRAPPED_ACCESS_KEY_SQL =
+            "UPDATE application_users SET akey = ? WHERE user_id = ?";
 
     /**
      * The array of SQL statements run to delete a user.
@@ -529,7 +539,61 @@ public final class UserDAO extends StoredObjectManipulator<User>
 	            }
 	            throw ex;
 	        }
+
+	        upgradeSupersededAccessKeyWrapping(theUser, loginPassword);
         }
+    }
+
+    /**
+     * Re-wraps a user's access key while it is still stored in a superseded
+     * format, so that a weakened wrapping is retired as users log in rather
+     * than requiring every key in the database to be replaced in one go.
+     *
+     * <p>This is the one place that authenticates a user while the plaintext
+     * login password is to hand, and the access key is only ever opened with
+     * that password, so it is the only place the blob can be rewritten without
+     * asking the user for anything. Every path that unwraps an access key
+     * (interactive login, password synchronisation and the raw API) arrives
+     * here first.</p>
+     *
+     * <p>Rewriting is conditional on the submitted password matching the users
+     * stored credential, and not merely on an authentication having succeeded.
+     * A user authenticated by an external source need never have presented the
+     * password their access key is wrapped with, and the superseded format has
+     * no integrity check: about one attempt in two hundred and fifty six would
+     * unpick the old padding, wrap a key made of noise and store it over the
+     * real one, costing that user every password they can reach.</p>
+     *
+     * <p>The unwrapped key is left on the user as well as rewritten, so the
+     * {@code decryptAccessKey} that follows this costs nothing and a login
+     * stays at two key derivations.</p>
+     */
+
+    private void upgradeSupersededAccessKeyWrapping(final User theUser, final String loginPassword)
+            throws SQLException, GeneralSecurityException {
+        byte[] wrappedKey = theUser.getEncodedAccessKey();
+        if (! UserPasswordEncryptionHandler.isUpgradeRequired(wrappedKey)) {
+            return;
+        }
+
+        if (theUser.getPassword() == null || ! theUser.checkPassword(loginPassword)) {
+            return;
+        }
+
+        UserPasswordEncryptionHandler handler = new UserPasswordEncryptionHandler(loginPassword);
+        byte[] accessKey = handler.decrypt(wrappedKey);
+        theUser.setAccessKey(new SecretKeySpec(accessKey, AbstractSecurityEntity.ACCESS_KEY_ALGORITHM));
+
+        byte[] rewrapped = handler.encrypt(accessKey);
+        theUser.setEncodedAccessKey(rewrapped);
+
+        try(PreparedStatement ps = BOMFactory.getCurrentConntection().prepareStatement(UPDATE_WRAPPED_ACCESS_KEY_SQL)) {
+            ps.setBytes(1, rewrapped);
+            ps.setString(2, theUser.getId());
+            ps.executeUpdate();
+        }
+
+        Arrays.fill(accessKey, (byte) 0);
     }
 
 

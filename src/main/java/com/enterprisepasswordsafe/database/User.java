@@ -301,7 +301,30 @@ public final class User
     }
 
     /**
+     * The access key in the form it is stored in, which may have been wrapped
+     * using a format since superseded.
+     *
+     * @return The wrapped access key, null if this user has none.
+     */
+    byte[] getEncodedAccessKey() {
+        return encodedAccessKey;
+    }
+
+    /**
+     * Holds a replacement for the stored form of the access key, used once a
+     * key has been re-wrapped in the current format.
+     *
+     * @param newEncodedAccessKey The wrapped access key to hold.
+     */
+    void setEncodedAccessKey(final byte[] newEncodedAccessKey) {
+        this.encodedAccessKey = newEncodedAccessKey;
+    }
+
+    /**
      * Decrypts the access key using the specified password.
+     *
+     * <p>A key wrapped using a superseded format is re-wrapped as part of
+     * authenticating the user, before this is reached.</p>
      *
      * @param decryptionPassword The to decrypt the access key with.
      */
