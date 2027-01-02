@@ -390,19 +390,28 @@ public class VerifyLoginTests {
     //------------------------
 
     @Test
-    public void denyIpZoneRulePreventsLoginWithAServletException() throws Exception {
-        User user = createZoneRestrictedUser("denyuser", "denypass", UserIPZoneRestriction.DENY_INT,
+    public void denyIpZoneRuleRefusesTheLoginWithARedirectAndAuditsTheRefusedAddress() throws Exception {
+        createZoneRestrictedUser("denyuser", "denypass", UserIPZoneRestriction.DENY_INT,
                 "deny-zone", "127000000001", "127000000255");
 
         when(request.getParameter("username")).thenReturn("denyuser");
         when(request.getParameter("password")).thenReturn("denypass");
 
-        ServletException ex = assertThrows(ServletException.class,
-                () -> servlet.doPost(request, response));
+        servlet.doPost(request, response);
 
-        assertEquals("You can not log in from the system you are using.", ex.getMessage());
-        verify(response, never()).sendRedirect(anyString());
+        // A policy refusal is not a server error: it used to throw
+        // ServletException, which answered HTTP 500 with a stack trace while
+        // the default-deny branch two lines below it redirected.
+        verify(response).sendRedirect(LOGIN_PAGE);
+        verify(session).setAttribute(BaseServlet.ERROR_ATTRIBUTE,
+                "You can not log in from the system you are using.");
         verify(dispatcher, never()).forward(request, response);
+
+        // Correct credentials from a forbidden address are the event the audit
+        // log most needs, and it has to name the address the rule matched on —
+        // getRemoteAddr — rather than the reverse-DNS name used elsewhere.
+        List<String> events = auditEventsLike("%denyuser from the restricted address " + REMOTE_ADDRESS + "%");
+        assertEquals(1, events.size(), "Exactly one refused-login audit entry expected");
     }
 
     @Test

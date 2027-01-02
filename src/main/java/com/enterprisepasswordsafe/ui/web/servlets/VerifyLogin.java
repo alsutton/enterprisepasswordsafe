@@ -18,6 +18,7 @@ package com.enterprisepasswordsafe.ui.web.servlets;
 
 import com.enterprisepasswordsafe.database.*;
 import com.enterprisepasswordsafe.database.exceptions.DatabaseUnavailableException;
+import com.enterprisepasswordsafe.engine.users.LoginRestrictions;
 import com.enterprisepasswordsafe.engine.users.UserClassifier;
 import com.enterprisepasswordsafe.ui.web.servletfilter.AuthenticationFilter;
 import com.enterprisepasswordsafe.ui.web.utils.NavigationException;
@@ -35,10 +36,10 @@ import java.net.UnknownHostException;
 import java.security.GeneralSecurityException;
 import java.security.NoSuchAlgorithmException;
 import java.sql.SQLException;
-import java.util.List;
 
 public final class VerifyLogin extends LoginAuthenticationServlet {
 
+    private static final String LOGIN_PAGE = "/Login";
     private static final String NEXT_PAGE_REDIRECT = "/system/Welcome";
     private static final String PASSWORD_SYNC_PAGE = "/passwordsync.jsp";
 
@@ -91,7 +92,7 @@ public final class VerifyLogin extends LoginAuthenticationServlet {
                     null, "An attempt was made to log in as a non-existent user ("
                             + username + ") from " + request.getRemoteHost() + ". ",false);
             ServletUtils.getInstance().generateErrorMessage(request, "There was a problem authorising your details");
-            throw new NavigationException(NavigationException.Action.REDIRECT, "/Login");
+            throw new NavigationException(NavigationException.Action.REDIRECT, LOGIN_PAGE);
         }
 
         if (!theUser.isEnabled()) {
@@ -100,7 +101,7 @@ public final class VerifyLogin extends LoginAuthenticationServlet {
                     theUser, "An attempt was made to log in as a disabled user ("
                             + username + ") from " + request.getRemoteHost() + ". ", false);
             ServletUtils.getInstance().generateErrorMessage(request, "There was a problem authorising your details");
-            throw new NavigationException(NavigationException.Action.REDIRECT, "/Login");
+            throw new NavigationException(NavigationException.Action.REDIRECT, LOGIN_PAGE);
         }
         return theUser;
     }
@@ -137,7 +138,7 @@ public final class VerifyLogin extends LoginAuthenticationServlet {
                 user, "An attempt to log in as the user " + user.getUserName() + " from " +
                         request.getRemoteHost() + " failed (" + failureMessage + "). ", false);
         ServletUtils.getInstance().generateErrorMessage(request, "There was a problem authorising your details");
-        throw new NavigationException(NavigationException.Action.REDIRECT, "/Login");
+        throw new NavigationException(NavigationException.Action.REDIRECT, LOGIN_PAGE);
     }
 
     private void checkRemoteAndLocalPasswordsMatch(HttpServletRequest request, User user, String password)
@@ -161,27 +162,30 @@ public final class VerifyLogin extends LoginAuthenticationServlet {
             UserDAO.getInstance().increaseFailedLogins(user);
         }
         ServletUtils.getInstance().generateErrorMessage(request, "Your login details are incorrect.");
-        throw new NavigationException(NavigationException.Action.REDIRECT, "/Login");
+        throw new NavigationException(NavigationException.Action.REDIRECT, LOGIN_PAGE);
     }
 
+    /**
+     * Applies the IP-zone login rule for the address the request arrived from.
+     *
+     * The rule itself lives in {@link LoginRestrictions}, which every path
+     * authenticating credentials consults. Being refused by a policy is not a
+     * server error, so this redirects with the usual login failure rather than
+     * throwing (an explicit DENY rule used to answer HTTP 500 and log a stack
+     * trace, while the default-deny case redirected).
+     *
+     * <p>The check runs after the credentials have been verified: the rule is
+     * about where an authentic user may connect from, and refusing earlier
+     * would tell an unauthenticated caller which usernames have a rule.</p>
+     */
     private void checkLoginRestrictions(HttpServletRequest request, User user)
-            throws GeneralSecurityException, SQLException, UnknownHostException, ServletException {
-        String address = request.getRemoteAddr();
-        String userId = user.getId();
-        List<UserIPZoneRestriction> restrictions = UserIPZoneRestrictionDAO.getInstance().getApplicable(userId, address);
-        if (restrictions.size() > 0) {
-            for (UserIPZoneRestriction thisRestriction : restrictions) {
-                if (thisRestriction.getRule() == UserIPZoneRestriction.DENY_INT) {
-                    throw new ServletException("You can not log in from the system you are using.");
-                }
-            }
-        } else {
-            String defaultLoginAccess = ConfigurationDAO.getValue(ConfigurationOption.DEFAULT_LOGIN_ACCESS);
-            if (defaultLoginAccess.equals(UserIPZoneRestriction.DENY_STRING)) {
-                ServletUtils.getInstance().generateErrorMessage(request, "You can not log in from the system you are using.");
-                throw new NavigationException(NavigationException.Action.REDIRECT, "/Login");
-            }
+            throws GeneralSecurityException, SQLException, UnknownHostException {
+        if (LoginRestrictions.isAllowed(user, request.getRemoteAddr())) {
+            return;
         }
+
+        ServletUtils.getInstance().generateErrorMessage(request, LoginRestrictions.DENIAL_MESSAGE);
+        throw new NavigationException(NavigationException.Action.REDIRECT, LOGIN_PAGE);
     }
 
     @Override
